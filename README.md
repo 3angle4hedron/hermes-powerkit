@@ -1,12 +1,89 @@
-# Hermes Powerkit
+<div align="center">
 
-One-shot Hermes Agent setup: a merged soul prompt, a consolidated skill library, lean-voice compression settings, semantic LSP diagnostics, subscription-CLI routing (no double-stacking), and the Rust build rules — Rust only, egui GUIs, Ghidra for reverse engineering, ask-where-before-you-build.
+<pre>
+█▀█ █▀█ █░█░█ █▀▀ █▀█ █▄▀ ▀█▀ ▀█▀
+█▀▀ █▄█ ▀▄▀▄▀ ██▄ █▀▄ █░█ ░█░ ░█░
+</pre>
 
-Single Rust binary. GUI in `egui`. Also runs headless.
+**Rust toolkit for the Hermes stack — profiles, skills, local models, knowledge compression, token switch, hub + egui app**
 
-## The stack — three Rust tools, installed together
+[![Rust](https://img.shields.io/badge/rust-2021-orange?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
+[![CI](https://img.shields.io/github/actions/workflow/status/hunterlaidlawwork/hermes-powerkit/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/hunterlaidlawwork/hermes-powerkit/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+[![egui](https://img.shields.io/badge/GUI-egui-5c6bc0?style=flat-square)](https://github.com/emilk/egui)
+[![Hermes](https://img.shields.io/badge/for-Hermes%20Agent-8a5cf6?style=flat-square)](https://hermes-agent.nousresearch.com/docs)
+[![LittleBit](https://img.shields.io/badge/local%20models-LittleBit-2ea043?style=flat-square)](https://github.com/hunterlaidlawwork/littlebit-hermes-rs)
+[![platform](https://img.shields.io/badge/platform-Linux-9aa7b4?style=flat-square&logo=linux&logoColor=white)](#requirements)
 
-All three ship as Rust and use each other:
+<img src="docs/img/hero.png" width="860" alt="hermes-powerkit --help and tokens status output in a terminal">
+
+</div>
+
+---
+
+## About
+
+Hermes Powerkit is the setup and control plane for a Hermes Agent machine: one Rust binary, an
+optional egui window, and one command (`setup`) that writes the merged SOUL and working rules,
+consolidates every profile's skills into one category-filed library, wires subscription CLIs, builds
+focused profiles with their own local-model packs, and installs the companion tools. It runs headless
+and asks where files go before writing anything.
+
+- **One-shot setup** — `setup` writes `SOUL.md` and `AGENTS.md`, tunes Hermes config, installs tools,
+  plugins, `context7` MCP and LSP, then auto-consolidates.
+- **One library, filed by category** — every profile's skills merge into
+  `~/.agents/skills/<category>/<skill>`, duplicates are archived under `.dupes/` (never deleted), and
+  `LESSONS.md` folds into skill bodies.
+- **One agent, one job** — `new-profile`, `build-agents` (a 12-role team from `assets/team.json`) and
+  `build-private-profiles` (local manifest) write default SOUL + role, scope each profile's skills,
+  lock private directories 700/600, and build a verified LittleBit pack.
+- **No double-stacking** — route coding to installed subscription CLIs (Claude Code, Codex, …) first,
+  local LittleBit for repeat skills, metered API keys last. `tokens off` moves the model route to a
+  local seat or a dead loopback endpoint; `tokens on` restores the backed-up config exactly.
+- **Compressed knowledge and token graph** — `knowledge` gzips local knowledge bases into a deduped,
+  indexed library; `usage` reports per-day tokens, cost and savings from local Hermes state DBs and
+  The Researcher.
+- **egui front end** — `hermes-powerkit gui` exposes the same operations with a checkbox per step and
+  a token ON/OFF switch.
+
+## Quick start
+
+```sh
+git clone https://github.com/hunterlaidlawwork/hermes-powerkit ~/projects/hermes-powerkit
+cd ~/projects/hermes-powerkit
+./install-stack.sh            # builds powerkit; setup builds lobby + littlebit and wires skills
+
+# or build this repo alone
+cargo build --release
+install -m755 target/release/hermes-powerkit ~/.local/bin/hermes-powerkit
+hermes-powerkit setup         # asks where things go, then installs and consolidates
+hermes-powerkit doctor        # verify tools, config, LSP, plugins, researcher, noname
+```
+
+Or `hermes-powerkit gui` for the egui window with a checkbox per step and a path field that asks
+where everything lands before writing a single file.
+
+## At a glance
+
+| Command | What you get |
+|---|---|
+| `setup` | Full install or repair: SOUL, rules, skills, config, tools, plugins, LSP, consolidate |
+| `doctor` | Health check: tools, config keys, LSP, plugins, consolidation report, backup drive |
+| `new-profile [NAME]` | One focused profile: default SOUL + role, scoped skills, verified local-model pack |
+| `build-agents --apply` | 12-role agent team from `assets/team.json`; archives old SOULs first |
+| `consolidate` | Merge profile skills into the shared library, categorize, dedupe, fold lessons |
+| `subscriptions list` / `use <id>` | Discover coding CLIs, their auth state, and wire one as Hermes default |
+| `tokens off` / `tokens on` | Stop metered API calls (local seat or dead loopback); restore old config |
+| `knowledge ingest` / `search` | Gzip and index local knowledge bases; search cards and token savings |
+| `usage` | Per-day token and cost table from Hermes state DBs and The Researcher |
+| `verify-models` | Audit gate: `littlebit packs verify` plus every per-profile pack |
+| `gui` | egui window over the same operations |
+
+## How it fits the stack
+
+Three Rust tools ship together and use each other; two companions build on the same profiles.
+`install-stack.sh` builds this repo, then `setup` clones/builds **lobby** and **littlebit**, installs
+them to `~/.local/bin`, and files their skills into `~/.agents/skills/<category>/`.
 
 | Tool | What it is | How it plugs into the others |
 |---|---|---|
@@ -14,13 +91,12 @@ All three ship as Rust and use each other:
 | [lobby-multiplayer-rs](https://github.com/hunterlaidlawwork/lobby-multiplayer-rs) | Multiplayer build lobby for Hermes bots | Workers run as Powerkit profiles (`lobby … --profile <name>`), so each seat gets that profile's focused skills and scope lock |
 | [littlebit-hermes-rs](https://github.com/hunterlaidlawwork/littlebit-hermes-rs) | Abstain-first local skill runtime + hub | `littlebit packs from-profile <name>` turns a Powerkit profile's focused skills into a trainable pack for a small local model |
 
-Install the whole stack in one command:
+Companions:
 
-```bash
-git clone https://github.com/hunterlaidlawwork/hermes-powerkit ~/projects/hermes-powerkit
-cd ~/projects/hermes-powerkit
-./install-stack.sh            # builds powerkit, then setup builds lobby + littlebit and wires skills
-```
+| Tool | What it is | How it plugs in |
+|---|---|---|
+| [lobby-hub-rs](https://github.com/hunterlaidlawwork/lobby-hub-rs) | Mobile-first Lobby Group page + Hermes Desktop and dashboard plugins | Calls `lobby group ask` and shows the plan, each answer, the chair verdict and the receipt on port 8790 |
+| [free-council-rs](https://github.com/hunterlaidlawwork/free-council-rs) | Free LLM model tracker, phone key-paste page and parallel council | Pins free-tier seats as Hermes profiles (`free-council seats sync`), so any profile, lobby or group ask can select them |
 
 ### Local models per profile (LittleBit)
 
@@ -59,21 +135,7 @@ hermes-powerkit verify-models [--root DIR]
 It runs `littlebit packs verify`, prints every per-profile pack from `packs list`, and exits
 non-zero when any pack is not ok.
 
-## Quick start
-
-```bash
-git clone https://github.com/hunterlaidlawwork/hermes-powerkit ~/projects/hermes-powerkit
-cd ~/projects/hermes-powerkit
-cargo build --release
-install -m755 target/release/hermes-powerkit ~/.local/bin/hermes-powerkit
-
-hermes-powerkit setup      # asks where things go, then installs and consolidates
-hermes-powerkit doctor     # verify tools, config, LSP, plugins, researcher, noname
-```
-
-Or `hermes-powerkit gui` for the egui window with a checkbox per step and a path field that asks where everything lands before writing a single file.
-
-## Commands
+## All commands
 
 | Command | What it does |
 |---|---|
@@ -84,7 +146,7 @@ Or `hermes-powerkit gui` for the egui window with a checkbox per step and a path
 | `organize-skills [--dry-run]` | File every loose skill under `<category>/<skill>` in `~/.agents/skills` and every profile's `skills/`, and every loose plugin under `<category>/<plugin>` in `~/.hermes/plugins` and every profile's `plugins/`; re-file items a fresh rule sends elsewhere; collisions move to `.dupes/<timestamp>/` (never deleted) |
 | `sync-souls` | Rebase every profile's `SOUL.md` on the default SOUL: fill missing profiles and upgrade Hermes/powerkit auto-seeded templates (generated `## Role —` kept), leave hand-written SOULs alone; also re-apply the Hermes host patch that seeds new profiles from the default SOUL (`.dupes`/attic copies kept) |
 | `new-profile [NAME] [--purpose "..."]` | New-profile wizard: asks what the agent is for, creates the profile cloned from default, writes its SOUL (default SOUL + role), sets its description, and builds + verifies its LittleBit local-model pack (`local-model-pack` step; skipped ok when `littlebit` is not installed) |
-| `build-agents [--apply] [--dry-run] [--keep-old]` | Build the specialized agent team from `assets/team.json`: 12 role profiles (local-models, red-team, web-builder, 3d-print-lab, game-dev, repo-engineer, researcher, arena-storefront, career, writer, sysadmin, orchestrator), each with default SOUL + role, focused skills copied into its own `skills/` folder (shared `~/.agents/skills` removed from its `external_dirs`), description set; archives every profile's SOUL to `~/.hermes/attic/profiles-souls-<ts>/`, then retires the old profiles (never `eni`). Dry run unless `--apply`; `--keep-old` skips retirement. New profiles get their verified local-model pack after their focused skills are scoped in |
+| `build-agents [--apply] [--dry-run] [--keep-old]` | Build the specialized agent team from `assets/team.json`: 12 role profiles (local-models, red-team, web-builder, 3d-print-lab, game-dev, repo-engineer, researcher, arena-storefront, career, writer, sysadmin, orchestrator), each with default SOUL + role, focused skills copied into its own `skills/` folder (shared `~/.agents/skills` removed from its `external_dirs`), description set; archives every profile's SOUL to `~/.hermes/attic/profiles-souls-<ts>/`, then retires the old profiles listed in the manifest (entries in `keep_profiles` are never touched). Dry run unless `--apply`; `--keep-old` skips retirement. New profiles get their verified local-model pack after their focused skills are scoped in |
 | `build-private-profiles [--apply] [--dry-run] [--force] [--manifest PATH] [--json]` | Rebuild local private profiles from a gitignored local manifest (default `~/.hermes/powerkit-private/profiles.json`): validate names, archive existing SOUL/config/.env under `<install-root>/attic/private-<name>-<ts>/`, write SOUL = default SOUL + role + `## Local build overlay` + overlay markdown (one heading, idempotent), copy the shared skill library (`skills: "all"`) or a focused list or keep cloned defaults, lock dir 700 and SOUL/config/.env 600, rebuild + verify the LittleBit pack with `--force`. Dry run unless `--apply`; never retires other profiles and never touches team-managed profiles; `setup` and the GUI run it when the manifest exists |
 | `scan [--roots a,b] [--dry-run]` | Scan the backup drive, home and mounted volumes for skills, Hermes/AI builds, prompt files and knowledge bases; import missing skills into `~/.agents/skills`; stage knowledge-base docs into The Researcher's library as `powerkit/<slug>` sets (combined knowledge base) and run `researcher --sync`; write `scan-report.json` + `knowledge-base.md` |
 | `verify-models [--root DIR]` | Local-model audit gate (SOUL rule 26): runs `littlebit --root <root> packs verify`, lists every per-profile pack (`packs list`), and exits non-zero when any pack is not ok. Run it before using any local model |
@@ -239,7 +301,7 @@ profile `build-agents --apply`:
   `~/.hermes/attic/profiles-souls-<timestamp>/<name>/SOUL.md` (outside git; contents never printed),
   then retires the old profiles listed in the manifest (`hermes profile delete <name> --yes`,
   falling back to moving the dir into `~/.hermes/attic/profiles-removed-<timestamp>/<name>/`).
-  `keep_profiles` (`eni`) is protected and never touched.
+  `keep_profiles` entries are protected and never touched.
 - verifies each profile: SOUL starts with the default SOUL, has `## Role —` and the refusal line,
   has >0 skills with no duplicate names, no shared external_dirs, and a description.
 
@@ -367,6 +429,28 @@ The egui GUI has a **Knowledge & tokens** section with **Ingest knowledge bases 
 and **Refresh token graph** buttons and a `ui.painter()` bar/line chart: daily token usage
 (blue bars), daily cost (orange line) and knowledge savings (green bar), with a KB stats line.
 
+## Requirements
+
+- **Linux** (x86_64 tested). The binary uses Unix file modes and `/proc/mounts`; no Windows installer is published.
+- **`hermes`** on `PATH` for config wiring (`hermes config set`) and profile creation.
+- **Rust stable** with `clippy` and `rustfmt` to build from source; `git` and `curl` for `setup` to clone and fetch companion tools.
+- Optional: `littlebit` for local-model packs and `verify-models`, `researcher` for knowledge staging, `bwrap` + `git` for `sandbox-check`.
+
+## Tests
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --document-private-items
+sh -n install.sh
+```
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same gates on every push and
+pull request; [`.github/workflows/audit.yml`](.github/workflows/audit.yml) runs `cargo audit` weekly
+and on demand; [`.github/workflows/release.yml`](.github/workflows/release.yml) publishes a
+`hermes-powerkit-<version>-x86_64-linux.tar.gz` and `SHA256SUMS` on `v*` tags matching `Cargo.toml`.
+
 ## Credits
 
 - **The Researcher** and **noname** by [@LudaLunizz](https://github.com/LudaLunizz) — tick-what-loads research loading (`LudaLunizz/the-researcher`) and the Rust terminal front end (`noname-tools/noname`). The Researcher's agreement skills are installed via `~/.agents/skills`.
@@ -376,3 +460,5 @@ and **Refresh token graph** buttons and a `ui.painter()` bar/line chart: daily t
 ## License
 
 MIT
+
+README presentation inspired by [@noname-tools/noname](https://github.com/noname-tools/noname). Not affiliated.
