@@ -649,9 +649,41 @@ Release history: [CHANGELOG.md](CHANGELOG.md) · [RELEASE_NOTES.md](RELEASE_NOTE
 
 ## Credits
 
+Thank you to everyone whose work this part stands on.
+
+**Upstream and inspiration**
+
+- **Rust, Cargo, clippy and rustfmt** — the Rust Project Developers and contributors (rust-lang.org); everything here is Rust.
+- [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) — the Hermes Agent gateway, CLI, protocol and docs this part plugs into; thank you to Nous Research and every Hermes contributor.
+- [hunterlaidlawwork/hermes-stack](https://github.com/hunterlaidlawwork/hermes-stack) — the umbrella manifest, install order and stack contract this part lives in; thank you, Hunter.
+
+**Direct dependencies** (`Cargo.toml`; versions from `Cargo.lock`)
+
+| Crate | Version | Used for | Thanks |
+|---|---|---|---|
+| [anyhow](https://github.com/dtolnay/anyhow) | 1.0 | error handling | David Tolnay and contributors |
+| [clap](https://github.com/clap-rs/clap) | 4.6 | argument parsing | the clap-rs contributors |
+| [eframe](https://github.com/emilk/egui/tree/main/crates/eframe) | 0.38 | egui app shell (desktop + Android) | Emil Ernerfeldt and the eframe contributors |
+| [egui](https://github.com/emilk/egui) | 0.38 | immediate-mode GUI | Emil Ernerfeldt and the egui contributors |
+| [flate2](https://github.com/rust-lang/flate2-rs) | 1.1 | gzip/deflate compression | the flate2 contributors |
+| [rusqlite](https://github.com/rusqlite/rusqlite) | 0.44 | SQLite bindings | the rusqlite contributors |
+| [serde](https://github.com/serde-rs/serde) | 1.0 | Serialize/Deserialize derive | Erick Tryzelaar, David Tolnay and contributors |
+| [serde_json](https://github.com/serde-rs/json) | 1.0 | JSON parsing and writing | Erick Tryzelaar, David Tolnay and contributors |
+| [serde_yaml](https://github.com/dtolnay/serde-yaml) | 0.9 | YAML config parsing | David Tolnay and contributors |
+| [sha2](https://github.com/RustCrypto/hashes) | 0.10 | SHA-256 digests | the RustCrypto contributors |
+
+Also used through the stack: [LudaLunizz/the-researcher](https://github.com/LudaLunizz/the-researcher) and
+[noname-tools/noname](https://github.com/noname-tools/noname) — README presentation inspired by noname, not affiliated.
+
+**Notes**
+
 - **The Researcher** and **noname** by [@LudaLunizz](https://github.com/LudaLunizz) — tick-what-loads research loading (`LudaLunizz/the-researcher`) and the Rust terminal front end (`noname-tools/noname`). The Researcher's agreement skills are installed via `~/.agents/skills`.
 - **squeeze** and **atlas** from Hermes Build Powerkit 1.0 (MIT).
 - **mcomp** — Master Compression Kit, lean-voice rules.
+
+**AI-assisted:** Anthropic Claude via the Claude Code CLI (`claude -p`), OpenAI Codex CLI (`codex exec`), and DeepSeek (`deepseek/deepseek-v4.1-flash-1214` via OpenRouter) for delegated parts — run under the ENI/Hermes Agent profile and Hermes Powerkit tooling. Thank you to Anthropic, OpenAI, DeepSeek and Nous Research.
+
+People and roles: [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 ## License
 
