@@ -379,7 +379,7 @@ fn deploy_preserves_role_tails_local_seat_and_is_idempotent() {
     // custom: persona kept + rules block appended
     let custom = fs::read_to_string(home.join(".hermes/profiles/custom/SOUL.md")).unwrap();
     assert!(custom.starts_with("Custom persona only."));
-    assert!(custom.contains("71. **Rules build themselves:**"));
+    assert!(custom.contains("**Rules build themselves:**"));
     assert_eq!(custom.matches("## Rules (").count(), 1);
     // newone: full built default
     let newone = fs::read_to_string(home.join(".hermes/profiles/newone/SOUL.md")).unwrap();
