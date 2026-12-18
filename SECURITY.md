@@ -19,7 +19,7 @@ its own marker so it applies once. If `hermes update` restores the stock line, t
 
 ## Reporting
 
-Open a private issue or contact the maintainer (Hunter) before disclosing anything that could
+Open a private issue or contact the maintainer before disclosing anything that could
 affect a live Hermes install. Do not include API keys, tokens, or `config.yaml` secrets in reports.
 
 ## Supported versions
