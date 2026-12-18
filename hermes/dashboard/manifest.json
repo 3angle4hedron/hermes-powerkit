@@ -1,0 +1,14 @@
+{
+  "name": "powerkit",
+  "label": "Powerkit",
+  "description": "Powerkit inside Hermes: stack health, knowledge base, token switch, usage, subscriptions, LittleBit tiny models, and free council seats — thin UI over the Rust binaries",
+  "icon": "Zap",
+  "version": "1.0.0",
+  "tab": {
+    "path": "/powerkit",
+    "position": "after:skills"
+  },
+  "slots": [],
+  "entry": "dist/index.js",
+  "api": "plugin_api.py"
+}

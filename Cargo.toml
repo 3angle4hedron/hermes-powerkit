@@ -6,6 +6,10 @@ license = "MIT"
 description = "One-shot Hermes Agent setup: consolidated SOUL, skills, compression, LSP, subscription CLIs and Rust build rules"
 default-run = "hermes-powerkit"
 
+[workspace]
+members = ["rules"]
+default-members = [".", "rules"]
+
 [[bin]]
 name = "hermes-powerkit"
 path = "src/main.rs"

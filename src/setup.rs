@@ -58,8 +58,22 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
     let attic = opts.install_root.join("attic");
     let ts = crate::util::now_ts();
 
-    // 1. SOUL.md
-    {
+    // 0. Rules: `hermes-rules auto --apply` + `hermes-rules deploy` (best-effort). When the binary
+    // is present it owns the root SOUL (Local seat kept) and every profile SOUL (Role tail kept).
+    let rules_step = crate::rules_hook::run_auto_apply(&opts.install_root);
+    let rules_deployed = rules_step.as_ref().map(|s| s.ok).unwrap_or(false);
+    if let Some(st) = rules_step {
+        steps.push(st);
+    }
+
+    // 1. SOUL.md (fallback when hermes-rules is absent or failed)
+    if rules_deployed {
+        steps.push(Step::new(
+            "soul",
+            true,
+            "root + profile SOULs deployed by hermes-rules",
+        ));
+    } else {
         let soul_text = SOUL;
         let target = hermes_home.join("SOUL.md");
         let mut detail = String::new();
@@ -385,6 +399,12 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
     let stack = crate::stack::collect_default();
     steps.push(Step::new("stack", true, stack.summary()));
 
+    // Rules auto-build wiring: hourly hermes-rules.timer + repo post-commit `build --check` hook.
+    steps.extend(crate::rules_hook::install_wiring(
+        &opts.install_root,
+        &attic,
+    ));
+
     steps
 }
 
@@ -440,6 +460,57 @@ pub fn install_tools(opts: &SetupOpts) -> Step {
             Err(e) => {
                 notes.push(format!("{name}: copy failed — {e}"));
                 all_ok = false;
+            }
+        }
+    }
+
+    // hermes-rules: workspace member `rules/` — builds and deploys the SOUL from rule modules
+    if which("hermes-rules").is_some() {
+        notes.push("hermes-rules: present".to_string());
+    } else {
+        let manifest = opts.install_root.join("rules/Cargo.toml");
+        let manifest_s = manifest.to_string_lossy().to_string();
+        if !manifest.exists() {
+            notes.push(format!(
+                "hermes-rules: missing (no crate at {})",
+                manifest.display()
+            ));
+            all_ok = false;
+        } else {
+            let (ok, out) = crate::util::sh(
+                "cargo",
+                &[
+                    "build",
+                    "--release",
+                    "-p",
+                    "hermes-rules",
+                    "--manifest-path",
+                    &manifest_s,
+                ],
+            );
+            let built = opts.install_root.join("target/release/hermes-rules");
+            if !ok {
+                notes.push(format!(
+                    "hermes-rules: build failed — {}",
+                    out.lines().last().unwrap_or("")
+                ));
+                all_ok = false;
+            } else {
+                let dest = local_bin.join("hermes-rules");
+                match fs::copy(&built, &dest) {
+                    Ok(_) => {
+                        #[cfg(unix)]
+                        {
+                            use std::os::unix::fs::PermissionsExt;
+                            let _ = fs::set_permissions(&dest, fs::Permissions::from_mode(0o755));
+                        }
+                        notes.push(format!("hermes-rules: built -> {}", dest.display()));
+                    }
+                    Err(e) => {
+                        notes.push(format!("hermes-rules: copy failed — {e}"));
+                        all_ok = false;
+                    }
+                }
             }
         }
     }

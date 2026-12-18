@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+# hermes-rules build --check: warn when assets/SOUL.md drifts from rules/modules.
+# Installed by `hermes-powerkit setup`; other repos can run the same check:
+#   hermes-rules build --check --repo <repo>
+set -eu
+if command -v hermes-rules >/dev/null 2>&1; then
+  if ! hermes-rules build --check --repo "$(git rev-parse --show-toplevel)"; then
+    echo "hermes-rules: assets/SOUL.md is stale — run 'hermes-rules build' and commit it" >&2
+  fi
+fi

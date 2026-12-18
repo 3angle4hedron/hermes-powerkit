@@ -117,6 +117,47 @@ done
 "$HOME/.local/bin/hermes-powerkit" --yes --dest "$DEST" setup
 "$HOME/.local/bin/hermes-powerkit" --yes --dest "$DEST" littlebit-wire --all
 
+# --- Hermes plugins: first-class in the official desktop & phone apps (no standalone apps) --
+hermes_home="${HERMES_PLUGIN_HOME:-$HOME/.hermes}"
+install_plugin() {
+  src="$1"; name="$2"
+  [ -f "$src/plugin.yaml" ] || return 0
+  dst="$hermes_home/plugins/$name"
+  mkdir -p "$dst/dashboard/dist" "$dst/desktop" "$hermes_home/desktop-plugins/$name"
+  cp "$src/plugin.yaml" "$src/__init__.py" "$dst/"
+  cp "$src/dashboard/manifest.json" "$src/dashboard/plugin_api.py" "$dst/dashboard/"
+  cp "$src/dashboard/dist/index.js" "$dst/dashboard/dist/index.js"
+  cp "$src/desktop/plugin.js" "$dst/desktop/plugin.js"
+  cp "$src/desktop/plugin.js" "$hermes_home/desktop-plugins/$name/plugin.js"
+  for pdir in "$hermes_home"/profiles/*/plugins; do
+    [ -d "$(dirname "$pdir")" ] || continue
+    mkdir -p "$pdir/$name/dashboard/dist" "$pdir/$name/desktop"
+    cp "$src/plugin.yaml" "$src/__init__.py" "$pdir/$name/"
+    cp "$src/dashboard/manifest.json" "$src/dashboard/plugin_api.py" "$pdir/$name/dashboard/"
+    cp "$src/dashboard/dist/index.js" "$pdir/$name/dashboard/dist/index.js"
+    cp "$src/desktop/plugin.js" "$pdir/$name/desktop/plugin.js"
+  done
+  echo "✓ plugin $name -> $dst"
+  if command -v hermes >/dev/null 2>&1; then
+    HERMES_HOME="$hermes_home" hermes plugins enable "$name" >/dev/null 2>&1 || true
+    for pcfg in "$hermes_home"/profiles/*/config.yaml; do
+      [ -f "$pcfg" ] || continue
+      HERMES_HOME="$(dirname "$pcfg")" hermes plugins enable "$name" >/dev/null 2>&1 || true
+    done
+  fi
+}
+install_plugin "$DEST/hermes" powerkit
+if [ -f "$STACK_SRC/free-council-rs/hermes/plugin.yaml" ]; then
+  install_plugin "$STACK_SRC/free-council-rs/hermes" free-council
+elif [ -f "$HOME/Projects/free-council-rs/hermes/plugin.yaml" ]; then
+  install_plugin "$HOME/Projects/free-council-rs/hermes" free-council
+fi
+if [ -f "$STACK_SRC/lobby-hub-rs/hermes/plugin.yaml" ]; then
+  install_plugin "$STACK_SRC/lobby-hub-rs/hermes" lobby
+elif [ -f "$HOME/Projects/lobby-hub-rs/hermes/plugin.yaml" ]; then
+  install_plugin "$HOME/Projects/lobby-hub-rs/hermes" lobby
+fi
+
 # --- user systemd units: install/restart only when unit files exist ----------------------
 if command -v systemctl >/dev/null 2>&1; then
   for unit in powerkit-hub.service lobby-hub.service free-council-serve.service; do

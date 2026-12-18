@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly Hermes rules rebuild (lessons, audit blockers, corrections)
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

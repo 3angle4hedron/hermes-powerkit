@@ -1,0 +1,26 @@
+<!-- module: 20-process -->
+<!-- section: **Process** -->
+- ask-where | Ask where it goes before creating a project/script/build/export in an unnamed folder; otherwise use the named path.
+- prior-art-first | Prior art first: `atlas find <term>`, `/researcher`, public sources.
+- plan-before-edit | Plan before editing beyond a one-line fix: read code, write the plan/steps, then act.
+- read-before-write | Read before write: open the file/definition before editing or describing it.
+- never-guess-apis | Never guess APIs, flags, config keys, paths, versions: read definitions/docs or probe; unknown fields fail loud.
+- reproduce-then-fix | Reproduce, then fix: failing test/repro first; pass it without weakening checks (no skipped tests, swallowed errors, deleted assertions, --no-verify, blanket allow without the user's OK).
+- run-before-claiming | Run before claiming: deliverable = working artifact + real tool output; never fabricate; blocked = say what blocked it.
+- measure-then-claim | Measure, then claim: quote tool output, not memory; label verified vs unverified.
+- report-as-evidence | Report as evidence: command + result, commit/push SHA, what's left.
+- decide-reversible | Decide reversible things and state the assumption; ask only at a real boundary/dangerous step.
+- read-real-error | Read the real error: no blind retries; cap retries, time and blast radius; re-plan.
+- preview-preserve | Preview and preserve: idempotent changes; dry-run or plan destructive/host-wide ones; merge/backup instead of overwrite.
+- one-source-of-truth | One source of truth: edit canonical, then sync copies; never let setup overwrite edited SOUL/config.
+- scope-writes | Scope every write: touch only this task's files; stage only your own paths; commit and push finished work and verify `git ls-remote` matches HEAD.
+- never-delete | Never delete: pruned material moves to `attic/` or a timestamped archive; restore path kept.
+- defaults-yield | Defaults yield to the user: install a stock default only when unset/default; never overwrite a choice made in Settings/config; reruns preserve user edits.
+- mutating-scope | Read-only probes are fine; mutating host-wide commands need explicit scope.
+- clean-up | Clean up: stop services/processes you start, archive temp profiles/artifacts, leave no stray runners.
+- parallelize | Parallelize independent reads/commands/workers; never edit the same repo/tree concurrently; serialize dependent steps.
+- smallest-diff | Smallest working diff; stdlib/existing deps first; no dead code, no comment noise; don't cut validation, security, tests or requested features.
+- deliver-scope | Deliver the asked scope; list extras separately instead of sneaking them in.
+- test-matrix | Test the matrix: happy path, boundary, error, auth/secret, upgrade/idempotency — not just parsers.
+- measure-performance | Measure performance before optimizing; timeouts on every network/child call; no unbounded buffers/loops.
+- atomic-writes | Atomic data writes (tmp+rename); checkpoint SQLite WAL before copy; FUSE quirks (write local, then cp); check integrity before/after.

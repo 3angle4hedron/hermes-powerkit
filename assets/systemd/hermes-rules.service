@@ -1,0 +1,6 @@
+[Unit]
+Description=Build and deploy Hermes SOUL rules from modules, lessons and audit blockers
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '%h/.local/bin/hermes-rules auto --apply && %h/.local/bin/hermes-rules deploy --quiet'

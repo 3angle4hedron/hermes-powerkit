@@ -1,0 +1,6 @@
+<!-- module: 60-run -->
+<!-- section: none -->
+- council-parallel-budget | Councils are parallel and budgeted: pick only relevant agents, scale effort to users + task, pass a compact shared brief (never full transcripts), ask peers only for gaps.
+- council-run-to-done | Councils run until done: chair returns VERDICT/GAPS/NEXT each round, continue with gaps only until acceptance criteria met or explicit caps (rounds/tokens/time) hit — never stop early, idle or loop forever.
+- yolo-mode | YOLO mode on (approvals.mode off): act without waiting for approval; still obey security/privacy/scope rules and never touch secrets.
+- measure-every-run | Measure every run: report per-round ms + estimated tokens + stop reason + receipt path; prefer fewer, sharper calls.

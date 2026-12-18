@@ -14,8 +14,33 @@ cargo build --release
 install -m755 target/release/hermes-powerkit ~/.local/bin/hermes-powerkit
 ```
 
-`./install-stack.sh` builds this repo plus the companion Rust repos into `~/.local/bin`, runs
-`hermes-powerkit setup`, and verifies the stack.
+`./install.sh` builds the binary, installs `~/.local/bin/hermes-powerkit`, copies the in-app Hermes
+plugin into `~/.hermes/plugins/powerkit/` + `~/.hermes/desktop-plugins/powerkit/` (and every
+profile's `plugins/` dir) and enables it. `./install-stack.sh` builds this repo plus the companion
+Rust repos into `~/.local/bin`, runs `hermes-powerkit setup`, installs the `powerkit`, `lobby` and
+`free-council` plugins, enables them, and verifies the stack.
+
+## Hermes plugins (inside the official desktop & phone apps)
+
+No standalone apps — everything installs into the official Hermes desktop and phone apps.
+
+Source layout in this repo: `hermes/plugin.yaml`, `hermes/__init__.py`,
+`hermes/dashboard/{manifest.json,plugin_api.py,dist/index.js}`, `hermes/desktop/plugin.js`.
+Copy to `~/.hermes/plugins/powerkit/` (and `~/.hermes/profiles/*/plugins/powerkit/`), copy the
+desktop half to `~/.hermes/desktop-plugins/powerkit/plugin.js`, enable `powerkit`, `lobby` and
+`free-council` in `plugins.enabled` of `~/.hermes/config.yaml` and every profile config, then
+restart Hermes (the gateway caches the dashboard plugin list until restart).
+
+The Powerkit tab shows **Status**, **Knowledge**, **Tokens & usage**, **Tiny models** (LittleBit
+packs list/verify/teach, compound build/quant estimate, multi-seat plan/start/stop, distill
+build), **Subscriptions** and **Free council** seats/daily. `dashboard/plugin_api.py` is thin
+glue: it validates fixed inputs, runs installed Rust binaries via argv with timeouts (no shell)
+and returns JSON. The JS UI uses SDK components with plain-element fallbacks and calls
+`/api/plugins/powerkit/*` on the same origin.
+
+On the phone, use the official Hermes app (`ai.nousresearch.hermes.mobile`): enable plugins under
+**Settings → Agents → Plugins**; the plugin tabs appear after the gateway restart. No companion
+APK and no external browser page.
 
 ## Global flags
 

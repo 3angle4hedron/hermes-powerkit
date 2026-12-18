@@ -160,9 +160,47 @@ hermes-powerkit stack-status    # binaries, services, hubs, profiles, packs
 ```
 
 `install-stack.sh` builds every core tool into `~/.local/bin`, runs `hermes-powerkit setup`,
-wires the LittleBit seat alias into every profile (`littlebit-wire --all`), restarts existing
-user systemd units (`powerkit-hub`, `lobby-hub`, `free-council-serve`), and prints a
-verification summary. Onboarding a fresh machine: **[docs/ONBOARD.md](docs/ONBOARD.md)**.
+wires the LittleBit seat alias into every profile (`littlebit-wire --all`), installs the
+first-class Hermes plugins (`powerkit`, `lobby`, `free-council`) into the official desktop and
+phone apps, enables them on the root + every profile, restarts existing user systemd units
+(`powerkit-hub`, `lobby-hub`, `free-council-serve`), and prints a verification summary.
+Onboarding a fresh machine: **[docs/ONBOARD.md](docs/ONBOARD.md)**.
+
+## Hermes plugins (inside the official desktop & phone apps)
+
+No standalone apps — everything installs into the official Hermes desktop and phone apps
+(`ai.nousresearch.hermes.mobile`). The source lives in `hermes/`:
+
+```
+hermes/
+  plugin.yaml            # standalone Hermes plugin manifest
+  __init__.py            # no-op register() (UI + backend live in dashboard/)
+  dashboard/
+    manifest.json        # tab /powerkit, entry dist/index.js, api plugin_api.py
+    plugin_api.py        # thin argv glue → /api/plugins/powerkit/*
+    dist/index.js        # plain IIFE UI via window.__HERMES_PLUGIN_SDK__, no iframe
+  desktop/plugin.js      # native desktop page via ctx.rest + SDK contributions
+```
+
+Install copies that folder to `~/.hermes/plugins/powerkit/`, every
+`~/.hermes/profiles/*/plugins/powerkit/`, and `~/.hermes/desktop-plugins/powerkit/plugin.js`.
+Enable `powerkit`, `lobby` and `free-council` in `plugins.enabled` (root and every profile
+config), restart Hermes once (the gateway caches the dashboard plugin list until restart), then
+open the in-app **Powerkit** tab:
+
+- **Status** — stack health, binaries, services, hubs, doctor.
+- **Knowledge** — stats/list and ingest (`hermes-powerkit knowledge …`).
+- **Tokens & usage** — ON/OFF switch, 14-day bars from `usage-report.json`.
+- **Tiny models (LittleBit)** — packs list/verify/counts, teach from profile, compound list/build,
+  quant estimate, multi-seat plan/start/stop, distill build.
+- **Subscriptions** — subscription/OAuth CLI registry with auth state.
+- **Free council** — ready/missing seats and daily refresh.
+
+`plugin_api.py` only runs fixed argv subcommands of `hermes-powerkit`, `littlebit` and
+`free-council` with validation and timeouts (no shell, no arbitrary command/path). On the phone
+the official Hermes app shows the same plugin tabs after enabling plugins under
+**Settings → Agents → Plugins**; the former standalone Powerkit/LittleBit APKs are archived and
+not shipped.
 
 Or install each repo by hand, then wire them with `hermes-powerkit setup`:
 
@@ -359,8 +397,29 @@ The egui GUI draws a prominent **Token usage: ON/OFF** button at the top with th
 ## Rule modules and `hermes-rules` environment
 
 Canonical SOUL rules live in `rules/modules/` (built into `assets/SOUL.md` by the `hermes-rules`
-CLI: `build`, `add`, `auto`, `lint`, `deploy`, `check`, `status`; see `rules/README.md` when
-present). Two environment variables affect resolution:
+CLI: `build`, `add`, `auto`, `lint`, `deploy`, `check`, `status`; details in
+[`rules/README.md`](rules/README.md)). The deployed `~/.hermes/SOUL.md` and every profile SOUL
+are build output — never hand-edit them.
+
+```bash
+hermes-rules build [--check]                 # assemble assets/SOUL.md; --check fails on drift
+hermes-rules add "<rule>" [--section S] [--slug S] [--source S] [--deploy]
+hermes-rules auto [--apply] [--max-new N] [--budget-chars N]   # dry-run unless --apply
+hermes-rules deploy [--dry-run] [--quiet]    # root + every profile; Role tails and Local seat kept
+hermes-rules check [--json]                  # modules -> assets -> root -> profiles drift check
+hermes-rules lint [--strict]                 # dupes, over budget, sections, numbering, public-safe
+hermes-rules status [--json]                 # modules, budget, deploy drift, auto history, timer, hook
+```
+
+`auto` turns new `LESSONS.md` bullets, audit-agent **blocker** findings (generic code map) and
+`~/.hermes/rule-candidates/*.md` corrections into ≤160-char imperative rules in
+`rules/auto/YYYY-MM-DD-<slug>.md`: dated/personal/host-specific text is stripped, exact and
+near-duplicates (Jaccard ≥ 0.55) are skipped, and over-budget runs retire the oldest auto rules
+into `~/attic/rules-retired/`. `setup` and `consolidate` run `auto --apply` + `deploy --quiet`
+first; an hourly `hermes-rules.timer` user unit does the same, and `.git/hooks/post-commit` runs
+`hermes-rules build --check` (both installed by `setup`).
+
+Two environment variables and one optional host config affect resolution:
 
 - **`HERMES_RULES_REPO`** — repo root holding `rules/modules`, `rules/auto` and `assets/SOUL.md`.
   Precedence: `--repo` flag, then this variable, then host config `repo`, then the current
@@ -368,7 +427,12 @@ present). Two environment variables affect resolution:
   fail with `no rule modules at <dir> — pass --repo or set HERMES_RULES_REPO`.
 - **`HERMES_RULES_BUDGET`** — SOUL character budget as a positive integer (default `9500`).
   Precedence: `--budget-chars` flag, then this variable (invalid values are ignored), then host
-  config `budget_chars`, then the default. `lint` fails when the assembled SOUL exceeds the budget.
+  config `budget_chars` in `~/.config/hermes-rules/config.json`, then the default. `lint` fails
+  when the assembled SOUL exceeds the budget; `auto` retires oldest auto rules first and accepts
+  nothing new while the fixed core alone is over. The shipped fixed core is ~10.6k chars, so the
+  installed host sets `budget_chars: 12000`.
+- **`--home <dir>`** — overrides `$HOME` for every derived path (repo fallback, `~/.hermes`,
+  `~/.agents/skills`, `~/.local/share`, `~/attic`); used by tests.
 
 ## Consolidation
 

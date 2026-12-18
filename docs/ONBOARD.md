@@ -13,8 +13,10 @@ own user and host.
 - **Hermes Agent** installed and on `PATH` (`hermes --version` works).
 - **Rust stable** (`cargo`, `clippy`, `rustfmt`) — install with `rustup` if missing.
 - **git** and **curl**.
-- Optional: **Tailscale** for reaching the hub pages and the Android app from a phone on the
-  tailnet. Without it, use the same LAN and the machine's LAN IP.
+- Optional: **Tailscale** for reaching the machine's Hermes gateway from the official phone app
+  when away from the LAN.
+- **No standalone apps.** Everything installs into the official Hermes desktop and phone apps
+  (`ai.nousresearch.hermes.mobile`). Do not build or install a separate Powerkit/LittleBit app.
 
 ## 1. Clone + build the whole stack
 
@@ -29,8 +31,10 @@ cd ~/projects/hermes-powerkit
 optional add-ons (`lobby-hub-rs`, `researcher-loop-rs`, `hermes-tui-rs`) when available. It builds
 release binaries into `~/.local/bin`, runs `hermes-powerkit setup`, runs
 `hermes-powerkit littlebit-wire --all` (seat alias + local-seat SOUL section for every profile),
-restarts any existing user service units (`powerkit-hub`, `lobby-hub`, `free-council-serve`),
-and prints a verification summary.
+copies the **first-class Hermes plugins** (`powerkit`, `lobby`, `free-council`) into
+`~/.hermes/plugins/<name>/` + `~/.hermes/desktop-plugins/<name>/` + every profile's `plugins/`
+dir, enables them in `plugins.enabled`, restarts any existing user service units, and prints a
+verification summary.
 
 ## 2. Confirm the stack
 
@@ -56,35 +60,63 @@ model:
 Every profile's `SOUL.md` carries the `## Local seat — LittleBit` section. To add a profile by
 hand later, run `hermes-powerkit littlebit-wire --profile NAME`.
 
-## 3. Desktop plugins
+## 3. Hermes plugins (desktop + web dashboard + phone)
 
-- **Hermes Desktop** auto-loads plugins placed in
-  `~/.hermes/desktop-plugins/{powerkit,lobby}/plugin.js`. Copy or link the plugin folders
-  there if your checkout ships them; restart Hermes Desktop if the sidebar rows do not appear.
-- **Hermes web dashboard** plugins need `plugins.enabled` to list them in
-  `~/.hermes/config.yaml`:
+**No standalone apps — everything installs into the official Hermes desktop and phone apps.**
+Each plugin is one folder with `plugin.yaml`, `dashboard/{manifest.json,plugin_api.py,dist/index.js}`
+and a native `desktop/plugin.js` (no iframe, no external browser page):
 
-  ```yaml
-  plugins:
-    enabled: [powerkit, lobby]
-  ```
+| Plugin | What it puts inside Hermes |
+|---|---|
+| `powerkit` | Status, Knowledge, Tokens & usage, Tiny models (LittleBit packs/verify/compound/quant/multi-seat/distill/teach), Subscriptions, Free council |
+| `lobby` | Lobby Group form (question, users, effort, profiles, until done) → plan, answers, peer asks, chair verdict, stop reason, receipt, recent receipts |
+| `free-council` | Ready/missing free seats, today's digest, receipts, daily refresh |
 
-  Restart Hermes after editing `plugins.enabled`. The default-scope plugin list cache refreshes
-  on restart or a plugin rescan, so a running process may keep showing the old list until then.
+Install copies + enable (root and every profile config):
 
-## 4. Phone
+```yaml
+plugins:
+  enabled: [powerkit, lobby, free-council]
+```
 
-- **Hub pages (same LAN or Tailscale):** open `http://<host>:8788/` (Powerkit buttons) and
-  `http://<host>:8790/` (Lobby Group). Health checks: `/health` on both.
-- **Android companion:** build + install the native APK with
-  `android/build-apk.sh` from the `powerkit-android` repo, or download a release APK from the repo
-  releases page. Then `adb -s <serial> install -r android/build/powerkit-android.apk`. The app
-  talks to `powerkit-hub` on port `8788`; set Host/Port to the machine's LAN or Tailscale IP.
-- **Tiny models:** the hub's **Tiny models** status action and the phone page show compound packs
-  and multi-seat state from `littlebit`. Start seats from the CLI when you have model files:
+```sh
+hermes plugins enable powerkit
+hermes plugins enable lobby
+hermes plugins enable free-council
+```
+
+Plugin source lives in each repo under `hermes/`; `install.sh` / `install-stack.sh` copies it to
+`~/.hermes/plugins/<name>/`, every `~/.hermes/profiles/*/plugins/<name>/`, and
+`~/.hermes/desktop-plugins/<name>/plugin.js`. The backend `plugin_api.py` is thin argv glue over
+the installed Rust binaries (`hermes-powerkit`, `littlebit`, `lobby`, `free-council`); the
+JavaScript is presentation only.
+
+Restart Hermes after enabling plugins. The gateway caches the dashboard plugin list until
+restart; Hermes Desktop hot-reloads its desktop plugins within seconds (⌘K → **Reload desktop
+plugins** if needed).
+
+- **Desktop:** sidebar **Powerkit**, **Lobby**, **Free Council** open the in-app pages.
+- **Web dashboard:** tabs **Powerkit**, **Lobby**, **Free Council** appear after the plugin list
+  refreshes; check `GET /api/dashboard/plugins` lists all three.
+
+## 4. Phone (official Hermes app only)
+
+Use the official **Hermes mobile app** (`ai.nousresearch.hermes.mobile`) — no companion app:
+
+- Enable each plugin in the app under **Settings → Agents → Plugins** (it reads the same
+  `plugins.enabled` list).
+- The app's **Dashboard UI** / plugin tabs then show the same Powerkit, Lobby and Free Council
+  pages as desktop; they call `/api/plugins/<name>/*` on the gateway, so there is no separate hub
+  page to open in a browser.
+- Gateway restart is required once after installing/enabling plugins so `/api/dashboard/plugins`
+  and the plugin API routes are live.
+- **Tiny models:** the in-app **Powerkit → Tiny models** section lists packs, verifies them,
+  builds compounds, estimates GGUF size, plans/starts/stops multi-seat models, builds distill
+  datasets and teaches packs from a profile. The CLI remains available to agents:
   `hermes-powerkit tiny seats start --seat name=/path/model.gguf[:port]`.
-- **Hermes mobile app:** the per-agent **Plugins** screen lists each agent's plugins. Enable the
-  plugins you want there; it reads the same profile plugin configuration.
+
+Do not build, ship or install a standalone Powerkit / LittleBit APK. Keep `powerkit-android` and
+`littlebit-hermes` Android sources as archive only.
 
 ## 5. Free Council key page token
 

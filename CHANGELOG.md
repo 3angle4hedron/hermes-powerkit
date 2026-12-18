@@ -6,6 +6,23 @@ All notable changes to `hermes-powerkit`.
 
 ### Added
 
+- **`hermes-rules` (workspace crate `rules/`) — auto-building SOUL rules.** Canonical rules live
+  in `rules/modules/*.md` (preamble, stack, process, security, agents-cost, output, run,
+  stack-parts, rules-system, environment); `hermes-rules build [--check]` renders
+  `assets/SOUL.md` deterministically. Commands: `add` (append to a fixed module, dedupe, rebuild,
+  optional `--deploy`), `auto` (scan new `LESSONS.md` bullets, latest audit-agent **blocker**
+  codes via a builtin map, and `~/.hermes/rule-candidates/*.md`; condense to ≤160-char imperative
+  rules, strip dates/paths/host data, skip exact/near-duplicates ≥0.55 Jaccard, write
+  `rules/auto/YYYY-MM-DD-<slug>.md`, enforce the char budget by retiring oldest auto rules to
+  `~/attic/rules-retired/`; dry-run unless `--apply`), `lint` (dupes, near-dupes, over budget,
+  missing sections, numbering, auto shape, public-safe scan), `deploy` (root SOUL keeps the
+  `## Local seat — LittleBit` section; every profile SOUL keeps its `## Role —` tail; 0600,
+  backups to `~/attic/rule-deploy-<ts>/`, idempotent), `check` (drift), `status [--json]`.
+  Budget: default 9500 chars, configurable via `--budget-chars`, `$HERMES_RULES_BUDGET` or
+  `~/.config/hermes-rules/config.json`. `setup`/`consolidate` run `auto --apply` +
+  `deploy --quiet` first; `assets/systemd/hermes-rules.timer` runs it hourly; `assets/hooks/post-commit`
+  runs `build --check`; SOUL rule 71 records the contract. `install.sh` and `setup` install the
+  binary; `Cargo.toml` gains a `[workspace]` with `rules` as a default member.
 - `themes install [--profile NAME|--all] [--dry-run] [--json]`: copies the bundled black-purple
   skin and dashboard theme into each profile home (`skins/hermes-purple.yaml`,
   `dashboard-themes/hermes-purple.yaml`) and sets `display.skin` + `dashboard.theme` to

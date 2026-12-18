@@ -38,6 +38,15 @@ hermes-powerkit scan           # scan backup + home + mounts: import skills, sta
 hermes-powerkit backup-home    # list (or --apply) home builds that belong on the backup drive
 hermes-powerkit doctor         # verify tools, config, LSP, plugins, researcher, noname
 hermes-powerkit gui            # egui window with checkboxes for every step
+
+# SOUL rules build themselves (`hermes-rules`, workspace crate `rules/`)
+hermes-rules build [--check]          # assemble assets/SOUL.md from rules/modules/*.md + rules/auto/*.md
+hermes-rules add "<rule>" [--section S] [--slug S] [--source S] [--deploy]  # append to a fixed module, dedupe
+hermes-rules auto [--apply] [--max-new N] [--budget-chars N]  # lessons + audit blockers + corrections -> compact rules (dry-run default)
+hermes-rules lint [--strict]          # dupes, over budget, missing sections, numbering, public-safe
+hermes-rules deploy [--dry-run] [--quiet]  # root SOUL (+Local seat) and every profile SOUL (+Role tail)
+hermes-rules check [--json]           # modules -> assets -> root -> profiles drift check
+hermes-rules status [--json]          # modules, budget, deploy drift, auto history, timer, hook
 ```
 
 ## What setup installs
@@ -99,6 +108,33 @@ Names listed under `keep_profiles` are never touched. Dry run by default; `--kee
 ## Local private profiles
 
 `hermes-powerkit build-private-profiles [--apply] [--dry-run] [--force] [--manifest PATH] [--json]` rebuilds private profiles declared in a local-only manifest at `~/.hermes/powerkit-private/profiles.json` (optional folder, gitignored, never committed; manifest holds `name`, `purpose`, relative `overlay` markdown file, `skills` = `"all"` / comma list / `"default"`). Dry run by default and prints no purpose or overlay text. `--apply` validates names, archives existing `SOUL.md`/`config.yaml`/`.env` to `<install-root>/attic/private-<name>-<ts>/`, writes SOUL = default SOUL + role + `## Local build overlay` + overlay markdown (one heading; rebuilds fresh each run so it never duplicates), copies the shared skill library or focused skills (hidden `.dupes` skipped, changed files overwritten, skipped when the profile already has enough skills), locks dir `700` and SOUL/config/.env `600`, and rebuilds + verifies the profile's LittleBit pack with `--force`. It never retires other profiles and refuses names owned by `assets/team.json`. `setup` runs it when the manifest exists; the GUI has a **Build private profiles** button.
+
+## SOUL rules are build output — `hermes-rules`
+
+Canonical SOUL rules live in `<repo>/rules/modules/*.md` (`00-preamble`, `10-stack`, `20-process`,
+`30-security`, `40-agents-cost`, `50-output`, `60-run`, `70-stack-parts`, `80-rules-system`,
+`95-environment`); auto rules live in `rules/auto/YYYY-MM-DD-<slug>.md`. `hermes-rules build`
+assembles `assets/SOUL.md` deterministically (sequential numbering); never hand-edit the deployed
+`~/.hermes/SOUL.md` or a profile SOUL.
+
+- `hermes-rules auto` reads new `~/.agents/skills/**/LESSONS.md` bullets, the latest audit-agent
+  **blocker** findings (fixed generic code map), and `~/.hermes/rule-candidates/*.md` user
+  corrections; condenses each to a ≤160-char imperative rule, strips dates/paths/host data, skips
+  exact/near-duplicates (Jaccard ≥ 0.55), enforces `budget_chars` (default 9500; `--budget-chars`,
+  `$HERMES_RULES_BUDGET` or `~/.config/hermes-rules/config.json`) by retiring oldest auto rules to
+  `~/attic/rules-retired/<ts>/`, and rebuilds `assets/SOUL.md`; dry-run unless `--apply`; state in
+  `~/.local/share/hermes-rules/state.json`, log in `.../auto.log`.
+- `hermes-rules deploy` writes root SOUL = built + preserved `## Local seat — LittleBit` section,
+  every profile SOUL = built + preserved `## Role —` tail (no role heading → replace the
+  `## Rules (` block or append the rules block), mode 0600, backs up changed files to
+  `~/attic/rule-deploy-<ts>/`, idempotent. `check` reports drift; `lint` errors on over-budget,
+  dupes, missing sections, numbering gaps, oversized auto rules and host paths/user names.
+- Wiring: `setup` and `consolidate` run `hermes-rules auto --apply` + `deploy --quiet` first
+  (fallback: old direct SOUL write when the binary is absent); `setup` installs and enables
+  `hermes-rules.timer` (hourly `auto --apply && deploy --quiet` from
+  `assets/systemd/hermes-rules.{service,timer}`) and installs `assets/hooks/post-commit`
+  (`hermes-rules build --check`). `install.sh` installs `hermes-powerkit` and `hermes-rules`.
+- Env: `HERMES_RULES_REPO` (repo root), `HERMES_RULES_BUDGET` (char budget), `--repo`, `--home`.
 
 ## Credits
 

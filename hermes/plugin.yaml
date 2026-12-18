@@ -1,0 +1,13 @@
+name: powerkit
+version: 1.0.0
+label: Powerkit
+description: "Powerkit inside Hermes: stack health, knowledge, tokens, usage, subscriptions, LittleBit packs/compound/multi-seat/distill/teach and free council — in-app UI over installed Rust binaries."
+author: hunterlaidlawwork
+kind: standalone
+manifest_version: 2
+homepage: https://github.com/hunterlaidlawwork/hermes-powerkit
+license: MIT
+tags:
+  - powerkit
+  - littlebit
+  - hermes

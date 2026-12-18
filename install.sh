@@ -19,5 +19,6 @@ fi
 cargo build --release --manifest-path "$DEST/Cargo.toml"
 mkdir -p "$HOME/.local/bin"
 install -m755 "$DEST/target/release/hermes-powerkit" "$HOME/.local/bin/hermes-powerkit"
-echo "installed: $HOME/.local/bin/hermes-powerkit"
+install -m755 "$DEST/target/release/hermes-rules" "$HOME/.local/bin/hermes-rules"
+echo "installed: $HOME/.local/bin/hermes-powerkit, $HOME/.local/bin/hermes-rules"
 echo "next: hermes-powerkit setup   (asks where things go, then installs + consolidates)"

@@ -54,3 +54,13 @@ against the same sources; only gaps were added.
 - Few-shot examples and XML tag guidance (Anthropic/Gemini): applies to prompt authors, not the shared SOUL.
 - Default-to-action persistence (GPT-5/Anthropic): already balanced by rule 19 (decide reversible things, ask at boundaries).
 - Dedicated subagent/stateless-reducer factors (12-Factor): rule 22 delegates wide searches; rule 28 assigns chair duties. Framework architecture is out of scope for SOUL.
+
+## Rule 71 — rules build themselves
+
+Rule 71 makes the SOUL a build artifact: `hermes-powerkit/rules/modules/*.md` is canonical,
+`rules/auto/*.md` holds auto-built rules, and `hermes-rules` renders `assets/SOUL.md`, deploys the
+default + every profile SOUL (keeping `## Local seat — LittleBit` and each `## Role —` tail), and
+retires over-budget auto rules to `~/attic/rules-retired/`. Candidate sources are new
+`LESSONS.md` bullets, audit-agent blocker findings (mapped by fixed code, not raw message text),
+and user corrections dropped in `~/.hermes/rule-candidates/`. `hermes-rules build --check` in the
+post-commit hook and `hermes-rules check` catch hand edits to a deployed SOUL.

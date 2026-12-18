@@ -44,3 +44,24 @@ Run `hermes-powerkit sandbox-check --workspace /absolute/path/to/pilot`. The par
 The Rust probe reads a read-only input, writes a proof to an output directory, checks a host-only canary is hidden, and verifies a host-only TCP listener cannot be reached directly or with `git push`. The outer process checks the fixture contents and listener too. The check retains only synthetic data. It does not test Hermes core or Desktop Git IPC, launch a profile, enable YOLO, or authorize live traffic. Passes apply to this pilot on the tested host, not to a production runner.
 
 Exit codes: `0` all steps ok, `1` a step failed (details printed), `2` missing non-interactive argument.
+
+## `hermes-rules`
+
+Global flags: `--repo <dir>` (default `$HERMES_RULES_REPO`, host config `repo`, cwd with
+`rules/modules`, then `~/projects/hermes-powerkit`) and `--home <dir>` (default `$HOME`).
+
+| Command | Summary |
+|---|---|
+| `hermes-rules build [--check]` | Assemble `assets/SOUL.md` from `rules/modules/*.md` + `rules/auto/*.md` (sequential numbering, deterministic); `--check` exits 1 when the asset differs from the modules |
+| `hermes-rules add "<rule>" [--slug S] [--section S] [--source S] [--deploy] [--dry-run]` | Append one rule to a fixed module (`stack`, `process` default, `security`, `agents-cost`, `output`, `run`, `stack-parts`); refuses exact and ≥0.55-Jaccard near-duplicates; rebuilds; `--deploy` deploys |
+| `hermes-rules auto [--apply] [--dry-run] [--max-new N] [--budget-chars N] [--json]` | Scan new `~/.agents/skills/**/LESSONS.md` bullets, latest audit-agent blocker findings (builtin code map) and `~/.hermes/rule-candidates/*.md`; condense to ≤160-char imperative rules (strip dates/paths/personal/host data); skip dupes/near-dupes/over-budget; write `rules/auto/YYYY-MM-DD-<slug>.md`; retire oldest auto rules to `~/attic/rules-retired/<ts>/` when over `budget_chars` (default 9500, host config/env override); rebuild `assets/SOUL.md`; dry-run unless `--apply`; state at `~/.local/share/hermes-rules/state.json`, log at `.../auto.log` |
+| `hermes-rules lint [--json] [--strict] [--budget-chars N]` | Errors: duplicate slugs/texts, over budget, missing sections/preamble/tail, numbering gaps, auto rule over 160 chars, absolute home paths or host user name. Warnings: near-dupes (`--strict` fails) and auto module metadata |
+| `hermes-rules deploy [--dry-run] [--quiet] [--json]` | Write `~/.hermes/SOUL.md` = built default + preserved `## Local seat — LittleBit` section; refresh every profile SOUL = built default + preserved `## Role —` tail (or replace the `## Rules (` block / append it when no role heading); 0600; backups under `~/attic/rule-deploy-<ts>/`; idempotent; `--quiet` prints nothing on success |
+| `hermes-rules check [--json]` | Compare modules → `assets/SOUL.md` → deployed root → every profile SOUL; exit 1 on any drift |
+| `hermes-rules status [--json]` | Modules/rules counts, built chars + sha256, budget + source, deploy drift, auto rules + history, timer state, post-commit hook |
+
+Wiring: `setup` and `consolidate` run `hermes-rules auto --apply` + `deploy --quiet` before
+touching the SOUL (fallback to the old direct write if the binary is absent); `setup` installs and
+enables `hermes-rules.timer` (hourly `auto --apply && deploy --quiet` from
+`assets/systemd/hermes-rules.service`/`.timer`) and the repo's `post-commit` hook
+(`assets/hooks/post-commit`, `hermes-rules build --check`).

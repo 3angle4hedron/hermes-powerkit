@@ -13,6 +13,7 @@ mod littlebit_wire;
 mod private_profiles;
 mod profiles;
 mod reset;
+mod rules_hook;
 mod sandbox;
 mod scan;
 mod setup;
@@ -529,6 +530,11 @@ fn main() {
         }
         Some(Cmd::Consolidate) => {
             let _ = save_settings(&s);
+            // Best-effort: ingest lessons/audit/corrections into SOUL rules and deploy before
+            // the consolidation pass syncs profile SOULs.
+            if let Some(st) = rules_hook::run_auto_apply(&root) {
+                print_steps(&[st]);
+            }
             let rep = consolidate::run(&root);
             println!(
                 "✓ consolidate: {} skills in shared library, {} copied in, {} duplicates archived, {} lesson(s) folded into {} skill(s)",
