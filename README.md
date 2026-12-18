@@ -51,24 +51,24 @@ Everything is Rust: one binary per job, egui for GUIs, no Python/Node runtimes i
 | [powerkit-android](https://github.com/hunterlaidlawwork/powerkit-android) | one-click hub and Android app |
 | [bot-avatars-rs](https://github.com/hunterlaidlawwork/bot-avatars-rs) | procedural avatar generator |
 | [platform-dev-rs](https://github.com/hunterlaidlawwork/platform-dev-rs) | multi-platform dev and emulation CLI + skills |
-| [claude-ref-rs](https://github.com/hunterlaidlawwork/config-ref-rs) | Claude Code interop and inspector |
+| [config-ref-rs](https://github.com/hunterlaidlawwork/config-ref-rs) | agent CLI (Claude Code) config interop and inspector |
 | [license-guard-rs](https://github.com/hunterlaidlawwork/license-guard-rs) | licence policy check and licence-writing CLI + skill |
 | [host-exec-rs](https://github.com/hunterlaidlawwork/host-exec-rs) | token-gated loopback host-command bridge |
-| [claude-code-rs](https://github.com/hunterlaidlawwork/agent-cli-rs) | clean-room Claude Code-style agentic coding CLI |
+| [agent-cli-rs](https://github.com/hunterlaidlawwork/agent-cli-rs) | clean-room agentic coding CLI |
 | [imgrid-rs](https://github.com/hunterlaidlawwork/imgrid-rs) | image-grid cut/pack and text-to-PNG token savings CLI + skill |
-| [triad-forge-rs](https://github.com/hunterlaidlawwork/triad-forge-rs) | self-authorized security testing (web DAST, SAST sinks, LLM probes, AI-defense adversary) + SARIF and fix queue |
-| [secure-tree-rs](https://github.com/hunterlaidlawwork/secure-tree-rs) | repo inventory, git-bundle backup, restore proof, encrypted single-repo snapshot and GitHub hardening CLI + skill |
-| [ciphersphere-rs](https://github.com/hunterlaidlawwork/ciphersphere-rs) | encrypted messaging core: identities, sealed envelopes, encrypted group state, local blind relay |
-| [ballast-rs](https://github.com/hunterlaidlawwork/ballast-rs) | investor toolkit: measured strategies, portfolio sizing and drift, bootstrap projections, risk quiz, live quotes |
-| [jarvis-vr-rs](https://github.com/hunterlaidlawwork/jarvis-vr-rs) | voice assistant core and VR client protocol hub |
-| [demiurge-rs](https://github.com/hunterlaidlawwork/demiurge-rs) | Demiurge studio core (Rust): requests, kinds, measured gate, pricing, catalogue, storefront serve/export, egui floor window |
-| [announce-rs](https://github.com/hunterlaidlawwork/announce-rs) | release announcer for X and LinkedIn |
-| [oldpy-rs](https://github.com/hunterlaidlawwork/oldpy-rs) | parity smoke test |
-| [hermes-port-rs](https://github.com/hunterlaidlawwork/hermes-port-rs) | port a machine's prior AI setup into Hermes — scan, plan, safe apply, Rust rebuild plans |
-| [craft-bridge-rs](https://github.com/hunterlaidlawwork/artbridge-rs) | bridge and control client for the 19 RUST ADOBE apps |
+| triad-forge-rs | self-authorized security testing (web DAST, SAST sinks, LLM probes, AI-defense adversary) + SARIF and fix queue |
+| secure-tree-rs | repo inventory, git-bundle backup, restore proof, encrypted single-repo snapshot and GitHub hardening CLI + skill |
+| ciphersphere-rs | encrypted messaging core: identities, sealed envelopes, encrypted group state, local blind relay |
+| ballast-rs | investor toolkit: measured strategies, portfolio sizing and drift, bootstrap projections, risk quiz, live quotes |
+| jarvis-vr-rs | voice assistant core and VR client protocol hub |
+| demiurge-rs | Demiurge studio core (Rust): requests, kinds, measured gate, pricing, catalogue, storefront serve/export, egui floor window |
+| announce-rs | release announcer for X and LinkedIn |
+| oldpy-rs | parity smoke test |
+| hermes-port-rs | port a machine's prior AI setup into Hermes — scan, plan, safe apply, Rust rebuild plans |
+| [artbridge-rs](https://github.com/hunterlaidlawwork/artbridge-rs) | bridge and control client for 19 installed design apps |
 
 - **How it works together:** [HOW-IT-WORKS.md](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/HOW-IT-WORKS.md)
-- **Stack manifest:** [stack.json](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/stack.json) · stack version `0.1.0` · this part `hermes-powerkit` synced from commit `ba2cc43`
+- **Stack manifest:** [stack.json](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/stack.json) · stack version `0.1.0` · this part `hermes-powerkit` synced from commit `49bb559`
 - **Self-description:** `stack-part.json` · **Canonical excerpt:** [POSITIONING.md](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/POSITIONING.md)
 <!-- STACK:AUTO:END stack -->
 
@@ -430,6 +430,7 @@ hermes-rules deploy [--dry-run] [--quiet]    # root + every profile; Role tails 
 hermes-rules check [--json]                  # modules -> assets -> root -> profiles drift check
 hermes-rules lint [--strict]                 # dupes, over budget, sections, numbering, public-safe
 hermes-rules status [--json]                 # modules, budget, deploy drift, auto history, timer, hook
+hermes-powerkit guard [--json] [--after-lesson] [--session]   # auto-fix + verify the agent-lessons guarantee
 ```
 
 `auto` turns new `LESSONS.md` bullets, audit-agent **blocker** findings (generic code map) and
@@ -454,6 +455,55 @@ Two environment variables and one optional host config affect resolution:
   installed host sets `budget_chars: 12000`.
 - **`--home <dir>`** — overrides `$HOME` for every derived path (repo fallback, `~/.hermes`,
   `~/.agents/skills`, `~/.local/share`, `~/attic`); used by tests.
+
+## Lesson guard — the 100% auto-guarantee
+
+Every agent-made lesson (a rule, a skill or a plugin) must land built, installed, deployed and in
+sync, and stay that way. `hermes-powerkit guard` is the one command that checks and fixes that:
+
+```bash
+hermes-powerkit guard [--json]              # check + auto-fix; exit 0 only when in sync
+hermes-powerkit guard --after-lesson        # end-of-task guarantee check after writing a rule/skill/plugin
+hermes-powerkit guard --session             # cheap mtime-only mode used at session start
+```
+
+What it checks and auto-fixes:
+
+- **Rules** — rebuilds `assets/SOUL.md` when the modules are newer/differ; deploys the root SOUL
+  and every profile SOUL when any is stale; re-checks and requires `IN SYNC N/N` (17/17 on a full
+  host). Uses `hermes-rules` build/deploy/check directly.
+- **Skills** — the shared library `~/.agents/skills` exists (created when missing) and holds
+  SKILL.md files; every plugin-bundled `skills/<name>/SKILL.md` is present (missing ones are
+  noted by name).
+- **Plugins** — plugins are installed under `~/.hermes/plugins`, the sidebar plugin is present,
+  and every installed screen plugin (dashboard manifest or desktop `ROUTES_AREA` /
+  `SIDEBAR_NAV_AREA`) is listed by `GET /api/plugins/sidebar/items` on the webapp port
+  (default `9120`, deployment token from `~/.hermes/webapp/deployment-token`). A missing entry
+  triggers `POST /api/plugins/sidebar/refresh` and a re-check. Gateway not running = skipped + noted.
+- **Stack** — `stack-sync check` when the repo sits in a `~/projects/hermes-stack` checkout;
+  issues are listed as remaining. Skipped outside a stack checkout.
+
+The guard runs **at gateway startup** (full pass, logged to the gateway log) and **at session
+start** (mtime-only pre-check: a few stats, well under 100 ms; the guard only runs when rules,
+assets, a profile SOUL, the skill library, plugins or the sidebar plugin are stale). Kill switch:
+`rules.guard.enabled: false` in Hermes config (default `true`). Rust Hermes (hermes-mobile) runs
+the same guard once on startup/connect when the binary exists.
+
+### The three commands an agent runs before finishing
+
+```bash
+# 1. Rule -> SOUL rules (builds + deploys to root and every profile)
+hermes-rules add --section process --source agent --deploy 'Your compact imperative rule'
+
+# 2. Skill -> shared library (category/<name>/SKILL.md) + a dated rule in LESSONS.md
+#    (use skill_manage, or write ~/.agents/skills/<cat>/<name>/SKILL.md and LESSONS.md)
+
+# 3. Plugin -> ~/.hermes/plugins/<name>/ with plugin.yaml; add dashboard/manifest.json
+#    (or a desktop plugin.js route/nav) so it shows in the sidebar automatically
+```
+
+Then run `hermes-powerkit guard --after-lesson` — it fixes anything stale and prints
+`IN SYNC` (exit 0) only when the rule, skill and plugin are deployed and verified.
 
 ## Consolidation
 

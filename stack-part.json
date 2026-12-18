@@ -26,6 +26,7 @@
     "cli": [
       "hermes-powerkit setup",
       "hermes-powerkit doctor",
+      "hermes-powerkit guard [--json] [--after-lesson] [--session]",
       "hermes-powerkit new-profile NAME --purpose TEXT",
       "hermes-powerkit build-agents --apply",
       "hermes-powerkit sync-souls",

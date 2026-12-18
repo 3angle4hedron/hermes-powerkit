@@ -3,6 +3,7 @@ mod bench;
 mod categories;
 mod consolidate;
 mod doctor;
+mod guard;
 mod gui;
 mod hermes_patch;
 mod knowledge;
@@ -75,6 +76,40 @@ enum Cmd {
     },
     /// Check tools, config, LSP, plugins, researcher, noname
     Doctor,
+    /// Auto-guarantee agent-made rules, skills and plugins: build/deploy rules, check skills,
+    /// plugins, sidebar membership and stack-sync, fixing what is stale
+    Guard {
+        /// Print the report as JSON
+        #[arg(long)]
+        json: bool,
+        /// Run after an agent wrote a rule/skill/plugin and confirm the guarantee
+        #[arg(long)]
+        after_lesson: bool,
+        /// Cheap session-start mode: mtimes only; skip sidebar HTTP and stack-sync
+        #[arg(long)]
+        session: bool,
+        /// Print only failures (and the final verdict)
+        #[arg(long)]
+        quiet: bool,
+        /// Rules repo override (default: env, cwd, then ~/projects/hermes-stack/hermes-powerkit)
+        #[arg(long)]
+        repo: Option<PathBuf>,
+        /// Home root override (default $HOME; test isolation uses a temp dir)
+        #[arg(long)]
+        home: Option<PathBuf>,
+        /// Hermes home override (default `$HERMES_HOME` or `<home>/.hermes`)
+        #[arg(long)]
+        hermes_home: Option<PathBuf>,
+        /// Webapp gateway port for the sidebar items API (default: webapp.port or 9120)
+        #[arg(long)]
+        port: Option<u16>,
+        /// Skip the sidebar items API check
+        #[arg(long)]
+        no_sidebar: bool,
+        /// Skip the stack-sync check
+        #[arg(long)]
+        no_stack: bool,
+    },
     /// Run a disposable Linux isolation pilot without touching live profiles
     SandboxCheck {
         /// Private directory for synthetic inputs and retained test evidence
@@ -476,6 +511,64 @@ fn resolve_settings(cli: &Cli) -> Settings {
 
 fn main() {
     let cli = Cli::parse();
+    if let Some(Cmd::Guard {
+        json,
+        after_lesson,
+        session,
+        quiet,
+        repo,
+        home,
+        hermes_home,
+        port,
+        no_sidebar,
+        no_stack,
+    }) = &cli.cmd
+    {
+        let home_dir = home.clone().unwrap_or_else(util::home);
+        let hh = hermes_home.clone().unwrap_or_else(|| {
+            if home.is_some() {
+                home_dir.join(".hermes")
+            } else {
+                util::hermes_home()
+            }
+        });
+        let opts = guard::GuardOpts {
+            home: home_dir,
+            hermes_home: hh,
+            repo: repo.clone(),
+            session: *session,
+            after_lesson: *after_lesson,
+            no_stack: *no_stack,
+            no_sidebar: *no_sidebar,
+            port: *port,
+            stack_root: None,
+        };
+        let rep = guard::run(&opts);
+        if *json {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".to_string())
+            );
+        } else if *quiet {
+            for c in rep.checks.iter().filter(|c| !c.ok) {
+                println!("✗ guard:{} [{}] {}", c.name, c.status, c.detail);
+                for r in &c.remaining {
+                    println!("    remaining: {r}");
+                }
+            }
+            if rep.ok {
+                println!("guard: IN SYNC (mode {})", rep.mode);
+            } else {
+                println!("guard: DRIFT — {} item(s) remain", rep.remaining.len());
+            }
+        } else {
+            println!("{}", rep.render_text());
+        }
+        if !rep.ok {
+            std::process::exit(1);
+        }
+        return;
+    }
     if let Some(Cmd::Bench {
         samples,
         question,
@@ -533,7 +626,12 @@ fn main() {
     let root = PathBuf::from(&s.install_root);
 
     match cli.cmd {
-        Some(Cmd::SandboxCheck { .. } | Cmd::SandboxProbe { .. } | Cmd::Bench { .. }) => {
+        Some(
+            Cmd::SandboxCheck { .. }
+            | Cmd::SandboxProbe { .. }
+            | Cmd::Bench { .. }
+            | Cmd::Guard { .. },
+        ) => {
             unreachable!()
         }
         None | Some(Cmd::Gui) => {
