@@ -22,6 +22,8 @@ src/
   littlebit_packs.rs  LittleBit packs per profile, auto-build/verify on new profile, verify-models gate
   backup.rs        classify home folders, copy builds to the backup drive (copy verified before move)
   doctor.rs        environment checks (tools, config, SOUL/AGENTS, skills, LSP, plugins, backup drive)
+  sidebar_plugin.rs  stock Sidebar plugin: agent half -> plugins/sidebar/, standalone desktop
+                   plugin -> desktop-plugins/sidebar/plugin.js (no opt-in marker), plugins.enabled
   reset.rs         backup, keep keys/providers, archive the rest, clean config, re-run setup
   gui.rs           eframe/egui front end over the same functions
   util.rs          paths, shell helpers, Step type, copy_dir_all, archive_path, ask
@@ -32,6 +34,7 @@ assets/
   SOUL.md          default SOUL written to ~/.hermes/SOUL.md
   AGENTS.md        shared working rules written to ~/AGENTS.md
   team.json        build-agents manifest: 12 specialized team profiles + skill rules + retire list
+  sidebar/         stock Sidebar plugin (agent half + desktop-plugin.js), compiled in with include_str!
   skills/          bundled skills compiled into the binary (include_str!), deployed to ~/.agents/skills/<category>/
 ```
 
@@ -40,9 +43,12 @@ assets/
 - **Default profile** = `~/.hermes` (root). It reads `~/.agents/skills` through `skills.external_dirs`.
 - **Shared library** = `~/.agents/skills/<category>/<skill>/SKILL.md`. Every profile's skills are merged in by `default-skills` / `consolidate`; duplicates are archived under `.dupes/<timestamp>/`, never deleted.
 - **Plugins** = `~/.hermes/plugins/<category>/<plugin>/plugin.yaml` and per-profile `plugins/`. The
-  Powerkit ships no plugin sources (no Python in this repo); `setup` checks for an installed plugin
-  under `~/.hermes/plugins/` and otherwise installs it from the Hermes catalog
-  (`hermes plugins install <name> --yes`, fallback without `--yes`), then enables it.
+  Powerkit ships one stock plugin asset (`assets/sidebar/`, the Sidebar plugin); every other
+  plugin is installed from the Hermes catalog (`hermes plugins install <name> --yes`, fallback
+  without `--yes`), then enabled. The Sidebar desktop half is installed standalone in
+  `desktop-plugins/sidebar/` (no `.hermes-package.json` marker, no `plugins/sidebar/desktop/`
+  copy) because Hermes desktop's reconcile stamps the marker on unified desktop halves and
+  treats a marked folder as opt-in (`defaultEnabled: false`).
 - **The Researcher** (`~/.config/researcher/`) receives knowledge-base docs staged under `powerkit/<slug>/` by `scan`.
 - **Knowledge store** = `~/.local/share/powerkit/knowledge/docs/<sha256>.gz` + `index.json`; written by `knowledge ingest`, read by `knowledge list/search/stats/cat` and the GUI.
 - **Usage report** = `~/.local/share/powerkit/usage-report.json`; written by `usage` / the GUI Refresh button.

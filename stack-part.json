@@ -35,11 +35,12 @@
       "hermes-powerkit verify-models",
       "hermes-powerkit tokens off|on|status",
       "hermes-powerkit stack-status [--json]",
+      "hermes-powerkit sidebar [--dry-run] [--json]",
       "hermes-powerkit gui"
     ],
     "http": [],
     "plugins": [
-      "installs and enables Hermes plugins (agent-checkpoint, docs-drift, rtk-rewrite, powerkit, lobby), the pinned checksum-verified RTK binary (rtk-ai/rtk, Apache-2.0) and theme files"
+      "installs and enables Hermes plugins (agent-checkpoint, docs-drift, rtk-rewrite, powerkit, lobby, sidebar — the stock Sidebar plugin with a default-enabled standalone desktop half), the pinned checksum-verified RTK binary (rtk-ai/rtk, Apache-2.0) and theme files"
     ]
   },
   "health_check": "hermes-powerkit doctor && hermes-powerkit stack-status",

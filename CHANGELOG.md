@@ -6,6 +6,19 @@ All notable changes to `hermes-powerkit`.
 
 ### Added
 
+- **Stock Sidebar plugin (`sidebar`).** The full left sidebar (every Hermes screen — built-in
+  desktop views plus installed plugin pages, grouped Workspace / Tools / System) now ships in
+  `assets/sidebar/` and is installed by `setup` and the new
+  `sidebar [--dry-run] [--json]` command: the agent half (`plugin.yaml`, `__init__.py`,
+  `dashboard/` with `GET /api/plugins/sidebar/items`) goes to `~/.hermes/plugins/sidebar/`, the
+  desktop half goes to `~/.hermes/desktop-plugins/sidebar/plugin.js` as a **standalone**
+  desktop plugin (no `.hermes-package.json` marker, no `plugins/sidebar/desktop/` source), and
+  `sidebar` is appended to `plugins.enabled` in the default home and every profile config
+  (idempotent, comments preserved). Why standalone: the Hermes desktop reconcile pass stamps
+  `.hermes-package.json` on a unified package's desktop half and `readFolderIdentity()` maps
+  that marker to `defaultEnabled: false` (opt-in), which left the sidebar disabled until
+  toggled; a stale marker / `plugins/sidebar/desktop/` is archived (never deleted).
+  `doctor` reports `doctor:sidebar` (files, marker absent, no unified half source, enabled).
 - **RTK + `rtk-rewrite` plugin in `setup`.** `src/rtk.rs` installs the pinned RTK release
   v0.49.0 (`rtk-ai/rtk`, Apache-2.0) from upstream's GitHub release, verifies its sha256 against
   the release `checksums.txt`, and installs `~/.local/bin/rtk` (idempotent: matching version is
