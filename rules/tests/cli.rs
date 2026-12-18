@@ -59,17 +59,43 @@ fn copy_dir(src: &Path, dst: &Path) {
     }
 }
 
-/// Temp repo with a copy of the real canonical modules + assets + an empty auto dir.
+/// Temp repo with a copy of the real canonical modules + auto rules + assets.
 fn temp_repo(tmp: &TempDir) -> PathBuf {
     let repo = tmp.path().join("repo");
     copy_dir(
         &repo_root().join("rules/modules"),
         &repo.join("rules/modules"),
     );
-    fs::create_dir_all(repo.join("rules/auto")).unwrap();
+    let auto = repo.join("rules/auto");
+    fs::create_dir_all(&auto).unwrap();
+    if let Ok(rd) = fs::read_dir(repo_root().join("rules/auto")) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.is_file() && p.extension().map(|x| x == "md").unwrap_or(false) {
+                fs::copy(&p, auto.join(e.file_name())).unwrap();
+            }
+        }
+    }
     let assets = repo.join("assets");
     fs::create_dir_all(&assets).unwrap();
     fs::copy(repo_root().join("assets/SOUL.md"), assets.join("SOUL.md")).unwrap();
+    repo
+}
+
+/// Temp repo with only the fixed modules (empty auto dir) and assets rebuilt from them; the
+/// baseline is the fixed core, so auto/budget tests see exactly their own auto modules.
+fn temp_repo_clean(tmp: &TempDir) -> PathBuf {
+    let repo = tmp.path().join("repo");
+    copy_dir(
+        &repo_root().join("rules/modules"),
+        &repo.join("rules/modules"),
+    );
+    fs::create_dir_all(repo.join("rules/auto")).unwrap();
+    fs::create_dir_all(repo.join("assets")).unwrap();
+    let home = tmp.path().join("home");
+    fs::create_dir_all(&home).unwrap();
+    let ctx = Ctx::resolve(Some(&repo), Some(&home)).unwrap();
+    modules::build(&ctx, false).unwrap();
     repo
 }
 
@@ -183,7 +209,7 @@ fn build_check_fails_on_stale_assets_then_passes_after_build() {
 #[test]
 fn add_appends_routes_dedupes_and_dry_runs() {
     let tmp = TempDir::new("add");
-    let repo = temp_repo(&tmp);
+    let repo = temp_repo_clean(&tmp);
     let r = repo.to_str().unwrap();
     let before = fs::read_to_string(repo.join("rules/modules/20-process.md")).unwrap();
     // dry run changes nothing
@@ -453,7 +479,7 @@ fn write_correction(home: &Path, name: &str, body: &str) {
 #[test]
 fn auto_ingests_lessons_audit_and_corrections_with_dedupe() {
     let tmp = TempDir::new("auto");
-    let repo = temp_repo(&tmp);
+    let repo = temp_repo_clean(&tmp);
     let home = tmp.path().join("home");
     fs::create_dir_all(home.join(".hermes")).unwrap();
     let r = repo.to_str().unwrap();
@@ -616,7 +642,7 @@ fn auto_ingests_lessons_audit_and_corrections_with_dedupe() {
 #[test]
 fn auto_budget_retires_oldest_auto_rule_and_skips_when_core_too_big() {
     let tmp = TempDir::new("budget");
-    let repo = temp_repo(&tmp);
+    let repo = temp_repo_clean(&tmp);
     let home = tmp.path().join("home");
     fs::create_dir_all(home.join(".hermes")).unwrap();
     let r = repo.to_str().unwrap();
@@ -733,7 +759,7 @@ fn auto_budget_retires_oldest_auto_rule_and_skips_when_core_too_big() {
 #[test]
 fn lint_checks_dupes_sections_numbering_and_budget() {
     let tmp = TempDir::new("lint");
-    let repo = temp_repo(&tmp);
+    let repo = temp_repo_clean(&tmp);
     let r = repo.to_str().unwrap();
     let home = tmp.path().join("home");
     fs::create_dir_all(home.join(".hermes")).unwrap();
