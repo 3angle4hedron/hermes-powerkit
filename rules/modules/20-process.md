@@ -25,3 +25,5 @@
 - measure-performance | Measure performance before optimizing; timeouts on every network/child call; no unbounded buffers/loops.
 - atomic-writes | Atomic data writes (tmp+rename); checkpoint SQLite WAL before copy; FUSE quirks (write local, then cp); check integrity before/after.
 - market-intake-asked-skills | Market intake: when asked for skills or plugins, pull the useful ones from the market into the default profile first, then build specialized profiles from the sorted, categorized sets. <!-- src: user -->
+- profile-avatars-hermes-profile | Profile avatars: every Hermes profile has a procedurally generated anime-girl avatar (bot-avatars-rs, procedural, no network): run bot-avatars install after adding a profile, so no profile sits without one. <!-- src: user -->
+- cross-platform-apps-tool | Cross-platform apps: every tool and app ships for Linux, Windows, macOS and Android where it applies; verify Windows with cargo check --target x86_64-pc-windows-gnu before calling it done. <!-- src: user -->
