@@ -145,6 +145,19 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
         } else {
             errs.push("skills.external_dirs".to_string());
         }
+        // Subscription fallback: when the metered primary fails, use the OAuth'd Codex plan
+        // instead of paying a second provider.
+        let (auth_ok, _) = crate::util::sh_home(&hermes, &["auth", "status", "openai-codex"], &hermes_home);
+        if auth_ok {
+            let (ok_fb, _) = crate::util::sh_home(
+                &hermes,
+                &["config", "set", "fallback_providers", r#"[{"provider":"openai-codex","model":"gpt-6.2-sol"}]"#],
+                &hermes_home,
+            );
+            if ok_fb {
+                ok_count += 1;
+            }
+        }
         steps.push(Step::new(
             "config",
             errs.is_empty(),
