@@ -19,6 +19,16 @@ All notable changes to `hermes-powerkit`.
   that marker to `defaultEnabled: false` (opt-in), which left the sidebar disabled until
   toggled; a stale marker / `plugins/sidebar/desktop/` is archived (never deleted).
   `doctor` reports `doctor:sidebar` (files, marker absent, no unified half source, enabled).
+- **Sidebar plugin auto-adds every installed plugin page.** `GET /api/plugins/sidebar/items`
+  now derives one entry for every installed plugin that declares a screen — a
+  `dashboard/manifest.json` (`name` / `label` / `tab.path` / `sidebar.path` / `nav` / `route`) or
+  a desktop `plugin.js` `ROUTES_AREA` / `SIDEBAR_NAV_AREA` contribution (including simple
+  `const PATH = '/x'` aliases, e.g. design-review's `/design`), falling back to `/<plugin-name>`
+  when a manifest declares no route. Merged with the 15 built-in views, de-duplicated by path
+  (a built-in always wins) and sorted by group/order/label; the result is cached on an on-disk
+  signature and `POST /api/plugins/sidebar/refresh` rescans immediately (the desktop half calls
+  it on register). Plugin `sidebar` version 0.2.0; 19 unit tests (`python3 -m unittest -v
+  test_plugin_api`), including manifest-only fixtures and the refresh endpoint.
 - **RTK + `rtk-rewrite` plugin in `setup`.** `src/rtk.rs` installs the pinned RTK release
   v0.49.0 (`rtk-ai/rtk`, Apache-2.0) from upstream's GitHub release, verifies its sha256 against
   the release `checksums.txt`, and installs `~/.local/bin/rtk` (idempotent: matching version is

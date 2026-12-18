@@ -3,7 +3,7 @@
   "label": "Sidebar",
   "description": "Every Hermes screen in the left sidebar: built-in views and installed plugin pages, grouped Workspace / Tools / System",
   "icon": "Layout",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "tab": {
     "path": "/sidebar",
     "hidden": true

@@ -247,5 +247,220 @@ class SidebarCatalogTests(unittest.TestCase):
         self.assertEqual(builtin_paths, app_paths)
 
 
+class ManifestSidebarContractTests(unittest.TestCase):
+    """sidebar manifest: group / icon / panel / label / category / badge."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def add_plugin(self, name: str, path: str, manifest: dict) -> None:
+        pkg = self.home / "plugins" / name
+        write(pkg / "desktop" / "plugin.js", PAGE_JS.format(name=name, path=path, extra=""))
+        write(pkg / "plugin.yaml", f"name: {name}\nversion: 1.0.0\n")
+        write(pkg / "dashboard" / "manifest.json", json.dumps(manifest))
+
+    def test_manifest_contract_fields_reach_the_item(self) -> None:
+        self.add_plugin(
+            "buildlab",
+            "/buildlab",
+            {
+                "name": "buildlab",
+                "label": "Build Lab",
+                "tab": {"path": "/buildlab"},
+                "sidebar": {
+                    "group": "tools",
+                    "category": "Builds",
+                    "icon": "zap",
+                    "panel": "right",
+                    "label": "Build Lab",
+                    "badge": 3,
+                    "order": 5,
+                },
+            },
+        )
+        catalog = plugin_api.build_catalog(homes=[self.home])
+        item = next(i for i in catalog["items"] if i["path"] == "/buildlab")
+        self.assertEqual(item["group"], "tools")
+        self.assertEqual(item["category"], "builds")
+        self.assertEqual(item["codicon"], "zap")
+        self.assertEqual(item["panel"], "right")
+        self.assertEqual(item["label"], "Build Lab")
+        self.assertEqual(item["badge"], 3)
+        self.assertEqual(item["plugin_order"], 5)
+
+    def test_defaults_are_main_panel_and_group_category(self) -> None:
+        self.add_plugin(
+            "plainpage",
+            "/plainpage",
+            {"name": "plainpage", "tab": {"path": "/plainpage"}, "sidebar": {"group": "workspace"}},
+        )
+        catalog = plugin_api.build_catalog(homes=[self.home])
+        item = next(i for i in catalog["items"] if i["path"] == "/plainpage")
+        self.assertEqual(item["panel"], "main")
+        self.assertEqual(item["category"], "workspace")
+        self.assertNotIn("badge", item)
+
+    def test_invalid_panel_falls_back_to_main(self) -> None:
+        self.add_plugin(
+            "oddpanel",
+            "/oddpanel",
+            {"name": "oddpanel", "tab": {"path": "/oddpanel"}, "sidebar": {"panel": "left"}},
+        )
+        catalog = plugin_api.build_catalog(homes=[self.home])
+        item = next(i for i in catalog["items"] if i["path"] == "/oddpanel")
+        self.assertEqual(item["panel"], "main")
+
+
+class AutoSidebarDiscoveryTests(unittest.TestCase):
+    """Every installed plugin page is added automatically — no hand listing."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self._tmp.name)
+        self._catalog_cache = plugin_api._CACHE
+        plugin_api._CACHE = {"signature": None, "payload": None}
+
+    def tearDown(self) -> None:
+        plugin_api._CACHE = self._catalog_cache
+        self._tmp.cleanup()
+
+    def add_unified(self, name: str, *, yaml_label: str = "", manifest: dict | None = None,
+                    manifest_only: bool = False, js: str | None = None) -> Path:
+        pkg = self.home / "plugins" / name
+        write(pkg / "plugin.yaml", f"name: {name}\n" + (f"label: {yaml_label}\n" if yaml_label else ""))
+        if manifest is not None:
+            write(pkg / "dashboard" / "manifest.json", json.dumps(manifest))
+        if not manifest_only:
+            write(pkg / "desktop" / "plugin.js", js or PAGE_JS.format(name=name, path=f"/{name}", extra=""))
+        return pkg
+
+    def test_manifest_only_plugin_gets_an_item_with_its_tab_route(self) -> None:
+        self.add_unified(
+            "host-exec",
+            manifest_only=True,
+            manifest={"name": "host-exec", "label": "Host Exec", "tab": {"path": "/host-exec", "hidden": True}},
+        )
+        catalog = plugin_api.build_catalog(homes=[self.home])
+        by_path = {item["path"]: item for item in catalog["items"]}
+
+        self.assertIn("/host-exec", by_path)
+        item = by_path["/host-exec"]
+        self.assertEqual(item["label"], "Host Exec")
+        self.assertEqual(item["plugin"], "host-exec")
+        self.assertEqual(item["declared_by"], "manifest")
+        self.assertEqual(item["source"], "plugins/host-exec/dashboard/manifest.json")
+        # Built-ins stay in the catalog next to the plugin pages.
+        self.assertIn("/settings", by_path)
+        self.assertEqual(by_path["/settings"]["kind"], "builtin")
+        self.assertEqual(catalog["counts"]["total"], 16)
+
+    def test_manifest_without_a_route_falls_back_to_plugin_name(self) -> None:
+        self.add_unified(
+            "godot-studio",
+            yaml_label="Godot Studio",
+            manifest_only=True,
+            manifest={"name": "godot-studio", "api": "plugin_api.py"},
+        )
+        catalog = plugin_api.build_catalog(homes=[self.home])
+        item = next(i for i in catalog["items"] if i["plugin"] == "godot-studio")
+        self.assertEqual(item["path"], "/godot-studio")
+        self.assertEqual(item["label"], "Godot Studio")
+        self.assertEqual(item["declared_by"], "manifest")
+
+    def test_manifest_nav_object_and_sidebar_path_are_routes(self) -> None:
+        self.add_unified(
+            "navvy",
+            manifest_only=True,
+            manifest={"name": "navvy", "nav": {"path": "/navvy-page"}, "label": "Navvy"},
+        )
+        self.add_unified(
+            "sidey",
+            manifest_only=True,
+            manifest={"name": "sidey", "sidebar": {"path": "/sidey-page", "label": "Sidey", "group": "workspace"}},
+        )
+        catalog = plugin_api.build_catalog(homes=[self.home])
+        by_path = {item["path"]: item for item in catalog["items"]}
+        self.assertIn("/navvy-page", by_path)
+        self.assertEqual(by_path["/sidey-page"]["group"], "workspace")
+        self.assertEqual(by_path["/sidey-page"]["label"], "Sidey")
+
+    def test_const_path_alias_in_desktop_plugin_is_resolved(self) -> None:
+        js = (
+            "const PATH = '/design'\n"
+            "export default {\n"
+            "  register(ctx) {\n"
+            "    ctx.registerMany([\n"
+            "      { id: 'page', area: ROUTES_AREA, title: 'Design', data: { path: PATH }, render: () => null },\n"
+            "      { id: 'nav', area: SIDEBAR_NAV_AREA, data: { path: PATH, label: 'Design', codicon: 'paintcan' } }\n"
+            "    ])\n"
+            "  }\n"
+            "}\n"
+        )
+        self.add_unified("design-review", manifest={"name": "design-review", "label": "Design"}, js=js)
+        catalog = plugin_api.build_catalog(homes=[self.home])
+        by_path = {item["path"]: item for item in catalog["items"]}
+        self.assertIn("/design", by_path)
+        item = by_path["/design"]
+        self.assertEqual(item["declared_by"], "desktop")
+        self.assertTrue(item["native_nav"])  # the plugin ships its own sidebar.nav row
+
+    def test_plugin_with_no_manifest_and_no_routes_is_not_a_screen(self) -> None:
+        # Desktop half with only a pane/status-bar contribution: not a page.
+        write(
+            self.home / "plugins" / "rtk" / "plugin.yaml",
+            "name: rtk\n",
+        )
+        write(
+            self.home / "plugins" / "rtk" / "desktop" / "plugin.js",
+            "export default { id: 'rtk', register(ctx) { ctx.register({ id: 'pane', area: 'panes' }) } }\n",
+        )
+        catalog = plugin_api.build_catalog(homes=[self.home])
+        self.assertEqual(catalog["counts"]["total"], 15)
+
+    def test_installed_plugin_directory_with_manifest_is_detected_after_install(self) -> None:
+        self.add_unified("one", manifest={"name": "one", "tab": {"path": "/one"}})
+        catalog = plugin_api.build_catalog(homes=[self.home])
+        self.assertIn("/one", {i["path"] for i in catalog["items"]})
+        self.assertEqual(catalog["counts"]["total"], 16)
+
+    def test_post_refresh_rescans_and_finds_a_new_plugin(self) -> None:
+        try:
+            from fastapi import FastAPI
+            from fastapi.testclient import TestClient
+        except ImportError as exc:  # pragma: no cover - environment guard
+            self.skipTest(f"fastapi test deps missing: {exc}")
+
+        app = FastAPI()
+        app.include_router(plugin_api.router, prefix="/api/plugins/sidebar")
+        original = plugin_api.default_homes
+        plugin_api.default_homes = lambda: [self.home]  # type: ignore[assignment]
+        try:
+            client = TestClient(app)
+            first = client.get("/api/plugins/sidebar/items")
+            self.assertEqual(first.status_code, 200)
+            self.assertNotIn("/fresh", {i["path"] for i in first.json()["items"]})
+
+            self.add_unified("fresh", manifest_only=True, manifest={"name": "fresh", "label": "Fresh", "tab": {"path": "/fresh"}})
+
+            refreshed = client.post("/api/plugins/sidebar/refresh")
+            self.assertEqual(refreshed.status_code, 200)
+            payload = refreshed.json()
+            self.assertTrue(payload["refreshed"])
+            paths = {item["path"] for item in payload["items"]}
+            self.assertIn("/fresh", paths)
+            self.assertIn("/settings", paths)  # built-ins still present after the rescan
+            self.assertEqual(payload["counts"]["total"], len(payload["items"]))
+
+            # The cached GET now serves the refreshed catalog too.
+            after = client.get("/api/plugins/sidebar/items").json()
+            self.assertIn("/fresh", {i["path"] for i in after["items"]})
+        finally:
+            plugin_api.default_homes = original
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

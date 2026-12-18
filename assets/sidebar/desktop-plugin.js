@@ -87,7 +87,15 @@ export default {
           id: `nav-${index}-${slug(row.path)}`,
           area: SIDEBAR_NAV_AREA,
           order: row.order,
-          data: { codicon: row.codicon || 'plug', label: row.label, path: row.path }
+          data: {
+            codicon: row.codicon || 'plug',
+            label: row.label,
+            path: row.path,
+            group: row.group,
+            category: row.category,
+            panel: row.panel === 'right' ? 'right' : undefined,
+            badge: row.badge
+          }
         }))
       )
     }
@@ -98,10 +106,12 @@ export default {
       signature = ''
     })
 
-    const refresh = () => {
+    const refresh = rescan => {
       let request
       try {
-        request = ctx.rest('/items')
+        // POST /refresh rescans installed plugins immediately; the interval poll
+        // uses GET /items (cached on the backend, keyed on the plugin folders).
+        request = rescan ? ctx.rest('/refresh', { method: 'POST' }) : ctx.rest('/items')
       } catch (error) {
         console.warn('[sidebar] /items failed — keeping the built-in fallback', error)
         return
@@ -111,11 +121,17 @@ export default {
         .then(res => {
           if (res && Array.isArray(res.items) && res.items.length) apply(res.items)
         })
-        .catch(error => console.warn('[sidebar] /items unavailable — keeping the built-in fallback', error))
+        .catch(error => {
+          if (rescan) {
+            refresh() // backend without POST /refresh — fall back to the cached GET
+            return
+          }
+          console.warn('[sidebar] /items unavailable — keeping the built-in fallback', error)
+        })
     }
 
     apply(FALLBACK)
-    refresh()
-    if (typeof ctx.setInterval === 'function') ctx.setInterval(refresh, REFRESH_MS)
+    refresh(true)
+    if (typeof ctx.setInterval === 'function') ctx.setInterval(() => refresh(), REFRESH_MS)
   }
 }
