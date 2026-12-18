@@ -11,6 +11,7 @@ pub fn run(install_root: &std::path::Path) -> Vec<Step> {
         "researcher",
         "noname",
         "mcomp",
+        "rtk",
         "claude",
         "codex",
         "fd",
@@ -92,13 +93,15 @@ pub fn run(install_root: &std::path::Path) -> Vec<Step> {
     let (ok, out) = sh_home(&hermes, &["plugins", "list", "--plain"], &hh);
     let has_docs = out.contains("docs-drift");
     let has_ckpt = out.contains("agent-checkpoint");
+    let has_rtk = out.contains("rtk-rewrite");
     steps.push(Step::new(
         "doctor:plugins",
         ok && has_docs && has_ckpt,
         format!(
-            "docs-drift:{} agent-checkpoint:{}",
+            "docs-drift:{} agent-checkpoint:{} rtk-rewrite:{}",
             if has_docs { "ok" } else { "missing" },
-            if has_ckpt { "ok" } else { "missing" }
+            if has_ckpt { "ok" } else { "missing" },
+            if has_rtk { "ok" } else { "missing" }
         ),
     ));
 

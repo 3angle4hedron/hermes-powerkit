@@ -6,6 +6,16 @@ All notable changes to `hermes-powerkit`.
 
 ### Added
 
+- **RTK + `rtk-rewrite` plugin in `setup`.** `src/rtk.rs` installs the pinned RTK release
+  v0.49.0 (`rtk-ai/rtk`, Apache-2.0) from upstream's GitHub release, verifies its sha256 against
+  the release `checksums.txt`, and installs `~/.local/bin/rtk` (idempotent: matching version is
+  left alone); then installs the `rtk-rewrite` Hermes plugin
+  (`kerrz2020/hermes-rtk-rewrite` @ `4c5f8a5`, Apache-2.0) with `hermes plugins install
+  kerrz2020/hermes-rtk-rewrite --ref <sha> --enable --yes-deps` when missing and enables it. The
+  plugin's fail-open `pre_tool_call` hook rewrites terminal commands through `rtk rewrite`, so a
+  fresh stack install gets compact command output; `doctor` now reports `rtk` and
+  `rtk-rewrite`.
+
 - **`hermes-rules` (workspace crate `rules/`) — auto-building SOUL rules.** Canonical rules live
   in `rules/modules/*.md` (preamble, stack, process, security, agents-cost, output, run,
   stack-parts, rules-system, environment); `hermes-rules build [--check]` renders

@@ -319,10 +319,10 @@ Global flags: `--dest <dir>` (asked interactively when omitted — never places 
 - **SOUL.md** — merged soul prompt: direct builder voice, lean mcomp output rules, build rules.
 - **AGENTS.md** — shared working rules for Hermes, Claude Code and Codex: Rust only, egui, Ghidra, ask where it goes, no double-stacking, skills-evolve (`LESSONS.md`), money-math, never delete.
 - **Skills** (`~/.agents/skills`, shared by every agent CLI): `powerkit-build-rules`, `powerkit-setup`, `prior-art-lookup`, `repo-context-packing`, `verified-build-loop`, plus The Researcher's `/researcher`, `/load-context`, `/mark`, `/topic`.
-- **Tools**: `squeeze` (Rust repo packer), `atlas` (prior-art indexer) built from bundled crates; `researcher` (The Researcher) and `noname` downloaded from their latest Linux releases.
+- **Tools**: `squeeze` (Rust repo packer), `atlas` (prior-art indexer) built from bundled crates; `researcher` (The Researcher) and `noname` downloaded from their latest Linux releases; `rtk` (rtk-ai/rtk, Apache-2.0) pinned v0.49.0, checksum-verified from the upstream release into `~/.local/bin/rtk`.
 - **Hermes config** (all through `hermes config set`): larger tool-output/file-read windows, compaction threshold `0.55` → target ratio `0.2`, `protect_last_n 20`, LSP wait `25s`, shared skill dir in `skills.external_dirs`, plugin auto-apply, `auth.adopt_external_logins`.
 - **Stock theme**: `skins/hermes-purple.yaml` and `dashboard-themes/hermes-purple.yaml` copied into every profile home; `display.skin` / `dashboard.theme` set to `hermes-purple` only when unset, empty or `default`.
-- **Plugins**: `docs-drift`, `agent-checkpoint` — installed from the Hermes plugin catalog (`hermes plugins install <name> --yes`, fallback without `--yes`) when missing and enabled. The bundled `powerkit` plugin backend ships as an install-time template (`hermes/dashboard/plugin_api.py.in`) that `install.sh` materializes as `plugin_api.py` in the Hermes plugin dir.
+- **Plugins**: `docs-drift`, `agent-checkpoint` — installed from the Hermes plugin catalog (`hermes plugins install <name> --yes`, fallback without `--yes`) when missing and enabled; `rtk-rewrite` — installed at the reviewed commit `4c5f8a5` of `kerrz2020/hermes-rtk-rewrite` (`hermes plugins install kerrz2020/hermes-rtk-rewrite --ref <sha> --enable --yes-deps`) and enabled; its fail-open `pre_tool_call` hook rewrites terminal commands through `rtk rewrite` (2 s timeout, untouched on error or when `rtk` is absent). The bundled `powerkit` plugin backend ships as an install-time template (`hermes/dashboard/plugin_api.py.in`) that `install.sh` materializes as `plugin_api.py` in the Hermes plugin dir.
 - **MCP**: `context7` via `hermes mcp install context7`.
 - **LSP**: `hermes lsp install-all` + `rustup component add rust-analyzer`.
 
@@ -680,6 +680,8 @@ Also used through the stack: [LudaLunizz/the-researcher](https://github.com/Luda
 - **The Researcher** and **noname** by [@LudaLunizz](https://github.com/LudaLunizz) — tick-what-loads research loading (`LudaLunizz/the-researcher`) and the Rust terminal front end (`noname-tools/noname`). The Researcher's agreement skills are installed via `~/.agents/skills`.
 - **squeeze** and **atlas** from Hermes Build Powerkit 1.0 (MIT).
 - **mcomp** — Master Compression Kit, lean-voice rules.
+- **RTK** ([rtk-ai/rtk](https://github.com/rtk-ai/rtk), Apache-2.0) — command-output proxy; pinned release v0.49.0 installed checksum-verified.
+- **hermes-rtk-rewrite** ([kerrz2020/hermes-rtk-rewrite](https://github.com/kerrz2020/hermes-rtk-rewrite), Apache-2.0) — community Hermes plugin mirroring RTK's own `hooks/hermes/rtk-rewrite`; not affiliated with rtk-ai.
 
 **AI-assisted:** Anthropic Claude via the Claude Code CLI (`claude -p`), OpenAI Codex CLI (`codex exec`), and DeepSeek (`deepseek/deepseek-v4.1-flash-1214` via OpenRouter) for delegated parts — run under the ENI/Hermes Agent profile and Hermes Powerkit tooling. Thank you to Anthropic, OpenAI, DeepSeek and Nous Research.
 

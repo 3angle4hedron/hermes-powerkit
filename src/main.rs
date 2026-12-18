@@ -13,6 +13,7 @@ mod littlebit_wire;
 mod private_profiles;
 mod profiles;
 mod reset;
+mod rtk;
 mod rules_hook;
 mod sandbox;
 mod scan;

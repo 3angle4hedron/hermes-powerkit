@@ -268,6 +268,14 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
         steps.push(Step::new("plugins", true, notes.join("; ")));
     }
 
+    // 4c. RTK (rtk-ai/rtk, Apache-2.0) + the rtk-rewrite plugin: compact terminal output through
+    // a fail-open pre_tool_call hook. Pinned release, checksum-verified; idempotent.
+    steps.push(crate::rtk::ensure(
+        &hermes_home,
+        &crate::util::home().join(".local/bin"),
+        opts.skip_network,
+    ));
+
     // Bundled stock theme: copy skin + dashboard, set keys only when unset/empty/default.
     {
         let trep = crate::themes::run(

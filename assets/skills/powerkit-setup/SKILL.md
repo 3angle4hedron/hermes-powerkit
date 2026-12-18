@@ -54,10 +54,10 @@ hermes-rules status [--json]          # modules, budget, deploy drift, auto hist
 - `SOUL.md` — merged soul prompt (direct + lean voice + build rules).
 - `AGENTS.md` — shared working rules (Rust only, egui, Ghidra, ask-where, no double-stacking).
 - Skills: `powerkit-build-rules`, `powerkit-setup`, `prior-art-lookup`, `repo-context-packing`, `verified-build-loop`, plus The Researcher's `/researcher`, `/load-context`, `/mark`, `/topic` skills.
-- Tools: `squeeze`, `atlas`, `researcher` (LudaLunizz/the-researcher), `noname` (noname-tools/noname).
+- Tools: `squeeze`, `atlas`, `researcher` (LudaLunizz/the-researcher), `noname` (noname-tools/noname), `rtk` (rtk-ai/rtk, Apache-2.0) pinned v0.49.0, checksum-verified from the upstream release into `~/.local/bin/rtk`.
 - Hermes config: bigger read/tool-output windows, compaction at 0.55 → 0.2, LSP wait 25 s, shared skill dir, plugin auto-apply.
 - Stock black-purple theme: `themes install --all` copies `skins/hermes-purple.yaml` + `dashboard-themes/hermes-purple.yaml` into each profile home and sets `display.skin` / `dashboard.theme` only when unset, empty or `default`.
-- LSP servers, context7 MCP; `docs-drift` + `agent-checkpoint` installed from the Hermes plugin catalog when missing (`hermes plugins install <name> --yes`, fallback without `--yes`) and enabled — no plugin Python sources ship in this repo.
+- LSP servers, context7 MCP; `docs-drift` + `agent-checkpoint` installed from the Hermes plugin catalog when missing (`hermes plugins install <name> --yes`, fallback without `--yes`) and enabled; `rtk-rewrite` (kerrz2020/hermes-rtk-rewrite @ `4c5f8a5`, Apache-2.0) installed at the reviewed commit and enabled — its fail-open `pre_tool_call` hook sends terminal commands through `rtk rewrite` so the model sees compact output. No plugin Python sources ship in this repo.
 - Runs consolidation automatically at the end.
 
 ## Consolidation
@@ -140,4 +140,6 @@ assembles `assets/SOUL.md` deterministically (sequential numbering); never hand-
 
 - **The Researcher** and **noname** by [@LudaLunizz](https://github.com/LudaLunizz) — tick-what-loads research loading and the quiet terminal front end.
 - **mcomp** — Master Compression Kit.
+- **RTK** ([rtk-ai/rtk](https://github.com/rtk-ai/rtk), Apache-2.0) — command-output proxy; pinned release v0.49.0 installed checksum-verified.
+- **hermes-rtk-rewrite** ([kerrz2020/hermes-rtk-rewrite](https://github.com/kerrz2020/hermes-rtk-rewrite), Apache-2.0) — community Hermes plugin mirroring RTK's own `hooks/hermes/rtk-rewrite`; not affiliated with rtk-ai.
 - **squeeze** and **atlas** — Rust repo packer and prior-art indexer from Hermes Build Powerkit 1.0.

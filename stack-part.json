@@ -39,7 +39,7 @@
     ],
     "http": [],
     "plugins": [
-      "installs and enables Hermes plugins (agent-checkpoint, docs-drift, powerkit, lobby) and theme files"
+      "installs and enables Hermes plugins (agent-checkpoint, docs-drift, rtk-rewrite, powerkit, lobby), the pinned checksum-verified RTK binary (rtk-ai/rtk, Apache-2.0) and theme files"
     ]
   },
   "health_check": "hermes-powerkit doctor && hermes-powerkit stack-status",
