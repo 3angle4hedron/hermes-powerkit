@@ -1,7 +1,7 @@
 # Commands
 
 Every command takes global `--dest <dir>` (where reports/attic/backups land; asked interactively when
-omitted), `--backup-root <dir>` (default `/media/hunter/Backup`) and `--yes` (no prompts).
+omitted), `--backup-root <dir>` (default `/media/<user>/Backup`) and `--yes` (no prompts).
 
 | Command | Summary |
 |---|---|
@@ -18,6 +18,12 @@ omitted), `--backup-root <dir>` (default `/media/hunter/Backup`) and `--yes` (no
 | `knowledge ingest [--roots a,b] [--max-docs N]` | Gzip local KB docs (`.md`/`.txt`/`.html`; PDFs skipped with note) into `~/.local/share/powerkit/knowledge/docs/<sha>.gz` + `index.json`; dedupe by content hash; idempotent; atomic index |
 | `knowledge list \| search <query> \| stats \| cat <id>` | Print cards, search title/summary/tags/source, original vs compressed totals + token savings, or decompress one document |
 | `usage` | Per-day token/cost table (last 14 days) from Hermes `state.db` sessions + Researcher `usage.jsonl`, knowledge savings, writes `~/.local/share/powerkit/usage-report.json`; zeros with note when no data |
+| `subscriptions list [--json]` \| `status` | Discover known + user + discovered coding CLIs; install path/version, auth file presence + mtime (never contents), setup state; summary with Hermes default |
+| `subscriptions setup <id> [--run]` | Print login command; `--run` launches the interactive login |
+| `subscriptions use <id> [--profile NAME] [--model ID]` | Back up old model section, then set native Hermes provider/model via `hermes config set`; delegate-only CLIs print their exact command and change nothing |
+| `subscriptions providers [--json]` | Native Hermes OAuth/subscription providers with live `hermes auth status` plus API-key providers from `hermes status --full` |
+| `tokens status \| on` | Show token-switch state/provider/model, or restore the backed-up model config exactly |
+| `tokens off [--profile NAME] [--mode local\|off] [--local-url URL] [--local-model ID]` | Back up model section to `~/.hermes/attic/`, write `~/.hermes/token-switch.json`, switch to local seat (or dead loopback endpoint), clear fallback and explicit delegation/auxiliary provider pins |
 | `scan [--roots a,b] [--dry-run] [--max-depth N]` | Scan backup drive/home/mounts for skills, knowledge bases, prompt files, builds; import missing skills; stage knowledge-base docs into The Researcher (`powerkit/<slug>`) and run `researcher --sync`; write `scan-report.json` + `knowledge-base.md` |
 | `backup-home [--apply] [--move-originals]` | Classify home folders; copy selected builds to `--backup-root` (dry run unless `--apply`), verify copies before any move |
 | `doctor` | Check tools, config keys, SOUL/AGENTS, shared skill count, LSP, plugins, consolidation report, backup drive |

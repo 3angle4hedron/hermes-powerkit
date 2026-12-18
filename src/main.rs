@@ -11,7 +11,9 @@ mod profiles;
 mod reset;
 mod scan;
 mod setup;
+mod subscriptions;
 mod team;
+mod tokens;
 mod usage;
 mod util;
 
@@ -130,6 +132,77 @@ enum Cmd {
     },
     /// Open the egui window
     Gui,
+    /// Subscription / OAuth coding CLI registry: list, status, setup, use, providers
+    Subscriptions {
+        #[command(subcommand)]
+        action: SubscriptionsCmd,
+    },
+    /// Token usage ON/OFF switch (backs up / restores the profile model config)
+    Tokens {
+        #[command(subcommand)]
+        action: TokensCmd,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum SubscriptionsCmd {
+    /// Show every known, installed and discovered subscription CLI with auth state
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Summarize installed/auth CLIs, Hermes default model and token-switch state
+    Status,
+    /// Print (or --run) a CLI's login command
+    Setup {
+        id: String,
+        /// Run the interactive login command in this terminal
+        #[arg(long)]
+        run: bool,
+    },
+    /// Set a CLI's native provider/model as the profile's Hermes default
+    Use {
+        id: String,
+        /// Hermes profile name (default: the default profile)
+        #[arg(long)]
+        profile: Option<String>,
+        /// Override the provider's default model
+        #[arg(long)]
+        model: Option<String>,
+    },
+    /// List Hermes's native OAuth/subscription and API-key providers with live auth status
+    Providers {
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum TokensCmd {
+    /// Show token-switch state and current provider/model
+    Status {
+        #[arg(long)]
+        profile: Option<String>,
+    },
+    /// Restore the backed-up model config (token usage ON)
+    On {
+        #[arg(long)]
+        profile: Option<String>,
+    },
+    /// Stop metered API calls: switch to the local endpoint or a dead loopback endpoint
+    Off {
+        #[arg(long)]
+        profile: Option<String>,
+        /// local (free local endpoint) or off (dead loopback endpoint); default auto
+        #[arg(long)]
+        mode: Option<String>,
+        /// Override the local OpenAI-compatible base URL
+        #[arg(long)]
+        local_url: Option<String>,
+        /// Override the local model id
+        #[arg(long)]
+        local_model: Option<String>,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -552,6 +625,131 @@ fn main() {
             print_steps(&steps);
             if steps.iter().any(|x| !x.ok) {
                 std::process::exit(1);
+            }
+        }
+        Some(Cmd::Subscriptions { action }) => {
+            let _ = save_settings(&s);
+            match action {
+                SubscriptionsCmd::List { json } => {
+                    let disc = subscriptions::discover();
+                    if json {
+                        match serde_json::to_string_pretty(&disc.entries) {
+                            Ok(s) => println!("{s}"),
+                            Err(e) => {
+                                eprintln!("✗ subscriptions list: {e}");
+                                std::process::exit(1);
+                            }
+                        }
+                    } else {
+                        for v in &disc.entries {
+                            println!("{}", subscriptions::format_entry(v));
+                        }
+                        println!("{} CLI(s) listed", disc.entries.len());
+                    }
+                    for w in &disc.warnings {
+                        eprintln!("warning: {w}");
+                    }
+                }
+                SubscriptionsCmd::Status => {
+                    println!("{}", subscriptions::status_summary(&util::hermes_home()));
+                }
+                SubscriptionsCmd::Setup { id, run } => match subscriptions::setup_cli(&id, run) {
+                    Ok(out) => {
+                        println!("{}", out.message);
+                        if !out.ok {
+                            std::process::exit(1);
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!("✗ subscriptions setup: {e}");
+                        std::process::exit(1);
+                    }
+                },
+                SubscriptionsCmd::Use { id, profile, model } => {
+                    match subscriptions::use_cli(&id, profile.as_deref(), model.as_deref()) {
+                        Ok(out) => {
+                            println!("{}", out.message);
+                            for st in &out.steps {
+                                println!(
+                                    "{} {}: {}",
+                                    if st.ok { "✓" } else { "✗" },
+                                    st.name,
+                                    st.detail
+                                );
+                            }
+                            if out.steps.iter().any(|x| !x.ok) {
+                                std::process::exit(1);
+                            }
+                        }
+                        Err(e) => {
+                            eprintln!("✗ subscriptions use: {e}");
+                            std::process::exit(1);
+                        }
+                    }
+                }
+                SubscriptionsCmd::Providers { json } => {
+                    let list = subscriptions::native_providers(&util::hermes_home());
+                    if json {
+                        match serde_json::to_string_pretty(&list) {
+                            Ok(s) => println!("{s}"),
+                            Err(e) => {
+                                eprintln!("✗ subscriptions providers: {e}");
+                                std::process::exit(1);
+                            }
+                        }
+                    } else {
+                        println!("{}", subscriptions::format_providers(&list));
+                    }
+                }
+            }
+        }
+        Some(Cmd::Tokens { action }) => {
+            let _ = save_settings(&s);
+            match action {
+                TokensCmd::Status { profile } => match tokens::status(profile.as_deref()) {
+                    Ok(st) => {
+                        for line in tokens::format_status(&st) {
+                            println!("{line}");
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!("✗ tokens status: {e}");
+                        std::process::exit(1);
+                    }
+                },
+                TokensCmd::On { profile } => match tokens::on(profile.as_deref()) {
+                    Ok(out) => {
+                        println!("{}", out.message);
+                        for line in &out.diff {
+                            println!("  {line}");
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!("✗ tokens on: {e}");
+                        std::process::exit(1);
+                    }
+                },
+                TokensCmd::Off {
+                    profile,
+                    mode,
+                    local_url,
+                    local_model,
+                } => {
+                    let local =
+                        subscriptions::local_override(local_url.as_deref(), local_model.as_deref());
+                    match tokens::off(profile.as_deref(), mode.as_deref(), local) {
+                        Ok(out) => {
+                            println!("{}", out.message);
+                            for line in &out.diff {
+                                println!("  {line}");
+                            }
+                        }
+                        Err(e) => {
+                            eprintln!("✗ tokens off: {e}");
+                            std::process::exit(1);
+                        }
+                    }
+                }
             }
         }
     }

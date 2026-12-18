@@ -18,6 +18,10 @@ hermes-powerkit verify-models [--root DIR] # local-model audit gate: packs verif
 hermes-powerkit knowledge ingest [--roots a,b] [--max-docs N]  # gzip local KB docs into ~/.local/share/powerkit/knowledge + index.json
 hermes-powerkit knowledge list|search <query>|stats|cat <id>  # cards, search, compression savings, decompress one doc
 hermes-powerkit usage           # per-day token/cost table (Hermes state.db + Researcher usage.jsonl) + knowledge savings report
+hermes-powerkit subscriptions list|status|providers  # subscription CLI registry, auth state, native Hermes providers
+hermes-powerkit subscriptions setup <id> [--run]     # print or run a CLI login command
+hermes-powerkit subscriptions use <id> [--profile NAME] [--model ID]  # set native Hermes default model (backs up first)
+hermes-powerkit tokens status|on|off [--profile NAME] [--mode local|off]  # token-usage ON/OFF switch (backup/restore model config)
 hermes-powerkit sync-souls      # rebase every profile's SOUL.md on the default SOUL; re-apply the Hermes new-SOUL seeding patch
 hermes-powerkit new-profile    # ask what the agent is for, create the profile + its SOUL, build + verify its LittleBit pack
 hermes-powerkit build-agents [--apply] [--dry-run] [--keep-old]  # build the 12-profile specialized team from assets/team.json
@@ -49,6 +53,15 @@ hermes-powerkit gui            # egui window with checkboxes for every step
 ## New profiles
 
 `hermes-powerkit new-profile [NAME] [--purpose "..."]` asks what the agent is for, runs `hermes profile create <name> --clone-from default --no-alias`, writes the profile's `SOUL.md` as the default SOUL plus a role section (duties, scope lock: unrelated requests get "make a new session (or a new profile) for that", no topic changes mid-conversation), and sets the profile description. It then automatically builds the profile's LittleBit local-model pack and verifies it: the `local-model-pack` step is `ok` only when `littlebit packs verify` passes, and is `ok` with `skipped (littlebit not installed)` when the binary is absent. The same step runs for profiles created through `build-agents`. Before using any local model, run `hermes-powerkit verify-models [--root DIR]` — it runs `littlebit packs verify`, lists per-profile packs, and fails on any not-ok pack. Each agent's own new skills go in its profile's `skills/` folder; default's library stays read-only reference. The GUI has the same fields under "New Hermes profile".
+
+## Subscription CLIs and token switch
+
+- `hermes-powerkit subscriptions list [--json]` shows every known subscription/OAuth coding CLI (claude, codex, gemini, opencode, qwen, copilot, cursor-agent, amp, goose, crush, aider, ollama), plus entries in `~/.hermes/subscriptions.json` and discovered binaries from PATH, `~/.local/bin` and `plugin.yaml` `cli:`/`command:`/`bin:`. Each row shows install path, `--version`, auth file presence + mtime (contents never read), and setup state.
+- `hermes-powerkit subscriptions setup <id> [--run]` prints the login command; `--run` runs it in the terminal.
+- `hermes-powerkit subscriptions use <id> [--profile NAME] [--model ID]` backs up the old model section to `~/.hermes/attic/model-backup-<ts>.json` and sets a native Hermes provider via `hermes config set`: claude→`anthropic` (borrowed Claude Code login), codex→`openai-codex` (borrowed Codex login), qwen→`qwen-oauth`, ollama→`custom` local endpoint (`http://127.0.0.1:11434/v1`). Other CLIs are **CLI delegate only** (`gemini -p`, `opencode run`, `copilot -p`, `cursor-agent -p`, `amp -x`, `goose run -t`, `crush run`, `aider --message`) and `use` changes nothing; Hermes has no `delegation.cli` key.
+- `hermes-powerkit subscriptions providers` lists Hermes native OAuth/subscription providers with live `hermes auth status`, plus API-key providers from `hermes status --full`.
+- `hermes-powerkit tokens off [--profile NAME] [--mode local|off]` stops metered API calls: backup `model` (plus touched fallback/delegation/auxiliary sections) to the attic, write `~/.hermes/token-switch.json`, switch `model` to a free local endpoint (discovered `model.aliases.local` / loopback alias / `HERMES_LOCAL_BASE_URL`, default `http://127.0.0.1:8081/v1` model `local`) or dead loopback (`--mode off`, `127.0.0.1:9/v1`), clear `fallback_providers`, redirect explicit delegation pins, and set explicit auxiliary provider pins to `auto`. `hermes-powerkit tokens on [--profile NAME]` restores the backed-up sections exactly. `tokens status` reports state + current provider/model and notes Hermes has no native token/spend budget key.
+- egui GUI: **Token usage: ON/OFF** toggle at the top with the current provider/model label, and a **Subscriptions** panel with Refresh + Set as Hermes default buttons.
 
 ## Compressed knowledge base and token graph
 

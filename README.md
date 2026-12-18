@@ -90,6 +90,13 @@ Or `hermes-powerkit gui` for the egui window with a checkbox per step and a path
 | `knowledge ingest [--roots a,b] [--max-docs N]` | Compress local knowledge bases with gzip into `~/.local/share/powerkit/knowledge/docs/<sha256>.gz` + `index.json` (title, source, bytes, ratio, est. tokens, summary, tags); dedupes by content hash, idempotent, PDFs skipped with a note; defaults to The Researcher's staged `powerkit/` library + the backup-drive compression KB folders |
 | `knowledge list`, `knowledge search <query>`, `knowledge stats`, `knowledge cat <id>` | List cards, case-insensitive search over title/summary/tags/source, original-vs-compressed totals and est. token savings, or decompress one document to stdout |
 | `usage` | Collect local token/cost data (Hermes `state.db` session tables + The Researcher `usage.jsonl`), compute per-day totals for the last 14 days and knowledge savings, write `~/.local/share/powerkit/usage-report.json`, print a compact table. Reports zeros with a note when no source exists |
+| `subscriptions list [--json]`, `subscriptions status` | Discover every known subscription/OAuth coding CLI (Claude Code, Codex, Gemini, OpenCode, Qwen Code, GitHub Copilot CLI, Cursor Agent, Amp, Goose, Crush, Aider, Ollama, plus user entries from `~/.hermes/subscriptions.json` and discovered binaries); show install path + version, auth file presence + mtime (never contents), and setup state |
+| `subscriptions setup <id> [--run]` | Show a CLI's login command and docs; `--run` launches the interactive login in the terminal |
+| `subscriptions use <id> [--profile NAME] [--model ID]` | Back up the profile's old model section to `~/.hermes/attic/model-backup-<ts>.json`, then set the CLI's native Hermes provider/model via `hermes config set` (`claude` → `anthropic`, `codex` → `openai-codex`, `qwen` → `qwen-oauth`, `ollama` → `custom` local endpoint). CLIs with no native provider print the exact delegation command and change nothing |
+| `subscriptions providers [--json]` | Native Hermes OAuth/subscription providers with live `hermes auth status`, plus API-key providers from `hermes status --full` |
+| `tokens status [--profile NAME]` | Token-usage switch state, current provider/model/base URL, marker path |
+| `tokens off [--profile NAME] [--mode local\|off]` | Stop metered API calls: back up the model section to the attic, write `~/.hermes/token-switch.json`, switch to the local seat or a dead loopback endpoint, clear fallback and secondary provider pins |
+| `tokens on [--profile NAME]` | Restore the backed-up model/fallback/delegation/auxiliary sections exactly |
 | `backup-home` | Classify home folders (builds vs games / 3D / reinstallable) and copy builds to the backup drive; `--apply` copies, dry run by default |
 | `doctor` | Check tools, config values, LSP, plugins, consolidation report, backup drive |
 | `gui` | egui front end (default with no subcommand) |
@@ -110,6 +117,78 @@ Global flags: `--dest <dir>` (asked interactively when omitted — never places 
 ## No double-stacking
 
 The soul and rules route heavy coding to the subscription CLIs already logged in on the machine — Claude Code (`claude -p`) and Codex (`codex exec`) — or Hermes's own `openai-codex` OAuth provider. Local LittleBit handles repeat skills. Metered API keys (OpenRouter) are the fallback, not the default. The `claude-code` and `codex` skills carry the delegation recipes.
+
+## Subscription CLIs — `subscriptions`
+
+`hermes-powerkit subscriptions` is a generic registry, not a fixed shortlist:
+
+```bash
+hermes-powerkit subscriptions list            # human table; --json for scripts
+hermes-powerkit subscriptions status          # counts + Hermes default + token switch
+hermes-powerkit subscriptions providers       # native Hermes providers + live auth
+hermes-powerkit subscriptions setup claude    # print login command; add --run to launch it
+hermes-powerkit subscriptions use codex       # set Hermes default provider/model (backs up first)
+hermes-powerkit subscriptions use claude --profile work --model claude-sonnet-4-6
+```
+
+Built-in catalog ids: `claude` (Claude Code), `codex` (ChatGPT/Codex CLI), `gemini`, `opencode`, `qwen`, `copilot`, `cursor-agent`, `amp`, `goose`, `crush`, `aider`, `ollama`.
+Discovery adds:
+
+- binaries resolved on `PATH`, in `~/.local/bin`, and candidates from each entry;
+- CLI-looking executables in `~/.local/bin` (`*-agent`, `*-code`, `*-ai`, known vendor prefixes);
+- `cli:` / `command:` / `bin:` fields in `~/.hermes/plugins/**/plugin.yaml`;
+- user entries in `~/.hermes/subscriptions.json`, as an array, `{"subscriptions": [...]}`, or one object:
+
+```json
+[
+  {
+    "id": "mycli",
+    "name": "My CLI",
+    "bin": ["mycli"],
+    "vendor": "Vendor",
+    "auth_paths": ["~/.mycli/auth.json"],
+    "login_cmd": "mycli login",
+    "docs_url": "https://example.com/docs",
+    "provider": "custom",
+    "model": "my-local-model",
+    "base_url": "http://127.0.0.1:9000/v1",
+    "delegate_cmd": "mycli run"
+  }
+]
+```
+
+- **Auth status** = credentials file exists plus its mtime. File contents are never read or printed. A CLI with no path configured shows `auth: no (checked: no path configured)`.
+- **Installed** = resolved binary path plus its `--version` first line (short timeout, empty output skipped).
+- **Wiring** uses only Hermes config keys verified in the host source:
+  - OAuth/borrowed login: `claude` → provider `anthropic` (Hermes borrows `~/.claude/.credentials.json`), `codex` → `openai-codex` (`~/.codex/auth.json`), `qwen` → `qwen-oauth`. `use` sets `model.provider`, `model.default`, unsets stale `model.base_url` / `model.api_mode` / `model.api_key`, and sets `auth.adopt_external_logins true` where Hermes borrows a CLI login.
+  - Local custom endpoint: `ollama` → `model.provider custom`, `model.base_url http://127.0.0.1:11434/v1`, `model.api_key local`, `model.api_mode chat_completions`; the default model comes from `ollama list`, else `local` (override with `--model`).
+  - No native Hermes provider: `gemini`, `opencode`, `copilot`, `cursor-agent`, `amp`, `goose`, `crush`, `aider` are marked **CLI delegate only** with their exact command (`gemini -p`, `opencode run`, `copilot -p`, `cursor-agent -p`, `amp -x`, `goose run -t`, `crush run`, `aider --message`). Hermes has `delegation.provider`/`delegation.model`/`delegation.base_url`, but **no `delegation.cli` key**, so `use` never invents one and changes nothing for delegate-only CLIs.
+- `use` backs up the profile's old model section to `~/.hermes/attic/model-backup-<ts>.json` (named profiles get `<profile>` in the filename) before writing anything. The GUI **Subscriptions** panel lists every entry with bin/auth marks and a **Set as Hermes default** button plus **Refresh**.
+
+## Token usage ON/OFF switch — `tokens`
+
+Hermes has no native token or spend cap key (`agent.max_turns` and `agent.run_budget_seconds` cap turns/wall-clock time, not metered tokens). The switch works at the resolved model route:
+
+```bash
+hermes-powerkit tokens status
+hermes-powerkit tokens off                  # auto: local seat if found, else dead loopback
+hermes-powerkit tokens off --mode local     # local OpenAI-compatible seat (default 127.0.0.1:8081/v1)
+hermes-powerkit tokens off --mode off       # dead loopback endpoint (127.0.0.1:9/v1): nothing can call out
+hermes-powerkit tokens off --local-url http://127.0.0.1:8081/v1 --local-model tiny
+hermes-powerkit tokens on                   # restore the backed-up config exactly
+```
+
+- **Local seat discovery**: `HERMES_LOCAL_BASE_URL` / `HERMES_LOCAL_MODEL` / `HERMES_LOCAL_API_KEY` (loopback URLs only), then the target profile's `model.aliases.local`, the default profile's alias, then any profile's `local` or other loopback custom alias (sorted, deterministic). If `--mode local` finds no alias it uses the default local endpoint `http://127.0.0.1:8081/v1` with model `local` and key `local`; auto mode falls back to `--mode off` when no seat exists.
+- **OFF** snapshots the profile's pre-switch `model`, `fallback_providers`, and any touched `delegation` / `auxiliary` sections to `~/.hermes/attic/model-backup-<ts>.json` (mode 600), writes `~/.hermes/token-switch.json` (`state: off`, `at`, `profile`, `mode`, `backup`, plus per-profile `records`), then writes `config.yaml` (mode 600) with:
+  - `model`: `provider: custom`, `default: <local model>`, `base_url: <local or dead endpoint>`, `api_key: local`, `api_mode: chat_completions`;
+  - `fallback_providers: []` (no failover to a paid provider);
+  - `delegation.provider/model/base_url/api_key/api_mode` redirected to the local endpoint only when they were explicitly pinned (other delegation settings kept);
+  - `auxiliary.<task>.provider` switched to `auto` (and its model/base_url/api_key/api_mode cleared) only where it was not `auto`, so auxiliary tasks inherit the local main model.
+- Re-running `tokens off` for an already-OFF profile reuses the original backup instead of snapshotting the switched config.
+- **ON** restores the backed-up sections exactly (`serde_yaml` value equality in tests) and updates the marker.
+- The CLI prints the exact config diff (no key values). Verified on a throwaway profile: `hermes config get model` showed `openrouter`/cloud model before OFF, `custom`/local model after OFF, and the original provider/model/base_url/fallback after ON.
+
+The egui GUI draws a prominent **Token usage: ON/OFF** button at the top with the current provider/model label; clicking switches OFF/ON and logs the diff.
 
 ## Consolidation
 

@@ -14,6 +14,8 @@ pub struct App {
     last: Vec<Step>,
     usage_report: Option<crate::usage::UsageReport>,
     kb_stats: crate::knowledge::KbStats,
+    subs: Vec<crate::subscriptions::SubscriptionView>,
+    token_status: Option<crate::tokens::TokenStatus>,
 }
 
 impl Default for App {
@@ -30,6 +32,8 @@ impl Default for App {
             last: Vec::new(),
             usage_report: crate::usage::load_report(),
             kb_stats: crate::knowledge::stats(),
+            subs: crate::subscriptions::discover().entries,
+            token_status: crate::tokens::status(None).ok(),
         }
     }
 }
@@ -171,6 +175,110 @@ impl eframe::App for App {
 
         egui::CentralPanel::default().show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
+                // Prominent token-usage ON/OFF switch with the current provider/model label.
+                let token_off = self
+                    .token_status
+                    .as_ref()
+                    .map(|s| s.state == "off")
+                    .unwrap_or(false);
+                ui.horizontal_wrapped(|ui| {
+                    let btn = egui::Button::new(
+                        egui::RichText::new(format!(
+                            "Token usage: {}",
+                            if token_off { "OFF" } else { "ON" }
+                        ))
+                        .strong(),
+                    )
+                    .fill(if token_off {
+                        egui::Color32::from_rgb(120, 40, 40)
+                    } else {
+                        egui::Color32::from_rgb(30, 110, 70)
+                    });
+                    if ui.add(btn).clicked() {
+                        self.log.push("── token switch ──".to_string());
+                        let res = if token_off {
+                            crate::tokens::on(None)
+                        } else {
+                            crate::tokens::off(None, None, None)
+                        };
+                        match res {
+                            Ok(out) => {
+                                self.log.push(out.message);
+                                for line in &out.diff {
+                                    self.log.push(format!("  {line}"));
+                                }
+                            }
+                            Err(e) => self.log.push(format!("token switch failed: {e}")),
+                        }
+                        self.token_status = crate::tokens::status(None).ok();
+                    }
+                    if let Some(st) = &self.token_status {
+                        ui.label(format!(
+                            "current: provider {} · model {} · profile {} · {}",
+                            if st.provider.is_empty() { "(unset)" } else { &st.provider },
+                            if st.model.is_empty() { "(unset)" } else { &st.model },
+                            st.profile,
+                            if st.state == "off" { "metered calls blocked" } else { "metered calls allowed" }
+                        ));
+                    }
+                });
+                ui.separator();
+
+                // Subscriptions panel: every known/installed/discovered coding CLI.
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(egui::RichText::new("Subscriptions").strong());
+                    if ui.button("Refresh").clicked() {
+                        self.subs = crate::subscriptions::discover().entries;
+                    }
+                });
+                let mut set_default_id: Option<String> = None;
+                let subs_snapshot = self.subs.clone();
+                for v in &subs_snapshot {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.monospace(format!(
+                            "{:<13} {}  bin:{}  auth:{}  {}",
+                            v.id,
+                            v.name,
+                            if v.installed {
+                                v.path.as_deref().unwrap_or("yes")
+                            } else {
+                                "no"
+                            },
+                            if v.auth.present {
+                                "yes"
+                            } else if !v.auth_required {
+                                "n/a"
+                            } else {
+                                "no"
+                            },
+                            v.setup_state
+                        ));
+                        if ui.button("Set as Hermes default").clicked() {
+                            set_default_id = Some(v.id.clone());
+                        }
+                    });
+                }
+                if let Some(id) = set_default_id {
+                    self.log.push("── subscriptions use ──".to_string());
+                    match crate::subscriptions::use_cli(&id, None, None) {
+                        Ok(out) => {
+                            self.log.push(out.message);
+                            for st in &out.steps {
+                                self.log.push(format!(
+                                    "{} {}: {}",
+                                    if st.ok { "✓" } else { "✗" },
+                                    st.name,
+                                    st.detail
+                                ));
+                            }
+                        }
+                        Err(e) => self.log.push(format!("subscriptions use failed: {e}")),
+                    }
+                    self.subs = crate::subscriptions::discover().entries;
+                    self.token_status = crate::tokens::status(None).ok();
+                }
+                ui.separator();
+
                 ui.horizontal(|ui| {
                     ui.label("Install root:");
                     ui.add(egui::TextEdit::singleline(&mut self.install_root).desired_width(460.0));

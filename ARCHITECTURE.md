@@ -15,6 +15,10 @@ src/
   scan.rs          PC + backup-drive scan: import skills, stage knowledge bases into The Researcher
   knowledge.rs     compressed knowledge store: gzip docs + index.json cards, search/stats/cat
   usage.rs         token/cost report (Hermes state.db sessions + Researcher usage.jsonl) + savings
+  subscriptions.rs subscription/OAuth coding CLI catalog, discovery (PATH, ~/.local/bin, plugins,
+                   ~/.hermes/subscriptions.json), auth file/mtime checks, Hermes default wiring
+  tokens.rs        token-usage ON/OFF switch: attic backup, marker, local/dead endpoint switch,
+                   exact restore of model/fallback/delegation/auxiliary sections
   littlebit_packs.rs  LittleBit packs per profile, auto-build/verify on new profile, verify-models gate
   backup.rs        classify home folders, copy builds to the backup drive (copy verified before move)
   doctor.rs        environment checks (tools, config, SOUL/AGENTS, skills, LSP, plugins, backup drive)

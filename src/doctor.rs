@@ -1,5 +1,3 @@
-use std::fs;
-
 use crate::util::{home, sh_home, which, Step};
 
 pub fn run(install_root: &std::path::Path) -> Vec<Step> {

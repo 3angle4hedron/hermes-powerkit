@@ -6,6 +6,31 @@ All notable changes to `hermes-powerkit`.
 
 ### Added
 
+- `subscriptions` command family: `list [--json]`, `status`, `setup <id> [--run]`, `use <id>
+  [--profile NAME] [--model ID]`, `providers [--json]`. Static catalog of known subscription/OAuth
+  coding CLIs (claude, codex, gemini, opencode, qwen, copilot, cursor-agent, amp, goose, crush,
+  aider, ollama) plus discovery from `PATH`, `~/.local/bin` CLI-like executables, `plugin.yaml`
+  `cli:`/`command:`/`bin:` fields and user entries in `~/.hermes/subscriptions.json`. Auth status
+  is credentials-file presence + mtime (contents never read); installed shows path + `--version`
+  with a short timeout. `use` backs up the old model section to `~/.hermes/attic/`, then sets
+  native provider/model via `hermes config set` (claude→anthropic, codex→openai-codex,
+  qwen→qwen-oauth, ollama→custom local endpoint); delegate-only CLIs print their exact command
+  and change nothing (Hermes has no `delegation.cli` key).
+- `tokens` command family: `status`, `off [--profile NAME] [--mode local|off] [--local-url URL]
+  [--local-model ID]`, `on [--profile NAME]`. OFF backs up the profile model section (and touched
+  fallback/delegation/auxiliary sections) to `~/.hermes/attic/model-backup-<ts>.json`, writes
+  `~/.hermes/token-switch.json`, and points the resolved model route at a free local endpoint
+  (discovered `model.aliases.local` / loopback alias / `HERMES_LOCAL_BASE_URL` override) or a dead
+  loopback endpoint, clearing fallback and explicit delegation/auxiliary provider pins so no
+  metered call is made. ON restores the backed-up config exactly. Hermes has no native token/spend
+  budget key; `tokens status` reports that plainly.
+- egui GUI: prominent **Token usage: ON/OFF** toggle with the current provider/model label, and a
+  **Subscriptions** panel listing all CLIs with installed/auth marks, **Refresh** and **Set as
+  Hermes default** buttons.
+- Unit tests (15 new): catalog contents, custom `subscriptions.json` parsing/merging, PATH and
+  `~/.local/bin` scan with temp dirs, plugin manifest discovery, auth status parsing, Hermes
+  status output parsing, wiring plans, and token-switch backup/OFF/ON exact restoration for
+  default and named profiles and both local/off modes.
 - **New profile → local agents automatically**: `profiles::create_profile` (used by `new-profile`,
   the GUI create button and `build-agents`) now builds the new profile's LittleBit local-model
   pack (`littlebit --root <root> packs from-profile <name> --profile-home <hermes>/profiles`)
@@ -33,8 +58,20 @@ All notable changes to `hermes-powerkit`.
 ### Verified
 
 - `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`
-  (36 tests), `RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --document-private-items`,
-  `cargo build --release`, `sh -n install.sh`.
+  (51 tests), `RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --document-private-items`,
+  `cargo build --release`, `sh -n install.sh`, installed to `~/.local/bin/hermes-powerkit`.
+- Subscription/token verification: on a throwaway cloned profile, `tokens off --profile <name>`
+  switched `hermes config get model` from `openrouter`/cloud model to `custom`/local alias
+  (`http://127.0.0.1:8081/v1`) and cleared `fallback_providers` to `[]`; `tokens on` restored
+  `openrouter`, the original model/base_url and fallback provider exactly. `subscriptions use
+  codex|claude|ollama --profile <name>` wrote `openai-codex`/`anthropic`/`custom` provider and
+  the expected model/base_url; `subscriptions use gemini` printed the CLI-delegate recipe and
+  changed nothing. Throwaway profile deleted afterwards. Real installed runs:
+  `hermes-powerkit subscriptions list` showed 13 entries — 12 built-ins + 1 discovered
+  (`claude` 2.1.352, `codex` 0.177.4, `ollama` 0.40.18 installed; `claude`/`codex` auth files
+  present; `gemini` auth file present but binary absent); `hermes-powerkit tokens status`
+  reported `ON`, profile `default`, provider `openrouter`, model
+  `deepseek/deepseek-v4.1-flash-1214`.
 - Real runs: `hermes-powerkit knowledge ingest --max-docs 200` ingested 18 docs from the
   Researcher library + compression KB folders (`140.9 KiB -> 30.7 KiB`, `~28,222` est. tokens
   saved; re-run: 0 new, 20 already indexed, 2 empty skipped, 0 errors);
