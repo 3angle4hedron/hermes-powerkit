@@ -12,3 +12,4 @@
 - all-plugins-stock-rust | All plugins stock in Rust Hermes: every plugin, skill and stack part Hunter builds ships built into Hermes-Agent-Rs by default; nothing needs a manual install. <!-- src: user -->
 - all-platform-dev-skills | All-platform dev skills: Android, iOS/macOS/Apple, Windows and Linux each get a Rust dev + emulation skill/CLI on git, installed in both Hermes. <!-- src: user -->
 - profile-visibility-stock-profiles | Profile visibility: the 12 stock profiles in hermes-powerkit/assets/team.json ship public; eni and sable-true-jailbreak are private (persona) and never enter a public repo; free-* seat profiles stay local. <!-- src: user -->
+- releases-everywhere-repo-hunter | Releases everywhere: every repo Hunter owns ships a release workflow (tag v* must match Cargo.toml, build per-target artifacts + SHA256SUMS, notes from CHANGELOG/RELEASE_NOTES) and a tagged GitHub release with the built artifacts. <!-- src: user -->
