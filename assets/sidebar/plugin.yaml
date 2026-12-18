@@ -2,7 +2,7 @@ name: sidebar
 version: 0.2.0
 label: Sidebar
 description: "Sidebar inside Hermes: a left-sidebar nav entry for every screen — built-in desktop views plus every installed plugin page, grouped Workspace / Tools / System."
-author: hunterlaidlawwork
+author: Hermes-cli-rs
 kind: standalone
 manifest_version: 2
 license: MIT

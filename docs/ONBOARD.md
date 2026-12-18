@@ -21,7 +21,7 @@ own user and host.
 ## 1. Clone + build the whole stack
 
 ```sh
-git clone https://github.com/hunterlaidlawwork/hermes-powerkit ~/projects/hermes-powerkit
+git clone https://github.com/Hermes-cli-rs/hermes-powerkit ~/projects/hermes-powerkit
 cd ~/projects/hermes-powerkit
 ./install-stack.sh --dir ~/projects/hermes-powerkit
 ```

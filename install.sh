@@ -2,7 +2,7 @@
 # Install hermes-powerkit (Rust) and its Hermes plugin. Builds locally, installs to ~/.local/bin,
 # copies the in-app plugin into ~/.hermes/plugins/powerkit (+ desktop-plugins) and enables it.
 set -euo pipefail
-REPO="https://github.com/hunterlaidlawwork/hermes-powerkit.git"
+REPO="https://github.com/Hermes-cli-rs/hermes-powerkit.git"
 DEST="${1:-$HOME/projects/hermes-powerkit}"
 HERMES_PLUGIN_HOME="${HERMES_PLUGIN_HOME:-$HOME/.hermes}"
 

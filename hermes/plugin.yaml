@@ -2,10 +2,10 @@ name: powerkit
 version: 1.0.0
 label: Powerkit
 description: "Powerkit inside Hermes: stack health, knowledge, tokens, usage, subscriptions, LittleBit packs/compound/multi-seat/distill/teach and free council — in-app UI over installed Rust binaries."
-author: hunterlaidlawwork
+author: Hermes-cli-rs
 kind: standalone
 manifest_version: 2
-homepage: https://github.com/hunterlaidlawwork/hermes-powerkit
+homepage: https://github.com/Hermes-cli-rs/hermes-powerkit
 license: MIT
 tags:
   - powerkit

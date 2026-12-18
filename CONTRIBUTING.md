@@ -24,4 +24,4 @@
    - Keep the default SOUL (`assets/SOUL.md`) and `assets/skills/powerkit-setup/SKILL.md` in sync with new commands.
    - `hermes-powerkit setup` must stay safe to re-run: idempotent steps, no unbounded writes.
 
-4. Commits: short imperative subject, body says what was measured (commands + results). Author `hunterlaidlawwork <281591963+hunterlaidlawwork@users.noreply.github.com>`.
+4. Commits: short imperative subject, body says what was measured (commands + results). Author `Hermes-cli-rs <281591963+Hermes-cli-rs@users.noreply.github.com>`.

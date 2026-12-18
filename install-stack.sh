@@ -9,8 +9,8 @@
 # Usage: ./install-stack.sh [--dir DIR] [DIR]
 set -euo pipefail
 
-PK_REPO="${PK_REPO:-https://github.com/hunterlaidlawwork/hermes-powerkit.git}"
-ORG="${STACK_ORG:-hunterlaidlawwork}"
+PK_REPO="${PK_REPO:-https://github.com/Hermes-cli-rs/hermes-powerkit.git}"
+ORG="${STACK_ORG:-Hermes-cli-rs}"
 DEST="${DEST:-$HOME/projects/hermes-powerkit}"
 STACK_SRC="${STACK_SRC:-$HOME/.local/src}"
 

@@ -58,5 +58,5 @@
     "powerkit-android"
   ],
   "license": "MIT OR Apache-2.0",
-  "repo": "https://github.com/hunterlaidlawwork/hermes-powerkit"
+  "repo": "https://github.com/Hermes-cli-rs/hermes-powerkit"
 }

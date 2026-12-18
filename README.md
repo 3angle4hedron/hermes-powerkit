@@ -5,11 +5,11 @@
 **Rust toolkit for the Hermes stack — profiles, skills, local models, knowledge compression, token switch, hub + egui app**
 
 [![Rust](https://img.shields.io/badge/rust-2021-orange?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
-[![CI](https://img.shields.io/github/actions/workflow/status/hunterlaidlawwork/hermes-powerkit/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/hunterlaidlawwork/hermes-powerkit/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/Hermes-cli-rs/hermes-powerkit/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Hermes-cli-rs/hermes-powerkit/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=flat-square)](#license)
 [![egui](https://img.shields.io/badge/GUI-egui-5c6bc0?style=flat-square)](https://github.com/emilk/egui)
 [![Hermes](https://img.shields.io/badge/for-Hermes%20Agent-8a5cf6?style=flat-square)](https://hermes-agent.nousresearch.com/docs)
-[![LittleBit](https://img.shields.io/badge/local%20models-LittleBit-2ea043?style=flat-square)](https://github.com/hunterlaidlawwork/littlebit-hermes-rs)
+[![LittleBit](https://img.shields.io/badge/local%20models-LittleBit-2ea043?style=flat-square)](https://github.com/Hermes-cli-rs/littlebit-hermes-rs)
 [![platform](https://img.shields.io/badge/platform-Linux-9aa7b4?style=flat-square&logo=linux&logoColor=white)](#requirements)
 
 <img src="docs/img/hero.png" width="860" alt="hermes-powerkit --help and tokens status output in a terminal">
@@ -21,8 +21,8 @@
 ## Start here
 
 > **New here?** Run `hermes-powerkit setup` to install or repair a Hermes machine, then `hermes-powerkit doctor`
-> to check it. The front door for the whole stack is [hermes-stack](https://github.com/hunterlaidlawwork/hermes-stack);
-> the desktop + Android client is [Hermes-Agent-Rs](https://github.com/hunterlaidlawwork/Hermes-Agent-Rs).
+> to check it. The front door for the whole stack is [hermes-stack](https://github.com/Hermes-cli-rs/hermes-stack);
+> the desktop + Android client is [Hermes-Agent-Rs](https://github.com/Hermes-cli-rs/Hermes-Agent-Rs).
 
 ## What this part is
 
@@ -43,36 +43,37 @@ Everything is Rust: one binary per job, egui for GUIs, no Python/Node runtimes i
 
 | Part | Role |
 |---|---|
-| [hermes-powerkit](https://github.com/hunterlaidlawwork/hermes-powerkit) | setup and control plane |
-| [littlebit-hermes-rs](https://github.com/hunterlaidlawwork/littlebit-hermes-rs) | local skill runtime and tiny models |
-| [lobby-multiplayer-rs](https://github.com/hunterlaidlawwork/lobby-multiplayer-rs) | multi-agent build board and group council |
-| [free-council-rs](https://github.com/hunterlaidlawwork/free-council-rs) | free LLM tracker, key page and councils |
-| [lobby-hub-rs](https://github.com/hunterlaidlawwork/lobby-hub-rs) | group-question HTTP hub |
-| [hermes-tui-rs](https://github.com/hunterlaidlawwork/hermes-tui-rs) | terminal front-end |
-| [researcher-loop-rs](https://github.com/hunterlaidlawwork/researcher-loop-rs) | free research worker feeding LittleBit |
-| [audit-agent-rs](https://github.com/hunterlaidlawwork/audit-agent-rs) | repo and stack audit CLI |
-| [powerkit-android](https://github.com/hunterlaidlawwork/powerkit-android) | one-click hub and Android app |
-| [bot-avatars-rs](https://github.com/hunterlaidlawwork/bot-avatars-rs) | procedural avatar generator |
-| [platform-dev-rs](https://github.com/hunterlaidlawwork/platform-dev-rs) | multi-platform dev and emulation CLI + skills |
-| [config-ref-rs](https://github.com/hunterlaidlawwork/config-ref-rs) | agent CLI (Claude Code) config interop and inspector |
-| [license-guard-rs](https://github.com/hunterlaidlawwork/license-guard-rs) | licence policy check and licence-writing CLI + skill |
-| [host-exec-rs](https://github.com/hunterlaidlawwork/host-exec-rs) | token-gated loopback host-command bridge |
-| [agent-cli-rs](https://github.com/hunterlaidlawwork/agent-cli-rs) | clean-room agentic coding CLI |
-| [imgrid-rs](https://github.com/hunterlaidlawwork/imgrid-rs) | image-grid cut/pack and text-to-PNG token savings CLI + skill |
+| [hermes-powerkit](https://github.com/Hermes-cli-rs/hermes-powerkit) | setup and control plane |
+| [littlebit-hermes-rs](https://github.com/Hermes-cli-rs/littlebit-hermes-rs) | local skill runtime and tiny models |
+| [lobby-multiplayer-rs](https://github.com/Hermes-cli-rs/lobby-multiplayer-rs) | multi-agent build board and group council |
+| [free-council-rs](https://github.com/Hermes-cli-rs/free-council-rs) | free LLM tracker, key page and councils |
+| [lobby-hub-rs](https://github.com/Hermes-cli-rs/lobby-hub-rs) | group-question HTTP hub |
+| [hermes-tui-rs](https://github.com/Hermes-cli-rs/hermes-tui-rs) | terminal front-end |
+| [researcher-loop-rs](https://github.com/Hermes-cli-rs/researcher-loop-rs) | free research worker feeding LittleBit |
+| [audit-agent-rs](https://github.com/Hermes-cli-rs/audit-agent-rs) | repo and stack audit CLI |
+| [powerkit-android](https://github.com/Hermes-cli-rs/powerkit-android) | one-click hub and Android app |
+| [bot-avatars-rs](https://github.com/Hermes-cli-rs/bot-avatars-rs) | procedural avatar generator |
+| [platform-dev-rs](https://github.com/Hermes-cli-rs/platform-dev-rs) | multi-platform dev and emulation CLI + skills |
+| [config-ref-rs](https://github.com/Hermes-cli-rs/config-ref-rs) | agent CLI (Claude Code) config interop and inspector |
+| [license-guard-rs](https://github.com/Hermes-cli-rs/license-guard-rs) | licence policy check and licence-writing CLI + skill |
+| [host-exec-rs](https://github.com/Hermes-cli-rs/host-exec-rs) | token-gated loopback host-command bridge |
+| [agent-cli-rs](https://github.com/Hermes-cli-rs/agent-cli-rs) | clean-room agentic coding CLI |
+| [imgrid-rs](https://github.com/Hermes-cli-rs/imgrid-rs) | image-grid cut/pack and text-to-PNG token savings CLI + skill |
 | triad-forge-rs | self-authorized security testing (web DAST, SAST sinks, LLM probes, AI-defense adversary) + SARIF and fix queue |
 | secure-tree-rs | repo inventory, git-bundle backup, restore proof, encrypted single-repo snapshot and GitHub hardening CLI + skill |
 | ciphersphere-rs | encrypted messaging core: identities, sealed envelopes, encrypted group state, local blind relay |
 | ballast-rs | investor toolkit: measured strategies, portfolio sizing and drift, bootstrap projections, risk quiz, live quotes |
-| jarvis-vr-rs | voice assistant core and VR client protocol hub |
+| jarvis-vr-rs | voice assistant core, VR client protocol hub and installable WebXR app for Hermes |
 | demiurge-rs | Demiurge studio core (Rust): requests, kinds, measured gate, pricing, catalogue, storefront serve/export, egui floor window |
 | announce-rs | release announcer for X and LinkedIn |
 | oldpy-rs | parity smoke test |
 | hermes-port-rs | port a machine's prior AI setup into Hermes — scan, plan, safe apply, Rust rebuild plans |
-| [artbridge-rs](https://github.com/hunterlaidlawwork/artbridge-rs) | bridge and control client for 19 installed design apps |
+| [artbridge-rs](https://github.com/Hermes-cli-rs/artbridge-rs) | bridge and control client for 19 installed design apps |
+| [token-spend-rs](https://github.com/Hermes-cli-rs/token-spend-rs) | token cost and spend analysis |
 
-- **How it works together:** [HOW-IT-WORKS.md](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/HOW-IT-WORKS.md)
-- **Stack manifest:** [stack.json](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/stack.json) · stack version `0.1.0` · this part `hermes-powerkit` synced from commit `49bb559`
-- **Self-description:** `stack-part.json` · **Canonical excerpt:** [POSITIONING.md](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/POSITIONING.md)
+- **How it works together:** [HOW-IT-WORKS.md](https://github.com/Hermes-cli-rs/hermes-stack/blob/main/HOW-IT-WORKS.md)
+- **Stack manifest:** [stack.json](https://github.com/Hermes-cli-rs/hermes-stack/blob/main/stack.json) · stack version `0.1.0` · this part `hermes-powerkit` synced from commit `e9eb2b4`
+- **Self-description:** `stack-part.json` · **Canonical excerpt:** [POSITIONING.md](https://github.com/Hermes-cli-rs/hermes-stack/blob/main/POSITIONING.md)
 <!-- STACK:AUTO:END stack -->
 
 ## About
@@ -106,7 +107,7 @@ and asks where files go before writing anything.
 ## Quick start
 
 ```sh
-git clone https://github.com/hunterlaidlawwork/hermes-powerkit ~/projects/hermes-powerkit
+git clone https://github.com/Hermes-cli-rs/hermes-powerkit ~/projects/hermes-powerkit
 cd ~/projects/hermes-powerkit
 ./install-stack.sh            # builds powerkit; setup builds lobby + littlebit and wires skills
 
@@ -143,36 +144,36 @@ where everything lands before writing a single file.
 Four core Rust repos work together; each covers a different job. Optional add-ons plug into the
 same profiles, keys and receipts.
 
-**One clone, every part:** **[hermes-stack](https://github.com/hunterlaidlawwork/hermes-stack)** is the
+**One clone, every part:** **[hermes-stack](https://github.com/Hermes-cli-rs/hermes-stack)** is the
 umbrella repo — every live part stays its own repo and its own checked-out folder via git
 submodules, with a machine-readable `stack.json` manifest, `HOW-IT-WORKS.md` system map,
 per-part `stack-part.json` self-descriptions and one installer:
 
 ```sh
-git clone --recurse-submodules https://github.com/hunterlaidlawwork/hermes-stack.git
+git clone --recurse-submodules https://github.com/Hermes-cli-rs/hermes-stack.git
 cd hermes-stack && ./install.sh
 ```
 
 | Repo | Why it matters |
 |---|---|
-| **[hermes-powerkit](https://github.com/hunterlaidlawwork/hermes-powerkit)** | Setup and orchestration: `setup` writes the merged SOUL and working rules, consolidates skills, builds focused profiles (`new-profile`, `build-agents`), flips the token ON/OFF switch, runs the hub on **:8788** and the egui app. |
-| **[littlebit-hermes-rs](https://github.com/hunterlaidlawwork/littlebit-hermes-rs)** | Per-profile tiny local models: builds and verifies a pack from each Powerkit profile, compounds packs, distills a dataset and serves tiny models multi-seat (`littlebit multi`). |
-| **[lobby-multiplayer-rs](https://github.com/hunterlaidlawwork/lobby-multiplayer-rs)** | Multi-agent build board: atomic claims, fenced worktrees, one gate to `main`, and `lobby group ask` with auto effort, peer asks and a chaired synthesis. |
-| **[free-council-rs](https://github.com/hunterlaidlawwork/free-council-rs)** | Tracks free LLM providers and models daily, serves a phone page that pastes keys into `~/.hermes/.env`, pins seats as Hermes profiles and runs parallel councils across free seats. |
+| **[hermes-powerkit](https://github.com/Hermes-cli-rs/hermes-powerkit)** | Setup and orchestration: `setup` writes the merged SOUL and working rules, consolidates skills, builds focused profiles (`new-profile`, `build-agents`), flips the token ON/OFF switch, runs the hub on **:8788** and the egui app. |
+| **[littlebit-hermes-rs](https://github.com/Hermes-cli-rs/littlebit-hermes-rs)** | Per-profile tiny local models: builds and verifies a pack from each Powerkit profile, compounds packs, distills a dataset and serves tiny models multi-seat (`littlebit multi`). |
+| **[lobby-multiplayer-rs](https://github.com/Hermes-cli-rs/lobby-multiplayer-rs)** | Multi-agent build board: atomic claims, fenced worktrees, one gate to `main`, and `lobby group ask` with auto effort, peer asks and a chaired synthesis. |
+| **[free-council-rs](https://github.com/Hermes-cli-rs/free-council-rs)** | Tracks free LLM providers and models daily, serves a phone page that pastes keys into `~/.hermes/.env`, pins seats as Hermes profiles and runs parallel councils across free seats. |
 
 Add-ons:
 
 | Repo | Why it matters |
 |---|---|
-| **[lobby-hub-rs](https://github.com/hunterlaidlawwork/lobby-hub-rs)** | In-app group hub on **:8790**: Lobby Group page plus Hermes Desktop and dashboard plugins that call `lobby group ask`. |
-| [hermes-tui-rs](https://github.com/hunterlaidlawwork/hermes-tui-rs) | Terminal front-end for the Hermes stack — clean-room Rust ratatui TUI: streaming Hermes chat, tool cards, @file mentions, stack panel. |
-| [researcher-loop-rs](https://github.com/hunterlaidlawwork/researcher-loop-rs) | Free research cron (BluePages skills, arXiv, OpenAlex, Crossref, PubMed, HF, GitHub, Wikipedia) feeding LittleBit datasets. |
+| **[lobby-hub-rs](https://github.com/Hermes-cli-rs/lobby-hub-rs)** | In-app group hub on **:8790**: Lobby Group page plus Hermes Desktop and dashboard plugins that call `lobby group ask`. |
+| [hermes-tui-rs](https://github.com/Hermes-cli-rs/hermes-tui-rs) | Terminal front-end for the Hermes stack — clean-room Rust ratatui TUI: streaming Hermes chat, tool cards, @file mentions, stack panel. |
+| [researcher-loop-rs](https://github.com/Hermes-cli-rs/researcher-loop-rs) | Free research cron (BluePages skills, arXiv, OpenAlex, Crossref, PubMed, HF, GitHub, Wikipedia) feeding LittleBit datasets. |
 
 One command installs the whole stack from latest `main` of the four core repos (powerkit, lobby,
 littlebit, free-council), plus the add-ons when available:
 
 ```sh
-git clone https://github.com/hunterlaidlawwork/hermes-powerkit ~/projects/hermes-powerkit
+git clone https://github.com/Hermes-cli-rs/hermes-powerkit ~/projects/hermes-powerkit
 cd ~/projects/hermes-powerkit
 ./install-stack.sh --dir ~/projects/hermes-powerkit
 hermes-powerkit stack-status    # binaries, services, hubs, profiles, packs
@@ -229,24 +230,24 @@ Or install each repo by hand, then wire them with `hermes-powerkit setup`:
 
 ```sh
 # 1. hermes-powerkit — setup, orchestration, hub :8788, egui app, token switch
-git clone https://github.com/hunterlaidlawwork/hermes-powerkit ~/projects/hermes-powerkit
+git clone https://github.com/Hermes-cli-rs/hermes-powerkit ~/projects/hermes-powerkit
 cd ~/projects/hermes-powerkit && cargo build --release
 install -m755 target/release/hermes-powerkit ~/.local/bin/hermes-powerkit
 
 # 2. littlebit-hermes-rs — packs, distillation, multi-seat tiny models
-git clone https://github.com/hunterlaidlawwork/littlebit-hermes-rs ~/projects/littlebit-hermes-rs
+git clone https://github.com/Hermes-cli-rs/littlebit-hermes-rs ~/projects/littlebit-hermes-rs
 cd ~/projects/littlebit-hermes-rs && ./install.sh
 
 # 3. lobby-multiplayer-rs — multi-agent board + lobby group ask
-git clone https://github.com/hunterlaidlawwork/lobby-multiplayer-rs ~/projects/lobby-multiplayer-rs
+git clone https://github.com/Hermes-cli-rs/lobby-multiplayer-rs ~/projects/lobby-multiplayer-rs
 cd ~/projects/lobby-multiplayer-rs && ./install.sh
 
 # 4. free-council-rs — free LLM tracker, phone key page, councils
-git clone https://github.com/hunterlaidlawwork/free-council-rs ~/projects/free-council-rs
+git clone https://github.com/Hermes-cli-rs/free-council-rs ~/projects/free-council-rs
 cd ~/projects/free-council-rs && ./install.sh
 
 # 5. lobby-hub-rs (add-on) — in-app group hub on :8790
-git clone https://github.com/hunterlaidlawwork/lobby-hub-rs ~/projects/lobby-hub-rs
+git clone https://github.com/Hermes-cli-rs/lobby-hub-rs ~/projects/lobby-hub-rs
 cd ~/projects/lobby-hub-rs && ./install.sh
 
 hermes-powerkit setup       # wire Hermes: SOUL, rules, skills, profiles, config
@@ -721,7 +722,7 @@ Thank you to everyone whose work this part stands on.
 
 - **Rust, Cargo, clippy and rustfmt** — the Rust Project Developers and contributors (rust-lang.org); everything here is Rust.
 - [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) — the Hermes Agent gateway, CLI, protocol and docs this part plugs into; thank you to Nous Research and every Hermes contributor.
-- [hunterlaidlawwork/hermes-stack](https://github.com/hunterlaidlawwork/hermes-stack) — the umbrella manifest, install order and stack contract this part lives in; thank you, Hunter.
+- [Hermes-cli-rs/hermes-stack](https://github.com/Hermes-cli-rs/hermes-stack) — the umbrella manifest, install order and stack contract this part lives in; thank you, Hunter.
 
 **Direct dependencies** (`Cargo.toml`; versions from `Cargo.lock`)
 
