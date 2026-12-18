@@ -10,6 +10,7 @@ mod littlebit_packs;
 mod private_profiles;
 mod profiles;
 mod reset;
+mod sandbox;
 mod scan;
 mod setup;
 mod subscriptions;
@@ -66,6 +67,18 @@ enum Cmd {
     },
     /// Check tools, config, LSP, plugins, researcher, noname
     Doctor,
+    /// Run a disposable Linux isolation pilot without touching live profiles
+    SandboxCheck {
+        /// Private directory for synthetic inputs and retained test evidence
+        #[arg(long)]
+        workspace: PathBuf,
+    },
+    #[command(hide = true)]
+    SandboxProbe {
+        outside: PathBuf,
+        address: String,
+        host_ns: u64,
+    },
     /// Merge every skill from every profile into the shared library the default profile reads
     DefaultSkills,
     /// Scan the backup drive, the home directory and mounted volumes for skills, Hermes / AI
@@ -282,10 +295,27 @@ fn resolve_settings(cli: &Cli) -> Settings {
 
 fn main() {
     let cli = Cli::parse();
+    let pilot = match &cli.cmd {
+        Some(Cmd::SandboxCheck { workspace }) => Some(sandbox::check(workspace)),
+        Some(Cmd::SandboxProbe {
+            outside,
+            address,
+            host_ns,
+        }) => Some(sandbox::probe(outside, address, *host_ns)),
+        _ => None,
+    };
+    if let Some(result) = pilot {
+        if let Err(err) = result {
+            eprintln!("sandbox: {err:#}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let mut s = resolve_settings(&cli);
     let root = PathBuf::from(&s.install_root);
 
     match cli.cmd {
+        Some(Cmd::SandboxCheck { .. } | Cmd::SandboxProbe { .. }) => unreachable!(),
         None | Some(Cmd::Gui) => {
             let _ = save_settings(&s);
             gui::run_gui();

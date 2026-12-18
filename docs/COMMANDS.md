@@ -29,5 +29,12 @@ omitted), `--backup-root <dir>` (default `/media/<user>/Backup`) and `--yes` (no
 | `backup-home [--apply] [--move-originals]` | Classify home folders; copy selected builds to `--backup-root` (dry run unless `--apply`), verify copies before any move |
 | `doctor` | Check tools, config keys, SOUL/AGENTS, shared skill count, LSP, plugins, consolidation report, backup drive |
 | `gui` | egui window over the same operations (also the default when no subcommand is given) |
+| `sandbox-check --workspace DIR` | Run a disposable Linux containment pilot with synthetic data; keep proof under the explicit workspace and leave all live settings untouched |
+
+### Linux sandbox pilot
+
+Run `hermes-powerkit sandbox-check --workspace /absolute/path/to/pilot`. The parent directory must already exist; use a new or private directory under a trusted parent. The pilot needs `/usr/bin/bwrap`, unprivileged user namespaces, and `/usr/bin/git`. It fails instead of launching the workload on the host if sandbox setup fails.
+
+The Rust probe reads a read-only input, writes a proof to an output directory, checks a host-only canary is hidden, and verifies a host-only TCP listener cannot be reached directly or with `git push`. The outer process checks the fixture contents and listener too. The check retains only synthetic data. It does not test Hermes core or Desktop Git IPC, launch a profile, enable YOLO, or authorize live traffic. Passes apply to this pilot on the tested host, not to a production runner.
 
 Exit codes: `0` all steps ok, `1` a step failed (details printed), `2` missing non-interactive argument.
