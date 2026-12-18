@@ -644,9 +644,9 @@ telemetry:
         let root = tmp("run");
         let attic = tmp("attic-run");
         fs::write(root.join("config.yaml"), ROOT_STYLE).unwrap();
-        fs::create_dir_all(root.join("profiles/eni")).unwrap();
+        fs::create_dir_all(root.join("profiles/demo")).unwrap();
         fs::write(
-            root.join("profiles/eni/config.yaml"),
+            root.join("profiles/demo/config.yaml"),
             PROFILE_STYLE.replace("  - sidebar\n", ""),
         )
         .unwrap();
@@ -660,7 +660,7 @@ telemetry:
             "sidebar"
         ));
         assert!(plugin_enabled_in_config(
-            &root.join("profiles/eni/config.yaml"),
+            &root.join("profiles/demo/config.yaml"),
             "sidebar"
         ));
         assert!(plugin_enabled_in_config(

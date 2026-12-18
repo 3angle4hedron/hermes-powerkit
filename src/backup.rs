@@ -48,7 +48,7 @@ fn is_excluded_dir(name: &str) -> Option<&'static str> {
         "melee-build",
         "gmod-katamari",
         "games",
-        "eni-fox-build",
+        "fox-build",
         "r1build",
     ];
     if games.iter().any(|x| lower == *x) {

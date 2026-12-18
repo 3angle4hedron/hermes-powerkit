@@ -1,9 +1,6 @@
 <div align="center">
 
-<pre>
-█▀█ █▀█ █░█░█ █▀▀ █▀█ █▄▀ █ ▀█▀
-█▀▀ █▄█ ▀▄▀▄▀ ██▄ █▀▄ █░█ █ ░█░
-</pre>
+<img src="docs/hero.svg" width="1200" alt="hermes-powerkit — Rust toolkit for the Hermes stack">
 
 **Rust toolkit for the Hermes stack — profiles, skills, local models, knowledge compression, token switch, hub + egui app**
 
@@ -20,6 +17,12 @@
 </div>
 
 ---
+
+## Start here
+
+> **New here?** Run `hermes-powerkit setup` to install or repair a Hermes machine, then `hermes-powerkit doctor`
+> to check it. The front door for the whole stack is [hermes-stack](https://github.com/hunterlaidlawwork/hermes-stack);
+> the desktop + Android client is [Hermes-Agent-Rs](https://github.com/hunterlaidlawwork/Hermes-Agent-Rs).
 
 ## What this part is
 

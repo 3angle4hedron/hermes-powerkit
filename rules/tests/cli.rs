@@ -306,9 +306,9 @@ fn setup_home(tmp: &TempDir, repo: &Path) -> PathBuf {
         format!("OLD RULES\n\n## Environment\n- old\n{role}"),
     )
     .unwrap();
-    let eni = "Persona line one.\nPersona line two.\n\n## Hard rule — Rust only\n\nBody.\n\n## Local seat — LittleBit (every task)\n- seat\n\n## Powerkit master rules (compressed)\n\n## Rules (non-negotiable — compressed; full sources in docs/RULES.md)\n\n1. old rule\n";
-    fs::create_dir_all(hh.join("profiles/eni")).unwrap();
-    fs::write(hh.join("profiles/eni/SOUL.md"), eni).unwrap();
+    let demo = "Persona line one.\nPersona line two.\n\n## Hard rule — Rust only\n\nBody.\n\n## Local seat — LittleBit (every task)\n- seat\n\n## Powerkit master rules (compressed)\n\n## Rules (non-negotiable — compressed; full sources in docs/RULES.md)\n\n1. old rule\n";
+    fs::create_dir_all(hh.join("profiles/demo")).unwrap();
+    fs::write(hh.join("profiles/demo/SOUL.md"), demo).unwrap();
     fs::create_dir_all(hh.join("profiles/custom")).unwrap();
     fs::write(hh.join("profiles/custom/SOUL.md"), "Custom persona only.\n").unwrap();
     fs::create_dir_all(hh.join("profiles/newone")).unwrap();
@@ -342,7 +342,7 @@ fn deploy_preserves_role_tails_local_seat_and_is_idempotent() {
     // real deploy
     let out = run_cli(&["deploy", "--json", "--repo", r, "--home", h]);
     let rep = ok_json(&out);
-    assert_eq!(rep["updated"], 2, "{}", rep); // writer + eni
+    assert_eq!(rep["updated"], 2, "{}", rep); // writer + demo
     assert_eq!(rep["appended"], 1); // custom
     assert_eq!(rep["created"], 1); // newone (no SOUL at all)
     assert!(rep["backup_dir"].is_string());
@@ -365,16 +365,16 @@ fn deploy_preserves_role_tails_local_seat_and_is_idempotent() {
     assert!(writer.contains("## Local seat — LittleBit (every task)\n- profile seat line"));
     assert!(!writer.contains("OLD RULES"));
 
-    // eni: persona kept, rules block replaced (with Environment), Local seat kept
-    let eni = fs::read_to_string(home.join(".hermes/profiles/eni/SOUL.md")).unwrap();
-    assert!(eni.starts_with("Persona line one.\nPersona line two."));
-    assert!(eni.contains("## Hard rule — Rust only"));
-    assert!(eni.contains("## Local seat — LittleBit (every task)"));
-    assert!(eni.contains("**Rules build themselves:**"));
-    assert!(eni.contains("## Environment"));
-    assert!(!eni.contains("1. old rule"));
-    assert_eq!(eni.matches("## Rules (").count(), 1);
-    assert_eq!(eni.matches("## Environment").count(), 1);
+    // demo: persona kept, rules block replaced (with Environment), Local seat kept
+    let demo = fs::read_to_string(home.join(".hermes/profiles/demo/SOUL.md")).unwrap();
+    assert!(demo.starts_with("Persona line one.\nPersona line two."));
+    assert!(demo.contains("## Hard rule — Rust only"));
+    assert!(demo.contains("## Local seat — LittleBit (every task)"));
+    assert!(demo.contains("**Rules build themselves:**"));
+    assert!(demo.contains("## Environment"));
+    assert!(!demo.contains("1. old rule"));
+    assert_eq!(demo.matches("## Rules (").count(), 1);
+    assert_eq!(demo.matches("## Environment").count(), 1);
 
     // custom: persona kept + rules block appended
     let custom = fs::read_to_string(home.join(".hermes/profiles/custom/SOUL.md")).unwrap();
@@ -392,7 +392,7 @@ fn deploy_preserves_role_tails_local_seat_and_is_idempotent() {
         for p in [
             home.join(".hermes/SOUL.md"),
             home.join(".hermes/profiles/writer/SOUL.md"),
-            home.join(".hermes/profiles/eni/SOUL.md"),
+            home.join(".hermes/profiles/demo/SOUL.md"),
         ] {
             let mode = fs::metadata(&p).unwrap().permissions().mode() & 0o777;
             assert_eq!(mode, 0o600, "{} mode {:o}", p.display(), mode);
