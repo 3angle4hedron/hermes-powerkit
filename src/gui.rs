@@ -6,9 +6,10 @@ use crate::util::Step;
 pub struct App {
     install_root: String,
     backup_root: String,
-    persona: String,
     skip_tools: bool,
     skip_network: bool,
+    new_name: String,
+    new_purpose: String,
     log: Vec<String>,
     last: Vec<Step>,
 }
@@ -19,9 +20,10 @@ impl Default for App {
         App {
             install_root: s.install_root,
             backup_root: s.backup_root,
-            persona: if s.persona.is_empty() { "powerkit".into() } else { s.persona },
             skip_tools: false,
             skip_network: false,
+            new_name: String::new(),
+            new_purpose: String::new(),
             log: vec!["Hermes Powerkit — pick where things live, then run a step.".to_string()],
             last: Vec::new(),
         }
@@ -55,11 +57,6 @@ impl eframe::App for App {
                     ui.label("Backup drive:");
                     ui.add(egui::TextEdit::singleline(&mut self.backup_root).desired_width(460.0));
                 });
-                ui.horizontal(|ui| {
-                    ui.label("Persona:");
-                    ui.selectable_value(&mut self.persona, "powerkit".to_string(), "powerkit (universal)");
-                    ui.selectable_value(&mut self.persona, "eni".to_string(), "eni (ENI soul)");
-                });
                 ui.checkbox(&mut self.skip_tools, "Skip Researcher/noname downloads");
                 ui.checkbox(&mut self.skip_network, "Skip network steps (LSP/MCP/downloads)");
                 ui.separator();
@@ -70,7 +67,6 @@ impl eframe::App for App {
                             install_root: self.install_root.clone(),
                             backup_root: self.backup_root.clone(),
                             research_library: String::new(),
-                            persona: self.persona.clone(),
                         };
                         match crate::util::save_settings(&s) {
                             Ok(_) => self.log.push(format!("settings saved -> {}", crate::util::settings_path().display())),
@@ -82,12 +78,10 @@ impl eframe::App for App {
                             install_root: self.install_root.clone(),
                             backup_root: self.backup_root.clone(),
                             research_library: String::new(),
-                            persona: self.persona.clone(),
                         };
                         let _ = crate::util::save_settings(&s);
                         let opts = crate::setup::SetupOpts {
                             install_root: PathBuf::from(&self.install_root),
-                            persona: self.persona.clone(),
                             skip_tools: self.skip_tools,
                             skip_network: self.skip_network,
                         };
@@ -104,7 +98,43 @@ impl eframe::App for App {
                             rep.dupes_archived,
                             if rep.consolidator_ran { "ran" } else { "not found" }
                         ));
+                        self.log.push(format!(
+                            "default profile: {} skill(s) visible, {} copied from other profiles",
+                            rep.default_shared_skill_count, rep.default_copied
+                        ));
                         for e in &rep.errors {
+                            self.log.push(format!("error: {e}"));
+                        }
+                    }
+                    if ui.button("Sync default skills").clicked() {
+                        let rep = crate::profiles::sync_default_skills();
+                        let st = crate::profiles::ensure_default_sees_shared();
+                        self.log.push("── default profile skills ──".to_string());
+                        self.log.push(format!(
+                            "{} skill(s) in the shared library, {} copied in from {} profile(s){}",
+                            rep.shared_skill_count,
+                            rep.copied,
+                            rep.profiles_scanned,
+                            if rep.errors.is_empty() { String::new() } else { format!(" — {}", rep.errors.join("; ")) }
+                        ));
+                        self.log.push(format!("{} {}: {}", if st.ok { "✓" } else { "✗" }, st.name, st.detail));
+                    }
+                    if ui.button("Scan PC + backup for skills").clicked() {
+                        let rep = crate::scan::scan_and_report(
+                            std::path::Path::new(&self.install_root),
+                            &crate::scan::ScanOpts::default(),
+                        );
+                        self.log.push("── scan ──".to_string());
+                        self.log.push(format!(
+                            "{} dir(s), {} file(s) scanned; skills {} found / {} imported / {} present",
+                            rep.dirs_scanned, rep.files_seen, rep.skills_found, rep.skills_imported, rep.skills_present
+                        ));
+                        self.log.push(format!(
+                            "knowledge bases {}, packs {}, SOUL {}, rules {}, rust projects {}, hermes/AI builds {}",
+                            rep.knowledge_bases.len(), rep.packs.len(), rep.soul_files.len(),
+                            rep.rule_files.len(), rep.rust_projects, rep.hermes_builds.len()
+                        ));
+                        for e in rep.errors.iter().take(5) {
                             self.log.push(format!("error: {e}"));
                         }
                     }
@@ -117,10 +147,37 @@ impl eframe::App for App {
                         self.push_steps("backup-home plan", steps);
                     }
                     if ui.button("Reset Hermes (keeps keys)").clicked() {
-                        let steps = crate::reset::run(std::path::Path::new(&self.install_root), &self.persona);
+                        let steps = crate::reset::run(std::path::Path::new(&self.install_root));
                         self.push_steps("reset", steps);
                     }
                 });
+                ui.separator();
+                ui.label("New Hermes profile — what should this agent be for? The SOUL is the default's plus its role.");
+                ui.horizontal(|ui| {
+                    ui.label("Name:");
+                    ui.add(egui::TextEdit::singleline(&mut self.new_name).desired_width(220.0).hint_text("triage-bot"));
+                });
+                ui.horizontal(|ui| {
+                    ui.label("Purpose:");
+                    ui.add(
+                        egui::TextEdit::multiline(&mut self.new_purpose)
+                            .desired_rows(2)
+                            .desired_width(560.0)
+                            .hint_text("Handle support tickets. Escalate legal ones."),
+                    );
+                });
+                if ui.button("Create profile + SOUL").clicked() {
+                    let steps = crate::profiles::create_profile(
+                        &self.new_name,
+                        &self.new_purpose,
+                        std::path::Path::new(&self.install_root),
+                    );
+                    self.push_steps("new profile", steps);
+                    if !self.last.iter().any(|s| !s.ok) {
+                        self.new_name.clear();
+                        self.new_purpose.clear();
+                    }
+                }
                 ui.separator();
                 ui.label("Log");
                 for line in &self.log {

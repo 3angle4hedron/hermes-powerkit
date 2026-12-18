@@ -4,7 +4,7 @@ use std::path::Path;
 use crate::setup::{self, SetupOpts};
 use crate::util::{archive_path, hermes_home, now_ts, sh_home, which, Step};
 
-pub fn run(install_root: &Path, persona: &str) -> Vec<Step> {
+pub fn run(install_root: &Path) -> Vec<Step> {
     let mut steps: Vec<Step> = Vec::new();
     let hh = hermes_home();
     let ts = now_ts();
@@ -100,7 +100,6 @@ pub fn run(install_root: &Path, persona: &str) -> Vec<Step> {
     // 6. Re-run setup to rebuild everything else.
     let opts = SetupOpts {
         install_root: install_root.to_path_buf(),
-        persona: persona.to_string(),
         skip_tools: false,
         skip_network: false,
     };

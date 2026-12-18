@@ -1,4 +1,5 @@
 use serde::Serialize;
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -11,7 +12,17 @@ pub struct Report {
     pub copied_in: usize,
     pub dupes_archived: usize,
     pub consolidator_ran: bool,
+    pub lessons_absorbed: usize,
+    pub lessons_touched: usize,
     pub profiles_scanned: usize,
+    /// Skills the default profile can see (the shared library after the all-profiles merge).
+    pub default_shared_skill_count: usize,
+    /// Skills copied into the shared library from other profiles so default has all of them.
+    pub default_copied: usize,
+    /// Loose skills filed into their category folder this run.
+    pub skills_categorized: usize,
+    /// Loose plugins filed into their category folder this run.
+    pub plugins_categorized: usize,
     pub errors: Vec<String>,
     pub skills: Vec<String>,
 }
@@ -98,20 +109,42 @@ pub fn run(install_root: &Path) -> Report {
     candidates.sort();
     candidates.dedup();
 
+    // Existing library entries by skill name, wherever they are filed (flat or under a category).
+    let mut shared_by_name: HashMap<String, PathBuf> = HashMap::new();
+    for d in crate::profiles::find_skill_dirs(&shared) {
+        if let Some(n) = d.file_name().map(|x| x.to_string_lossy().to_string()) {
+            shared_by_name.insert(n, d);
+        }
+    }
+
     for skill_md in candidates {
         let Some(skill_dir) = skill_md.parent() else { continue };
         let name = skill_dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         if name.is_empty() {
             continue;
         }
-        let shared_dir = shared.join(&name);
+        let shared_dir = match shared_by_name.get(&name) {
+            Some(existing) => existing.clone(),
+            None => {
+                let dest = shared.join(&name);
+                if dest.exists() {
+                    rep.errors.push(format!(
+                        "{name}: {} already exists but is not a skill directory — skipped",
+                        dest.display()
+                    ));
+                    continue;
+                }
+                if let Err(e) = copy_dir_all(skill_dir, &dest) {
+                    rep.errors.push(format!("copy {name}: {e}"));
+                } else {
+                    rep.copied_in += 1;
+                    shared_by_name.insert(name.clone(), dest);
+                }
+                continue;
+            }
+        };
         let shared_md = shared_dir.join("SKILL.md");
         if !shared_md.exists() {
-            if let Err(e) = copy_dir_all(skill_dir, &shared_dir) {
-                rep.errors.push(format!("copy {name}: {e}"));
-            } else {
-                rep.copied_in += 1;
-            }
             continue;
         }
         let same = fs::read_to_string(&shared_md).ok() == fs::read_to_string(&skill_md).ok();
@@ -132,40 +165,65 @@ pub fn run(install_root: &Path) -> Report {
         }
     }
 
-    // Count shared skills
-    if let Ok(rd) = fs::read_dir(&shared) {
-        for e in rd.flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                let n = p.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
-                if n.starts_with('.') {
-                    continue;
-                }
-                if p.join("SKILL.md").is_file() {
-                    rep.shared_skill_count += 1;
-                    rep.skills.push(n);
-                }
+    // Default profile gets every skill from every profile: merge whatever is still missing
+    // (vendor bundles included) into the shared library the default profile reads.
+    let drep = crate::profiles::sync_default_skills_at(&home(), &hh);
+    rep.default_shared_skill_count = drep.shared_skill_count;
+    rep.default_copied = drep.copied;
+    for e in drep.errors {
+        if !rep.errors.contains(&e) {
+            rep.errors.push(e);
+        }
+    }
+    // 1. File every loose skill into its category folder (security/, website-builder/, 3d-printing/, …).
+    let orep = crate::categories::organize_shared_root(&shared, true);
+    rep.skills_categorized = orep.moved;
+    rep.dupes_archived += orep.dupes_archived;
+    for e in orep.errors {
+        if !rep.errors.contains(&e) {
+            rep.errors.push(e);
+        }
+    }
+    // 2. Same for plugins: every profile's plugins dir + the root plugins dir.
+    let mut plugin_roots: Vec<PathBuf> = vec![hh.join("plugins")];
+    for pd in &profile_dirs {
+        let pr = pd.join("plugins");
+        if pr.is_dir() {
+            plugin_roots.push(pr);
+        }
+    }
+    for pr in plugin_roots {
+        if !pr.is_dir() {
+            continue;
+        }
+        let prep = crate::categories::organize_plugins_root(&pr, true);
+        rep.plugins_categorized += prep.moved;
+        rep.dupes_archived += prep.dupes_archived;
+        for e in prep.errors {
+            if !rep.errors.contains(&e) {
+                rep.errors.push(e);
             }
+        }
+    }
+
+    // Count shared skills (any depth: category folders hold nested skills)
+    for p in crate::profiles::find_skill_dirs(&shared) {
+        if let Some(n) = p.file_name().map(|x| x.to_string_lossy().to_string()) {
+            rep.shared_skill_count += 1;
+            rep.skills.push(n);
         }
     }
     rep.skills.sort();
 
-    // Run the consolidator (folds LESSONS.md into SKILL.md bodies).
-    let consolidator = shared.join(".evolve/consolidate.py");
-    if consolidator.is_file() {
-        let (ok, out) = crate::util::sh("python3", &[&consolidator.to_string_lossy(), "--apply"]);
-        rep.consolidator_ran = true;
-        if !ok {
-            rep.errors.push(format!("consolidate.py: {}", out.lines().last().unwrap_or("failed")));
-        }
-    } else {
-        let alt = shared.join("consolidate.py");
-        if alt.is_file() {
-            let (ok, out) = crate::util::sh("python3", &[&alt.to_string_lossy(), "--apply"]);
-            rep.consolidator_ran = true;
-            if !ok {
-                rep.errors.push(format!("consolidate.py: {}", out.lines().last().unwrap_or("failed")));
-            }
+    // Fold every LESSONS.md into its SKILL.md in Rust (port of the shared consolidate.py)
+    let rep_lessons = crate::lessons::absorb_all(true);
+    rep.lessons_absorbed = rep_lessons.added;
+    rep.lessons_touched = rep_lessons.touched;
+    rep.consolidator_ran = true;
+    for o in &rep_lessons.orphans {
+        let msg = format!("lessons: {o}");
+        if !rep.errors.contains(&msg) {
+            rep.errors.push(msg);
         }
     }
 
@@ -184,7 +242,6 @@ fn write_knowledge_index(install_root: &Path) {
     md.push_str("# Consolidated knowledge base index\n\nGenerated by hermes-powerkit.\n\n");
     let candidates = [
         ("AI collection", PathBuf::from("/media/hunter/Backup/01 Projects/AI")),
-        ("ENI Knowledge Base", PathBuf::from("/media/hunter/Backup/01 Projects/AI/Compression & Knowledge Bases/ENI Knowledge Base - Glyph Skills, LSP & MCP Server")),
         ("Master Compression Kit", PathBuf::from("/media/hunter/Backup/01 Projects/AI/Compression & Knowledge Bases/Master Compression Kit (mcomp) - Token Saver for AI Agents")),
         ("Shared skills", home().join(".agents/skills")),
         ("Hermes skills", hermes_home().join("skills")),

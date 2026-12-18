@@ -2,7 +2,7 @@
 name: prior-art-lookup
 description: "Use before any build. Check the collection for prior art."
 version: 1.0.0
-author: ENI
+author: Hermes Powerkit
 license: MIT
 metadata:
   hermes:

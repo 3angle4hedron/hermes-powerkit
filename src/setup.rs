@@ -4,7 +4,6 @@ use std::path::{Path, PathBuf};
 use crate::util::{copy_dir_all, which, Step};
 
 pub const SOUL: &str = include_str!("../assets/SOUL.md");
-pub const SOUL_ENI: &str = include_str!("../assets/SOUL.eni.md");
 pub const AGENTS: &str = include_str!("../assets/AGENTS.md");
 
 pub const SKILLS: &[(&str, &str)] = &[
@@ -34,7 +33,6 @@ pub const CONFIG_KEYS: &[(&str, &str)] = &[
 
 pub struct SetupOpts {
     pub install_root: PathBuf,
-    pub persona: String,
     pub skip_tools: bool,
     pub skip_network: bool,
 }
@@ -47,7 +45,7 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
 
     // 1. SOUL.md
     {
-        let soul_text = if opts.persona == "eni" { SOUL_ENI } else { SOUL };
+        let soul_text = SOUL;
         let target = hermes_home.join("SOUL.md");
         let mut detail = String::new();
         if target.exists() {
@@ -62,12 +60,12 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
         }
         if detail.is_empty() || !target.exists() {
             match fs::write(&target, soul_text) {
-                Ok(_) => steps.push(Step::new("soul", true, format!("wrote {} ({})", target.display(), opts.persona))),
+                Ok(_) => steps.push(Step::new("soul", true, format!("wrote {}", target.display()))),
                 Err(e) => steps.push(Step::new("soul", false, e.to_string())),
             }
         } else {
             match fs::write(&target, soul_text) {
-                Ok(_) => steps.push(Step::new("soul", true, format!("wrote {} ({}) — {}", target.display(), opts.persona, detail.trim()))),
+                Ok(_) => steps.push(Step::new("soul", true, format!("wrote {} — {}", target.display(), detail.trim()))),
                 Err(e) => steps.push(Step::new("soul", false, e.to_string())),
             }
         }

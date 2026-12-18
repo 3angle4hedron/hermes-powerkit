@@ -2,7 +2,7 @@
 name: verified-build-loop
 description: "Use when shipping a build. Evidence per claim, no stubs."
 version: 1.0.0
-author: ENI
+author: Hermes Powerkit
 license: MIT
 metadata:
   hermes:

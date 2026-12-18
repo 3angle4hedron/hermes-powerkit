@@ -2,7 +2,7 @@
 name: repo-context-packing
 description: "Use when entering a repo. One squeeze call beats 40 reads."
 version: 1.0.0
-author: ENI
+author: Hermes Powerkit
 license: MIT
 metadata:
   hermes:

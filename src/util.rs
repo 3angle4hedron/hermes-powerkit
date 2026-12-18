@@ -14,8 +14,6 @@ pub struct Settings {
     pub backup_root: String,
     #[serde(default)]
     pub research_library: String,
-    #[serde(default = "default_persona")]
-    pub persona: String,
 }
 
 fn default_install_root() -> String {
@@ -24,9 +22,6 @@ fn default_install_root() -> String {
 fn default_backup_root() -> String {
     "/media/hunter/Backup".to_string()
 }
-fn default_persona() -> String {
-    "powerkit".to_string()
-}
 
 impl Default for Settings {
     fn default() -> Self {
@@ -34,7 +29,6 @@ impl Default for Settings {
             install_root: default_install_root(),
             backup_root: default_backup_root(),
             research_library: String::new(),
-            persona: default_persona(),
         }
     }
 }

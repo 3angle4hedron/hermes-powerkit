@@ -1,8 +1,12 @@
 mod backup;
+mod categories;
 mod consolidate;
 mod doctor;
 mod gui;
+mod lessons;
+mod profiles;
 mod reset;
+mod scan;
 mod setup;
 mod util;
 
@@ -20,9 +24,6 @@ struct Cli {
     /// Backup drive root (default /media/hunter/Backup)
     #[arg(long, global = true)]
     backup_root: Option<PathBuf>,
-    /// Soul persona: powerkit | eni
-    #[arg(long, global = true)]
-    persona: Option<String>,
     /// Don't ask questions; use defaults
     #[arg(long, short = 'y', global = true)]
     yes: bool,
@@ -53,6 +54,35 @@ enum Cmd {
     },
     /// Check tools, config, LSP, plugins, researcher, noname
     Doctor,
+    /// Merge every skill from every profile into the shared library the default profile reads
+    DefaultSkills,
+    /// Scan the backup drive, the home directory and mounted volumes for skills, Hermes / AI
+    /// builds, prompt files and knowledge bases; import missing skills into the shared library
+    Scan {
+        /// Comma separated roots (default: backup drive + home + removable mounts)
+        #[arg(long, value_delimiter = ',')]
+        roots: Vec<String>,
+        /// Only report what would be imported
+        #[arg(long)]
+        dry_run: bool,
+        /// Directory depth limit (default 9)
+        #[arg(long)]
+        max_depth: Option<usize>,
+    },
+    /// File every skill in the shared library under its category folder (security/, website-builder/, 3d-printing/, …)
+    OrganizeSkills {
+        /// Show what would move, change nothing
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Create a profile: asks what the agent is for, then writes its SOUL from the default's
+    NewProfile {
+        /// Profile name (asked when omitted)
+        name: Option<String>,
+        /// What the agent is for — one or two sentences (asked when omitted)
+        #[arg(long)]
+        purpose: Option<String>,
+    },
     /// Open the egui window
     Gui,
 }
@@ -80,9 +110,6 @@ fn resolve_settings(cli: &Cli) -> Settings {
     if let Some(b) = &cli.backup_root {
         s.backup_root = b.to_string_lossy().to_string();
     }
-    if let Some(p) = &cli.persona {
-        s.persona = p.clone();
-    }
     s
 }
 
@@ -107,7 +134,6 @@ fn main() {
             let _ = save_settings(&s);
             let opts = setup::SetupOpts {
                 install_root: root.clone(),
-                persona: s.persona.clone(),
                 skip_tools,
                 skip_network,
             };
@@ -126,7 +152,7 @@ fn main() {
                 }
             }
             let _ = save_settings(&s);
-            let steps = reset::run(&root, &s.persona);
+            let steps = reset::run(&root);
             print_steps(&steps);
             if steps.iter().any(|x| !x.ok) {
                 std::process::exit(1);
@@ -136,11 +162,16 @@ fn main() {
             let _ = save_settings(&s);
             let rep = consolidate::run(&root);
             println!(
-                "✓ consolidate: {} skills in shared library, {} copied in, {} duplicates archived, consolidator {}",
+                "✓ consolidate: {} skills in shared library, {} copied in, {} duplicates archived, {} lesson(s) folded into {} skill(s)",
                 rep.shared_skill_count,
                 rep.copied_in,
                 rep.dupes_archived,
-                if rep.consolidator_ran { "ran" } else { "not found" }
+                rep.lessons_absorbed,
+                rep.lessons_touched
+            );
+            println!(
+                "✓ default profile: {} skill(s) visible, {} copied from other profiles",
+                rep.default_shared_skill_count, rep.default_copied
             );
             for e in &rep.errors {
                 println!("✗ {e}");
@@ -159,6 +190,134 @@ fn main() {
         }
         Some(Cmd::Doctor) => {
             let steps = doctor::run(&root);
+            print_steps(&steps);
+            if steps.iter().any(|x| !x.ok) {
+                std::process::exit(1);
+            }
+        }
+        Some(Cmd::DefaultSkills) => {
+            let _ = save_settings(&s);
+            let rep = profiles::sync_default_skills();
+            let st = profiles::ensure_default_sees_shared();
+            println!("{} {}: {}", if st.ok { "✓" } else { "✗" }, st.name, st.detail);
+            println!(
+                "✓ default-skills-sync: {} skill(s) in the shared library, {} copied in from {} profile(s)",
+                rep.shared_skill_count, rep.copied, rep.profiles_scanned
+            );
+            for e in &rep.errors {
+                println!("✗ {e}");
+            }
+            if !st.ok || !rep.errors.is_empty() {
+                std::process::exit(1);
+            }
+        }
+        Some(Cmd::Scan { roots, dry_run, max_depth }) => {
+            let _ = save_settings(&s);
+            let opts = scan::ScanOpts {
+                roots: roots.into_iter().map(PathBuf::from).collect(),
+                max_depth: max_depth.unwrap_or(9),
+                dry_run,
+            };
+            let rep = scan::scan_and_report(&root, &opts);
+            println!(
+                "✓ scan: {} dir(s), {} file(s) across {}",
+                rep.dirs_scanned,
+                rep.files_seen,
+                rep.roots.join(", ")
+            );
+            println!(
+                "✓ skills: {} found, {} imported into ~/.agents/skills{}, {} already present",
+                rep.skills_found,
+                rep.skills_imported,
+                if dry_run { " (dry run)" } else { "" },
+                rep.skills_present
+            );
+            if !rep.imported_skills.is_empty() {
+                println!("  imported: {}", rep.imported_skills.join(", "));
+            }
+            if rep.researcher_staged > 0 || !rep.researcher_sets.is_empty() {
+                println!(
+                    "✓ researcher: {} doc(s) staged into {}{} (sets: {})",
+                    rep.researcher_staged,
+                    rep.researcher_library,
+                    if dry_run { " (dry run)" } else { "" },
+                    rep.researcher_sets.join(", ")
+                );
+            }
+            println!(
+                "✓ found: {} knowledge base(s), {} pack dir(s), {} SOUL file(s), {} rule file(s), {} rust project(s), {} hermes/AI build dir(s)",
+                rep.knowledge_bases.len(),
+                rep.packs.len(),
+                rep.soul_files.len(),
+                rep.rule_files.len(),
+                rep.rust_projects,
+                rep.hermes_builds.len()
+            );
+            for e in &rep.errors {
+                println!("✗ {e}");
+            }
+            println!(
+                "report: {}/scan-report.json · {}/knowledge-base.md",
+                root.display(),
+                root.display()
+            );
+        }
+        Some(Cmd::OrganizeSkills { dry_run }) => {
+            let _ = save_settings(&s);
+            let shared = util::home().join(".agents/skills");
+            let hh = util::hermes_home();
+            let reports = categories::organize_everything(&shared, &hh, !dry_run);
+            let mut failed = false;
+            for (label, rep) in reports {
+                println!(
+                    "{}organize {label}: {} skill(s)/plugin(s): {} already filed, {} {}, {} refiled, {} archived duplicate(s), {} unfiled (other), {} error(s)",
+                    if dry_run { "would " } else { "" },
+                    rep.skills_total,
+                    rep.already_filed,
+                    rep.moved,
+                    if dry_run { "would move" } else { "moved" },
+                    rep.refiled,
+                    rep.dupes_archived,
+                    rep.unfiled_other,
+                    rep.errors.len()
+                );
+                for (cat, n) in &rep.by_category {
+                    println!("  {cat:<22} {n}");
+                }
+                for e in &rep.errors {
+                    println!("✗ {e}");
+                }
+                if !rep.errors.is_empty() {
+                    failed = true;
+                }
+            }
+            if failed {
+                std::process::exit(1);
+            }
+        }
+        Some(Cmd::NewProfile { name, purpose }) => {
+            let _ = save_settings(&s);
+            let interactive = !cli.yes && std::io::IsTerminal::is_terminal(&std::io::stdin());
+            let name = match name {
+                Some(n) => n,
+                None if interactive => ask("Profile name (lowercase letters, digits, - or _):", ""),
+                None => {
+                    eprintln!("hermes-powerkit new-profile: pass a name (or run on a terminal to be asked)");
+                    std::process::exit(2);
+                }
+            };
+            let purpose = match purpose {
+                Some(p) => p,
+                None if interactive => ask(
+                    "What is this agent for? (one or two sentences: its role, who it serves, what it should optimise for)",
+                    "",
+                ),
+                None => {
+                    eprintln!("hermes-powerkit new-profile: pass --purpose \"...\" (or run on a terminal to be asked)");
+                    std::process::exit(2);
+                }
+            };
+            let steps = profiles::create_profile(&name, &purpose, &root);
             print_steps(&steps);
             if steps.iter().any(|x| !x.ok) {
                 std::process::exit(1);
