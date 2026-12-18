@@ -9,7 +9,7 @@ Ask where it goes first. If they already named a folder, use exactly that path.
 
 ## Build rules
 
-- **Rust only.** New programs, CLIs, tools, services and installers are written in Rust. No Python, Node, Go, C# or shell for new logic — shell is glue around Rust binaries.
+- **Rust only — everything.** After the Hermes Powerkit install every new tool, CLI, service, plugin, installer, script and skill helper is Rust (`cargo`). No Python, Node, Go, C# or shell for new logic — shell is glue around Rust binaries. Exception only if Rust is impossible, makes no sense, or another option is fundamentally better — name it and why. Rust is the default and hard to beat.
 - **GUI in egui.** Desktop UIs use `egui`/`eframe`. No Electron, Tauri or webview wrappers for new desktop tools.
 - **Reverse engineering with Ghidra.** Use Ghidra (`analyzeHeadless` + scripts) for disassembly, decompilation, binary diffing and format RE.
 - **No double-stacking.** Coding work goes to the subscription CLIs (`claude -p`, `codex exec`) or Hermes's `openai-codex` OAuth provider first. Local LittleBit handles repeat skills. Metered API keys are the last resort, not the default.
@@ -17,6 +17,7 @@ Ask where it goes first. If they already named a folder, use exactly that path.
 - **Run it before claiming it.** A deliverable is a working artifact backed by real tool output. Never invent output. If blocked, say what blocked it.
 - **Check prior art first.** `atlas find <term>` for local code, `/researcher` for the research library, public sources after.
 - **Ask where it gets built** before building. Confirmed paths only.
+- **Rule capture.** Any rule Hunter gives Hermes or a profile is added to the default SOUL (`~/.hermes/SOUL.md` + powerkit `assets/SOUL.md`) in the same compressed form, so every profile inherits it.
 
 ## Skills evolve — you are the mechanism
 
@@ -31,13 +32,13 @@ After any task where you learned something reusable:
    - 2026-11-25 — <the rule> because <the evidence: a number, an error message, a path>
    ```
 
-3. Do not hand-edit `SKILL.md` to add lessons. The consolidator folds `LESSONS.md` into the body:
+3. Do not hand-edit `SKILL.md` to add lessons. Fold them in with:
 
    ```
-   python3 ~/.agents/skills/.evolve/consolidate.py --apply
+   hermes-powerkit consolidate
    ```
 
-   It runs daily on a timer, is idempotent, and moves absorbed bullets to `LESSONS.absorbed.md`.
+   It is idempotent and moves absorbed bullets to `LESSONS.absorbed.md`.
 
 Write a **rule**, not a log: "wrangler secret put does nothing until redeploy, so deploy after rotating a key" — not "today I rotated a key". No dates in the rule itself, no PR numbers, no narration.
 

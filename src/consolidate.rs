@@ -258,11 +258,12 @@ pub fn run(install_root: &Path) -> Report {
             rep.errors.push(e);
         }
     }
-    // Re-apply the Hermes host patch in case an update restored the stock seeding line.
+    // Re-apply the Hermes host patches in case an update restored the stock seeding line.
     if let Some(agent_dir) = crate::hermes_patch::hermes_agent_dir() {
-        let st = crate::hermes_patch::ensure_default_soul_seeding_at(&agent_dir);
-        if !st.ok && !rep.errors.contains(&st.detail) {
-            rep.errors.push(format!("{}: {}", st.name, st.detail));
+        for st in crate::hermes_patch::ensure_all_at(&agent_dir) {
+            if !st.ok && !rep.errors.contains(&st.detail) {
+                rep.errors.push(format!("{}: {}", st.name, st.detail));
+            }
         }
     }
     // Write report + knowledge index next to the install root.

@@ -9,7 +9,8 @@ src/
   consolidate.rs   merge profile skills into the shared library, file by category, dedupe, fold LESSONS.md
   categories.rs    skill/plugin categorisation rules, collision + duplicate archiving (.dupes/<ts>/)
   profiles.rs      default-skill sync, new-profile wizard (default SOUL + role), sync-souls
-  hermes_patch.rs  idempotent patch to Hermes's own profile seeding (new SOUL from default SOUL)
+  team.rs          build-agents: manifest team profiles, focused skills in profile skills/, retire old
+  hermes_patch.rs  idempotent host patches: default-SOUL seeding + role SOUL and focused skills in provision_profile
   lessons.rs       Rust fold of LESSONS.md into SKILL.md (replaces the shared Python consolidator)
   scan.rs          PC + backup-drive scan: import skills, stage knowledge bases into The Researcher
   backup.rs        classify home folders, copy builds to the backup drive (copy verified before move)
@@ -23,15 +24,18 @@ crates/
 assets/
   SOUL.md          default SOUL written to ~/.hermes/SOUL.md
   AGENTS.md        shared working rules written to ~/AGENTS.md
+  team.json        build-agents manifest: 12 specialized team profiles + skill rules + retire list
   skills/          bundled skills compiled into the binary (include_str!), deployed to ~/.agents/skills/<category>/
-  plugins/         bundled Hermes plugins (docs-drift, agent-checkpoint)
 ```
 
 ## Data flow
 
 - **Default profile** = `~/.hermes` (root). It reads `~/.agents/skills` through `skills.external_dirs`.
 - **Shared library** = `~/.agents/skills/<category>/<skill>/SKILL.md`. Every profile's skills are merged in by `default-skills` / `consolidate`; duplicates are archived under `.dupes/<timestamp>/`, never deleted.
-- **Plugins** = `~/.hermes/plugins/<category>/<plugin>/plugin.yaml` and per-profile `plugins/`.
+- **Plugins** = `~/.hermes/plugins/<category>/<plugin>/plugin.yaml` and per-profile `plugins/`. The
+  Powerkit ships no plugin sources (no Python in this repo); `setup` checks for an installed plugin
+  under `~/.hermes/plugins/` and otherwise installs it from the Hermes catalog
+  (`hermes plugins install <name> --yes`, fallback without `--yes`), then enables it.
 - **The Researcher** (`~/.config/researcher/`) receives knowledge-base docs staged under `powerkit/<slug>/` by `scan`.
 - **Reports** (`consolidation-report.json`, `scan-report.json`, `knowledge-base.md`) are written to the path given by `--dest` (asked interactively when omitted).
 

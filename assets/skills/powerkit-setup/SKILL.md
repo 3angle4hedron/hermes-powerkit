@@ -15,6 +15,7 @@ hermes-powerkit default-skills # merge every skill from every profile into the s
 hermes-powerkit organize-skills [--dry-run]  # file every loose skill/plugin into its category folder (security/, website-builder/, …)
 hermes-powerkit sync-souls      # rebase every profile's SOUL.md on the default SOUL; re-apply the Hermes new-SOUL seeding patch
 hermes-powerkit new-profile    # ask what the agent is for, create the profile + its SOUL
+hermes-powerkit build-agents [--apply] [--dry-run] [--keep-old]  # build the 12-profile specialized team from assets/team.json
 hermes-powerkit scan           # scan backup + home + mounts: import skills, stage knowledge bases for The Researcher
 hermes-powerkit backup-home    # list (or --apply) home builds that belong on the backup drive
 hermes-powerkit doctor         # verify tools, config, LSP, plugins, researcher, noname
@@ -28,7 +29,7 @@ hermes-powerkit gui            # egui window with checkboxes for every step
 - Skills: `powerkit-build-rules`, `powerkit-setup`, `prior-art-lookup`, `repo-context-packing`, `verified-build-loop`, plus The Researcher's `/researcher`, `/load-context`, `/mark`, `/topic` skills.
 - Tools: `squeeze`, `atlas`, `researcher` (LudaLunizz/the-researcher), `noname` (noname-tools/noname).
 - Hermes config: bigger read/tool-output windows, compaction at 0.55 → 0.2, LSP wait 25 s, shared skill dir, plugin auto-apply.
-- LSP servers, `docs-drift` + `agent-checkpoint` plugins, context7 MCP.
+- LSP servers, context7 MCP; `docs-drift` + `agent-checkpoint` installed from the Hermes plugin catalog when missing (`hermes plugins install <name> --yes`, fallback without `--yes`) and enabled — no plugin Python sources ship in this repo.
 - Runs consolidation automatically at the end.
 
 ## Consolidation
@@ -45,6 +46,20 @@ hermes-powerkit gui            # egui window with checkboxes for every step
 `hermes-powerkit new-profile [NAME] [--purpose "..."]` asks what the agent is for, runs `hermes profile create <name> --clone-from default --no-alias`, writes the profile's `SOUL.md` as the default SOUL plus a role section (duties, scope lock: unrelated requests get "make a new session (or a new profile) for that", no topic changes mid-conversation), and sets the profile description. Each agent's own new skills go in its profile's `skills/` folder; default's library stays read-only reference. The GUI has the same fields under "New Hermes profile".
 
 **Every new SOUL file is built off the default SOUL.** Profiles created by Hermes itself (CLI or desktop) get the default profile's SOUL patched into their seed path (not the generic Hermes template), and `sync-souls` upgrades existing auto-seeded templates while preserving generated `## Role —` sections and leaving hand-written SOULs untouched. Set `HERMES_AGENT_DIR` if Hermes lives outside `~/.hermes/hermes-agent`.
+
+**App-created profiles (host patch #2, in `hermes_cli/profile_provision.py`).** When `soul` is empty and `description` has text, `provision_profile` builds SOUL = root default SOUL + the role/scope-lock section (heading `## Role — <Display> (<name>)`, duties, how-this-role-works, `### Scope — one session, one job` with the refusal line `That is outside this agent's scope — make a new session (or a new profile) for that.`); an empty description falls through to default-SOUL seeding. It also removes `~/.agents/skills` from that profile's `config.yaml` `skills.external_dirs` and copies the kept `keep_skills` (or a description-matched subset up to 30 when none are sent) into the profile's own `skills/<category>/<skill>/` folder. `keep_skills=("*",)` explicitly keeps the full shared library. Re-applied by `setup`, `consolidate`, `sync-souls`.
+
+## Agent team
+
+`hermes-powerkit build-agents --apply` builds 12 specialized profiles from `assets/team.json`:
+local-models, red-team, web-builder, 3d-print-lab, game-dev, repo-engineer, researcher,
+arena-storefront, career, writer, sysadmin, orchestrator. Each gets default SOUL + role (built by
+`build_soul`), 20–150 focused skills copied from `~/.agents/skills` into its own
+`skills/<category>/<skill>/`, the shared library removed from its `skills.external_dirs`, and a
+description. Before building it archives every existing profile's SOUL.md to
+`~/.hermes/attic/profiles-souls-<timestamp>/<name>/SOUL.md` and retires the manifest's old profiles
+(`hermes profile delete <name> --yes`, else move the dir to `~/.hermes/attic/profiles-removed-<ts>/`);
+`eni` is protected and never touched. Dry run by default; `--keep-old` keeps old profiles.
 
 ## Credits
 

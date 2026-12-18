@@ -1,0 +1,1186 @@
+{
+  "version": 1,
+  "retire": [
+    "4hedron-scary",
+    "gemeni",
+    "sable-true-jailbreak",
+    "where-is-my-soul"
+  ],
+  "keep_profiles": [
+    "eni"
+  ],
+  "profiles": [
+    {
+      "name": "local-models",
+      "purpose": "Run, serve and train local models with LittleBit and GGUF on this machine. Owns local inference, VRAM planning, fine-tuning, RAG and model evals.",
+      "skills": [
+        {
+          "category": "autonomous-ai-agents",
+          "include": [
+            "local-",
+            "littlebit",
+            "llm-",
+            "jetson-llm",
+            "rag-",
+            "prompt-spec",
+            "multi-model-council",
+            "multi-agent-topology",
+            "skill-creator",
+            "skill-evolution",
+            "skill-card",
+            "using-agent-skills",
+            "agent-skill-library",
+            "template-skill",
+            "writing-skills",
+            "hermes-agent",
+            "hermes-api",
+            "hermes-config",
+            "hermes-model-picker",
+            "agents-sdk",
+            "langgraph",
+            "minimal-diff",
+            "minimal-skill",
+            "sandboxed-agent",
+            "unattended-loop",
+            "a-littlebit",
+            "evaluate-skill",
+            "improve-skill",
+            "kermt-",
+            "fastgen-inference",
+            "fastgen-train"
+          ]
+        },
+        {
+          "category": "huggingface",
+          "exclude": [
+            "nemo",
+            "tao",
+            "nv",
+            "jetson",
+            "physical-ai",
+            "deepstream",
+            "earth2",
+            "codon",
+            "comiclm",
+            "i4h",
+            "paidf",
+            "tilegym"
+          ]
+        },
+        {
+          "category": "data",
+          "include": [
+            "finetun",
+            "modelopt",
+            "quant",
+            "nemo-automodel",
+            "nemo-mbridge",
+            "rag",
+            "vector",
+            "embedding",
+            "model-onboard",
+            "accelerated"
+          ],
+          "exclude": [
+            "tao",
+            "nvidia",
+            "nv-",
+            "kumo",
+            "twilio",
+            "zoom",
+            "stripe",
+            "payroll",
+            "marketing",
+            "campaign",
+            "ads",
+            "people",
+            "portfolio",
+            "crm",
+            "invoice",
+            "tax",
+            "cam",
+            "sensor",
+            "deepstream",
+            "i4h",
+            "openai",
+            "slack",
+            "posthog",
+            "mixpanel",
+            "gather",
+            "business",
+            "kpi",
+            "metric",
+            "comps",
+            "product",
+            "start",
+            "startup",
+            "genomics",
+            "genetic",
+            "genome",
+            "single-cell",
+            "scrna",
+            "scientific",
+            "physics",
+            "med",
+            "clinical",
+            "health",
+            "cdf"
+          ]
+        },
+        {
+          "category": "research",
+          "names": [
+            "ai-scientist",
+            "grounded-citations",
+            "literature-evidence-synthesis",
+            "repo-context-packing",
+            "powerkit-build-rules",
+            "verified-build-loop",
+            "spike",
+            "arxiv",
+            "researcher",
+            "research-synthesis",
+            "synthesize-research",
+            "zotero"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "red-team",
+      "purpose": "Attack, audit and harden systems you own. Owns pentests, threat models, security audits, exploit analysis and evidence-backed security reports.",
+      "skills": [
+        {
+          "category": "security",
+          "include": [
+            "security",
+            "pentest",
+            "threat",
+            "vuln",
+            "audit",
+            "exploit",
+            "secrets",
+            "incident",
+            "oauth",
+            "hardening",
+            "compliance",
+            "detection-rule",
+            "finding",
+            "reverse",
+            "supply",
+            "provenance",
+            "evidence",
+            "dependency",
+            "terraform",
+            "container-image",
+            "benchmark",
+            "claim-provenance",
+            "constrained",
+            "doubt",
+            "hallucination",
+            "log-failure",
+            "perf-claim",
+            "performance-claim",
+            "repo-publication",
+            "repo-estate",
+            "shipping",
+            "web-perf",
+            "wcag",
+            "accessibility",
+            "ai-code",
+            "auth",
+            "authorized",
+            "cloud-cost",
+            "cloud-findings",
+            "propose-security",
+            "resolve-dependency",
+            "security-diff",
+            "track-findings",
+            "triage-finding",
+            "verify-fix",
+            "vulnerability-writeup",
+            "risk-assessment",
+            "secrets-lifecycle",
+            "privileged",
+            "deep-security",
+            "audit-support",
+            "codebase-inspection",
+            "threat-model",
+            "fix-finding",
+            "publish-findings",
+            "process-doc",
+            "runbook",
+            "local-collection-audit",
+            "local-app-retirement",
+            "telemetry",
+            "observability"
+          ],
+          "exclude": [
+            "twilio",
+            "nvidia",
+            "nv",
+            "zoom",
+            "doca",
+            "jetson",
+            "boltz",
+            "cdf",
+            "kumo",
+            "genmol",
+            "medtech",
+            "public-equity",
+            "earnings",
+            "comps-valuation",
+            "financials",
+            "broker",
+            "crm",
+            "outreach",
+            "seo",
+            "reputation",
+            "ticket",
+            "customer",
+            "vendor",
+            "deal",
+            "hiring",
+            "cover",
+            "dcf",
+            "invoice",
+            "tax",
+            "payroll",
+            "equity",
+            "portfolio",
+            "market",
+            "account",
+            "territory",
+            "renewal",
+            "lead",
+            "mixpanel",
+            "posthog",
+            "agui-author"
+          ]
+        },
+        {
+          "category": "software-development",
+          "names": [
+            "systematic-debugging",
+            "defect-root-cause-analysis",
+            "pull-request-review",
+            "code-review",
+            "test-driven-development",
+            "test-suite-integrity",
+            "test-triage",
+            "evidence-gate-verification",
+            "verification",
+            "verification-before-completion",
+            "requesting-code-review",
+            "receiving-code-review",
+            "debug",
+            "debugview",
+            "browser-repro-evidence",
+            "browser-testing-with-devtools",
+            "rest-graphql-debug",
+            "sqlite-wal-multiwriter-recovery",
+            "postgres-performance-review",
+            "performance-bottleneck-hunt",
+            "testing-strategy"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "web-builder",
+      "purpose": "Build websites, landing pages and storefronts that ship. Owns frontend work, Cloudflare/Vercel deploys, web design systems and browser QA.",
+      "skills": [
+        {
+          "category": "website-builder",
+          "exclude": [
+            "nvidia",
+            "zoom",
+            "twilio",
+            "cudnn",
+            "cuequiv",
+            "ngs",
+            "phaser",
+            "react-three",
+            "expo",
+            "shopify",
+            "cuda",
+            "amd",
+            "rocm",
+            "deepstream",
+            "jetson",
+            "doca",
+            "nemotron",
+            "boltz",
+            "canva-creator",
+            "fastapi",
+            "game-",
+            "android"
+          ]
+        },
+        {
+          "category": "cloudflare",
+          "exclude": [
+            "nvidia",
+            "twilio",
+            "zoom",
+            "nemo",
+            "mcore",
+            "omniverse",
+            "dynamo",
+            "compileiq",
+            "lobby",
+            "arena-studio",
+            "digital-product",
+            "workshop",
+            "k2",
+            "attack-path",
+            "mcore"
+          ]
+        },
+        {
+          "category": "vercel",
+          "names": [
+            "deploy-to-vercel",
+            "vercel-cli",
+            "vercel-cli-with-tokens",
+            "vercel-optimize",
+            "vercel-react-best-practices",
+            "vercel-react-native-skills",
+            "vercel-react-view-transitions",
+            "react-best-practices",
+            "composition-patterns",
+            "vercel-composition-patterns",
+            "source-driven-development",
+            "deployments-cicd",
+            "env-vars",
+            "nextjs",
+            "cdn-caching",
+            "routing-middleware",
+            "vercel-firewall",
+            "vercel-functions",
+            "cms",
+            "v0-dev",
+            "vercel-storage",
+            "vercel-queues",
+            "vercel-flags"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3d-print-lab",
+      "purpose": "Design, slice, print and repair 3D parts and mechanisms. Owns CAD import, parametric Blender parts, printer ops, slicer profiles and mesh reverse engineering.",
+      "skills": [
+        {
+          "category": "3d-printing",
+          "names": [
+            "3d-printable-mechanism-design",
+            "blender-parametric-parts",
+            "creality-k2-printer-ops",
+            "creality-print-slicer-profiles",
+            "flat-cutout-parts",
+            "import-and-optimize-cad-models"
+          ]
+        },
+        {
+          "category": "engineering"
+        },
+        {
+          "category": "desktop-ops",
+          "names": [
+            "blender-scene-scripting"
+          ]
+        },
+        {
+          "category": "software-development",
+          "names": [
+            "blender-scene-visible-build"
+          ]
+        },
+        {
+          "category": "gamedev",
+          "names": [
+            "blender-vrchat-avatar",
+            "transform-cli",
+            "fix-3d-physics-collisions",
+            "quest-3d-scanning",
+            "optimize-text-mesh-pro"
+          ]
+        },
+        {
+          "category": "autonomous-ai-agents",
+          "names": [
+            "blender-download-artifacts",
+            "blender-knowledge-refresh",
+            "web-3d-asset-pipeline",
+            "omniverse-content-services"
+          ]
+        },
+        {
+          "category": "linux-desktop-apps",
+          "names": [
+            "nvidia--omniverse-cad-to-simready",
+            "omniverse-cad-to-simready"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "game-dev",
+      "purpose": "Build games and VR/XR experiences in Godot, Unity and three.js. Owns gameplay systems, shaders, multiplayer, builds, test captures and Quest/VR targets.",
+      "skills": [
+        {
+          "category": "gamedev",
+          "exclude": [
+            "account-",
+            "call-",
+            "compose-outreach",
+            "deal-",
+            "digest",
+            "documentation",
+            "log-activity",
+            "pipeline-review",
+            "product-brainstorming",
+            "renewal-",
+            "route-lead",
+            "search",
+            "update-opportunity",
+            "weekly-prep",
+            "zoom",
+            "holoscan",
+            "nemo-relay"
+          ]
+        },
+        {
+          "category": "software-development",
+          "names": [
+            "systematic-debugging",
+            "defect-root-cause-analysis",
+            "performance-bottleneck-hunt",
+            "performance-optimization",
+            "test-driven-development",
+            "typescript",
+            "pull-request-review",
+            "blender-scene-visible-build"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "repo-engineer",
+      "purpose": "Build, test and ship Rust and software repositories. Owns code edits, tests, CI, git flow, code review, performance work and release hygiene.",
+      "skills": [
+        {
+          "category": "software-development",
+          "include": [
+            "rust",
+            "ci-cd",
+            "ci-pipeline",
+            "git-",
+            "pull-request",
+            "code-review",
+            "coderabbit",
+            "codebase",
+            "systematic-debugging",
+            "defect-root",
+            "debug",
+            "debugview",
+            "browser-repro",
+            "browser-testing",
+            "test-driven",
+            "test-suite",
+            "test-triage",
+            "testing-strategy",
+            "e2e-testing",
+            "flake-proof",
+            "evidence-gate",
+            "verification",
+            "minimal-diff",
+            "incremental",
+            "deprecation",
+            "migration",
+            "performance",
+            "postgres-performance",
+            "sqlite-wal",
+            "sql-queries",
+            "rest-graphql",
+            "docker-management",
+            "kubernetes-rollout",
+            "documentation-and-adrs",
+            "api-",
+            "build-run-debug",
+            "refactor",
+            "simplify",
+            "architecture",
+            "typescript",
+            "python-review",
+            "python-debugpy",
+            "security-and-hardening",
+            "supply",
+            "review",
+            "swiftui-view-refactor",
+            "view-refactor",
+            "blast",
+            "merge-tree",
+            "post-merge",
+            "check-pr",
+            "fix-pr",
+            "merge-pr",
+            "git-surgeon",
+            "worktree"
+          ],
+          "exclude": [
+            "zoom",
+            "nvidia",
+            "nv",
+            "jetson",
+            "doca",
+            "boltz",
+            "diffdock",
+            "drug",
+            "msa-",
+            "nemo",
+            "holoscan",
+            "hsb",
+            "ios-",
+            "android",
+            "expo",
+            "swiftui",
+            "mcore",
+            "trtllm",
+            "triton",
+            "tilegym",
+            "compileiq",
+            "warp",
+            "twilio",
+            "cuda",
+            "cute",
+            "openai",
+            "supabase",
+            "mccore",
+            "kumo",
+            "launch-nemo",
+            "pva-",
+            "sox",
+            "cudnn"
+          ]
+        },
+        {
+          "category": "research",
+          "names": [
+            "repo-context-packing",
+            "powerkit-build-rules",
+            "verified-build-loop",
+            "spike"
+          ]
+        },
+        {
+          "category": "autonomous-ai-agents",
+          "names": [
+            "minimal-diff-implementation",
+            "llm-code-evolution",
+            "claude-code",
+            "codex"
+          ]
+        },
+        {
+          "category": "security",
+          "names": [
+            "codebase-inspection",
+            "repo-publication-readiness",
+            "repo-estate-backup",
+            "security-and-hardening",
+            "supply"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "researcher",
+      "purpose": "Research questions deeply and cite every claim. Owns prior art, literature synthesis, knowledge-base loading, web and paper research and grounded reports.",
+      "skills": [
+        {
+          "category": "research",
+          "exclude": [
+            "nvidia",
+            "jetson",
+            "nemo",
+            "nvflare",
+            "nvshmem",
+            "physicsnemo",
+            "long-short-pitch",
+            "account-research",
+            "contact-research",
+            "customer-research",
+            "company-tearsheet",
+            "deck-report"
+          ]
+        },
+        {
+          "category": "autonomous-ai-agents",
+          "names": [
+            "skill-creator",
+            "skill-evolution",
+            "using-agent-skills",
+            "agent-skill-library",
+            "prompt-spec-and-tests",
+            "llm-eval-harness",
+            "minimal-skill",
+            "writing-skills",
+            "evaluate-skill",
+            "skill-card-generator"
+          ]
+        },
+        {
+          "category": "creative",
+          "names": [
+            "prior-art-lookup",
+            "writing-guidelines"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "arena-storefront",
+      "purpose": "Run Arena and Demiurge storefront surfaces and product listings. Owns shop products, pricing math, previews, listings, launch copy and storefront integrity.",
+      "skills": [
+        {
+          "category": "security",
+          "names": [
+            "arena-sound-product",
+            "storefront-surface-integrity",
+            "shop-advertising-channels",
+            "benchmark-provenance",
+            "claim-provenance-audit",
+            "compliance-evidence-mapping",
+            "shipping-and-launch",
+            "performance-claim-audit",
+            "internal-comms",
+            "doc-coauthoring"
+          ]
+        },
+        {
+          "category": "finance",
+          "names": [
+            "money-math",
+            "product-price-monitor",
+            "experiment-statistics",
+            "proposal-builder",
+            "content-strategy",
+            "invoice-chase",
+            "report-pack",
+            "technical-docs-that-run"
+          ]
+        },
+        {
+          "category": "website-builder",
+          "include": [
+            "shopify",
+            "ad-manager",
+            "brand-style",
+            "content-creation",
+            "social-content-engine",
+            "theme-factory",
+            "ui-widget-developer",
+            "frontend-design",
+            "website-to-hyperframes",
+            "competitive-brief",
+            "scribe",
+            "canva-creator",
+            "lead-finder",
+            "smb-router",
+            "dogfood",
+            "business-pulse",
+            "speed-to-lead",
+            "restock",
+            "inventory-planner",
+            "draft-content",
+            "outreach-composer",
+            "review-reputation"
+          ]
+        },
+        {
+          "category": "creative",
+          "include": [
+            "canva",
+            "baoyu-infographic",
+            "claude-design",
+            "canvas-design",
+            "design-",
+            "humanizer",
+            "prior-art-lookup",
+            "writing-guidelines",
+            "draft-offer",
+            "figma-design-to-code"
+          ]
+        },
+        {
+          "category": "cloudflare",
+          "names": [
+            "digital-product-storefront",
+            "workshop-delivery-packaging",
+            "produce",
+            "arena-studio-ops",
+            "finding-discovery"
+          ]
+        },
+        {
+          "category": "desktop-ops",
+          "names": [
+            "demiurge-arena-ops",
+            "ultima-forge"
+          ]
+        },
+        {
+          "category": "autonomous-ai-agents",
+          "names": [
+            "skill-card-generator",
+            "narrator",
+            "stripe-docs"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "career",
+      "purpose": "Find jobs and land interviews. Owns job search, ATS resumes, auto-applications, outreach drafts, interview prep and follow-ups.",
+      "skills": [
+        {
+          "category": "productivity",
+          "include": [
+            "ats-resume",
+            "job-search",
+            "meeting-",
+            "weekly-review",
+            "task-management",
+            "session-continuity",
+            "status-report",
+            "pdf",
+            "docx",
+            "xlsx",
+            "pptx",
+            "view-pdf",
+            "report-to-pdf",
+            "schedule",
+            "plan-",
+            "gantt",
+            "personal-cash",
+            "cash-flow",
+            "statistical-analysis"
+          ],
+          "exclude": [
+            "zoom",
+            "boltz",
+            "fastgen",
+            "pva",
+            "nemo",
+            "doca"
+          ]
+        },
+        {
+          "category": "3d-printing",
+          "names": [
+            "job-auto-apply"
+          ]
+        },
+        {
+          "category": "email",
+          "include": [
+            "draft-",
+            "email",
+            "inbox",
+            "himalaya",
+            "i18n",
+            "knowledge-synthesis",
+            "memory-management",
+            "search-strategy",
+            "job-post",
+            "hiring-screener",
+            "account-",
+            "prospect",
+            "lead-triage",
+            "deal-signals",
+            "close-plan",
+            "competitive-intelligence",
+            "daily-briefing",
+            "standup",
+            "weekly-wrap",
+            "end-of-day",
+            "call-summary",
+            "customer-voice",
+            "stakeholder-",
+            "sentry",
+            "onboarding",
+            "brand-voice"
+          ],
+          "exclude": [
+            "twilio",
+            "expo",
+            "airtable",
+            "playwright",
+            "spec-driven",
+            "chatgpt",
+            "setup",
+            "email-sequence",
+            "update",
+            "upgrade"
+          ]
+        },
+        {
+          "category": "research",
+          "names": [
+            "account-research",
+            "company-tearsheet",
+            "contact-research",
+            "customer-research",
+            "user-research"
+          ]
+        },
+        {
+          "category": "finance",
+          "names": [
+            "proposal-builder",
+            "technical-docs-that-run"
+          ]
+        },
+        {
+          "category": "creative",
+          "names": [
+            "humanizer",
+            "writing-guidelines"
+          ]
+        },
+        {
+          "category": "security",
+          "names": [
+            "internal-comms",
+            "doc-coauthoring"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "writer",
+      "purpose": "Write novels, copy and songs in a human voice. Owns long-form prose, humanising drafts, songwriting, design copy and infographics.",
+      "skills": [
+        {
+          "category": "creative",
+          "include": [
+            "writing",
+            "humanizer",
+            "songwriting",
+            "algorithmic-art",
+            "ascii-video",
+            "baoyu-infographic",
+            "canvas-design",
+            "claude-design",
+            "design-",
+            "draft-offer",
+            "prior-art-lookup",
+            "ux-copy",
+            "manim-video",
+            "adobe-"
+          ],
+          "exclude": [
+            "zoom",
+            "nvidia",
+            "remotion",
+            "ios",
+            "swift",
+            "expo",
+            "boltz",
+            "cdf",
+            "codon",
+            "deepstream",
+            "design"
+          ]
+        },
+        {
+          "category": "security",
+          "names": [
+            "internal-comms",
+            "doc-coauthoring"
+          ]
+        },
+        {
+          "category": "research",
+          "names": [
+            "grounded-citations",
+            "subtitles",
+            "synthesize-research",
+            "literature-evidence-synthesis"
+          ]
+        },
+        {
+          "category": "email",
+          "names": [
+            "brand-voice-enforcement",
+            "draft-outreach",
+            "draft-response"
+          ]
+        },
+        {
+          "category": "website-builder",
+          "names": [
+            "content-creation",
+            "social-content-engine",
+            "draft-content",
+            "brand-style"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sysadmin",
+      "purpose": "Administer this Linux box, its desktop, backups, services and mail. Owns desktop fixes, app installs, systemd/restarts, filesystem repair, privileged ops and inbox triage.",
+      "skills": [
+        {
+          "category": "desktop-ops",
+          "include": [
+            "cinnamon",
+            "computer-use",
+            "desktop-",
+            "electron",
+            "linux-",
+            "local-inference",
+            "local-speech",
+            "rust-egui",
+            "systemd",
+            "ultima-forge",
+            "x11",
+            "llama-cpp",
+            "repo",
+            "build-report"
+          ],
+          "exclude": [
+            "boltz",
+            "nvidia",
+            "jetson",
+            "demiurge",
+            "appkit",
+            "swiftui",
+            "cowork",
+            "chatcut",
+            "pr-",
+            "hyperframes",
+            "blender",
+            "ideate"
+          ]
+        },
+        {
+          "category": "linux-desktop-apps",
+          "include": [
+            "linux-",
+            "ast-grep",
+            "github",
+            "simplify-code",
+            "code-wiki",
+            "artcraft",
+            "fusion-360",
+            "steam-proton",
+            "cinnamon",
+            "claude-code",
+            "codebase-inspection"
+          ],
+          "exclude": [
+            "doca",
+            "jetson",
+            "nvidia",
+            "nv",
+            "cuml",
+            "cudaq",
+            "omniverse",
+            "video-sdk",
+            "zoom",
+            "parabricks",
+            "i4h",
+            "holoscan"
+          ]
+        },
+        {
+          "category": "desktop-ops/linux-desktop-apps",
+          "include": [
+            "linux-",
+            "ast-grep",
+            "github",
+            "simplify-code",
+            "code-wiki",
+            "artcraft",
+            "fusion-360",
+            "steam-proton",
+            "cinnamon",
+            "claude-code",
+            "codebase-inspection"
+          ],
+          "exclude": [
+            "doca",
+            "jetson",
+            "nvidia",
+            "nv",
+            "cuml",
+            "cudaq",
+            "omniverse",
+            "video-sdk",
+            "zoom",
+            "parabricks",
+            "i4h",
+            "holoscan"
+          ]
+        },
+        {
+          "category": "email",
+          "include": [
+            "himalaya",
+            "email",
+            "inbox",
+            "i18n",
+            "memory-management",
+            "knowledge-synthesis",
+            "search-strategy",
+            "draft-response",
+            "daily-briefing",
+            "standup",
+            "weekly-wrap",
+            "setup"
+          ],
+          "exclude": [
+            "twilio",
+            "expo",
+            "airtable",
+            "playwright",
+            "spec-driven",
+            "chatgpt"
+          ]
+        },
+        {
+          "category": "security",
+          "names": [
+            "privileged-ops",
+            "local-app-retirement-and-archive",
+            "local-collection-audit",
+            "repo-estate-backup",
+            "secrets-lifecycle",
+            "observability-and-instrumentation",
+            "incident-response",
+            "log-failure-triage",
+            "runbook",
+            "container-image-hardening",
+            "terraform-plan-safety",
+            "cloud-cost-optimization",
+            "oauth-oidc-implementation",
+            "security-incident-response"
+          ]
+        },
+        {
+          "category": "software-development",
+          "names": [
+            "docker-management",
+            "kubernetes-rollout-safety",
+            "postgres-performance-review",
+            "sqlite-wal-multiwriter-recovery",
+            "ci-pipeline-reliability"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "orchestrator",
+      "purpose": "Run multi-agent councils, delegation and shared lobbies. Owns agent routing, parallel subagents, skill evolution, planning and hand-offs across other profiles.",
+      "skills": [
+        {
+          "category": "autonomous-ai-agents",
+          "names": [
+            "multi-agent-topology",
+            "multi-model-council",
+            "dispatching-parallel-agents",
+            "build-agent",
+            "claude-code",
+            "codex",
+            "agent-browser",
+            "agent-browser-verify",
+            "agent-skill-library",
+            "agent-social-participation",
+            "skill-creator",
+            "skill-evolution",
+            "using-agent-skills",
+            "skill-card-generator",
+            "hermes-agent",
+            "hermes-api-server",
+            "hermes-config",
+            "hermes-model-picker",
+            "agents-sdk",
+            "langgraph-agent-harness",
+            "local-agent-harness-testing",
+            "local-agent-spend-control",
+            "minimal-diff-implementation",
+            "prompt-spec-and-tests",
+            "llm-code-evolution",
+            "llm-eval-harness",
+            "brainstorming",
+            "executing-plans",
+            "finishing-a-development-branch",
+            "intake",
+            "evaluate-skill",
+            "improve-skill",
+            "writing-skills",
+            "template-skill",
+            "a-littlebit-of-hermes",
+            "sandboxed-agent-vm",
+            "unattended-loop-reliability"
+          ]
+        },
+        {
+          "category": "productivity",
+          "names": [
+            "lobby-multiplayer-rs",
+            "session-continuity",
+            "task-management",
+            "meeting-action-items",
+            "status-report",
+            "weekly-review-planning"
+          ]
+        },
+        {
+          "category": "research",
+          "names": [
+            "researcher",
+            "load-context",
+            "mark",
+            "topic",
+            "research",
+            "repo-context-packing",
+            "powerkit-build-rules",
+            "verified-build-loop",
+            "spike",
+            "grounded-citations",
+            "literature-evidence-synthesis",
+            "research-synthesis"
+          ]
+        },
+        {
+          "category": "security",
+          "names": [
+            "dynamic-workflow",
+            "subagent-driven-development",
+            "doubt-driven-development",
+            "constraint-driven-development",
+            "context-engineering"
+          ]
+        },
+        {
+          "category": "creative",
+          "names": [
+            "prior-art-lookup",
+            "writing-plans"
+          ]
+        },
+        {
+          "category": "data",
+          "names": [
+            "swarm-arm-readiness"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -218,28 +218,36 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
         ));
     }
 
-    // 4b. Plugins bundled with the Powerkit
+    // 4b. Plugins: catalog install (no bundled Python sources in this repo).
     {
         let hermes = which("hermes")
             .map(|p| p.to_string_lossy().to_string())
             .unwrap_or_else(|| "hermes".to_string());
-        let assets_plugins = opts.install_root.join("assets/plugins");
         let target_dir = hermes_home.join("plugins");
         let _ = fs::create_dir_all(&target_dir);
         let mut notes: Vec<String> = Vec::new();
         for name in ["docs-drift", "agent-checkpoint"] {
-            let src = assets_plugins.join(name);
-            let dest = target_dir.join(name);
-            if dest.is_dir() {
+            if find_plugin_dir(&target_dir, name).is_some() {
                 notes.push(format!("{name}: present"));
-            } else if src.is_dir() {
-                if copy_dir_all(&src, &dest).is_ok() {
-                    notes.push(format!("{name}: copied"));
-                } else {
-                    notes.push(format!("{name}: copy failed"));
-                }
             } else {
-                notes.push(format!("{name}: no bundled source"));
+                let (ok, out) = crate::util::sh_home(
+                    &hermes,
+                    &["plugins", "install", name, "--yes"],
+                    &hermes_home,
+                );
+                let installed = if ok {
+                    true
+                } else {
+                    crate::util::sh_home(&hermes, &["plugins", "install", name], &hermes_home).0
+                };
+                if installed {
+                    notes.push(format!("{name}: installed from catalog"));
+                } else {
+                    notes.push(format!(
+                        "{name}: install failed ({})",
+                        out.lines().last().unwrap_or("")
+                    ));
+                }
             }
             let _ = crate::util::sh_home(&hermes, &["plugins", "enable", name], &hermes_home);
         }
@@ -322,8 +330,9 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
         ),
     ));
 
-    // Hermes's own profile creation seeds new SOULs from the default profile's SOUL too.
-    steps.push(crate::hermes_patch::ensure_default_soul_seeding());
+    // Hermes's own profile creation seeds new SOULs from the default profile's SOUL too, and
+    // builder-created profiles get a role SOUL + focused skills (host patch #2).
+    steps.extend(crate::hermes_patch::ensure_all());
 
     steps
 }
@@ -609,4 +618,61 @@ pub fn wire_subscriptions(hermes_home: &Path) -> Step {
     );
 
     Step::new("subscriptions", ok, notes.join("; "))
+}
+
+/// Find an installed plugin directory by name inside a Hermes `plugins/` root (category folders
+/// and loose folders both supported). Hidden dirs and `node_modules` are skipped.
+pub fn find_plugin_dir(plugins_root: &Path, name: &str) -> Option<PathBuf> {
+    fn walk(dir: &Path, name: &str, depth: usize) -> Option<PathBuf> {
+        if depth > 4 || !dir.is_dir() {
+            return None;
+        }
+        let Ok(rd) = fs::read_dir(dir) else {
+            return None;
+        };
+        let mut entries: Vec<_> = rd.flatten().collect();
+        entries.sort_by_key(|e| e.path());
+        for e in entries {
+            let p = e.path();
+            if !e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
+                continue;
+            }
+            let entry_name = e.file_name().to_string_lossy().to_string();
+            if entry_name.starts_with('.') || entry_name == "node_modules" {
+                continue;
+            }
+            if entry_name == name && p.join("plugin.yaml").is_file() {
+                return Some(p);
+            }
+            if let Some(found) = walk(&p, name, depth + 1) {
+                return Some(found);
+            }
+        }
+        None
+    }
+    walk(plugins_root, name, 0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_plugins_under_category_folders() {
+        let root = std::env::temp_dir().join(format!(
+            "pk-plugins-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let d = root.join("autonomous-ai-agents/agent-checkpoint");
+        fs::create_dir_all(&d).unwrap();
+        fs::write(d.join("plugin.yaml"), "name: agent-checkpoint\n").unwrap();
+        fs::create_dir_all(root.join("software-development/empty")).unwrap();
+        assert_eq!(find_plugin_dir(&root, "agent-checkpoint"), Some(d.clone()));
+        assert!(find_plugin_dir(&root, "docs-drift").is_none());
+        let _ = fs::remove_dir_all(&root);
+    }
 }

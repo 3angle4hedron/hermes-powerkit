@@ -168,8 +168,7 @@ impl eframe::App for App {
                             "{} profile(s): {} filled, {} upgraded, {} custom kept, {} error(s)",
                             rep.profiles_scanned, rep.filled, rep.upgraded, rep.kept_custom, rep.errors.len()
                         ));
-                        let st = crate::hermes_patch::ensure_default_soul_seeding();
-                        self.log.push(format!("{} {}: {}", if st.ok { "✓" } else { "✗" }, st.name, st.detail));
+                        let _ = crate::hermes_patch::ensure_all();
                     }
                     if ui.button("Doctor").clicked() {
                         let steps = crate::doctor::run(std::path::Path::new(&self.install_root));

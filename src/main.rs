@@ -9,6 +9,7 @@ mod profiles;
 mod reset;
 mod scan;
 mod setup;
+mod team;
 mod util;
 
 use clap::{Parser, Subcommand};
@@ -89,6 +90,18 @@ enum Cmd {
         /// What the agent is for — one or two sentences (asked when omitted)
         #[arg(long)]
         purpose: Option<String>,
+    },
+    /// Build the specialized agent team from assets/team.json (focused skills in each profile, old profiles archived then retired)
+    BuildAgents {
+        /// Write changes: create/refresh profiles, copy focused skills, archive + retire old profiles
+        #[arg(long)]
+        apply: bool,
+        /// Show the plan only (default when --apply is absent)
+        #[arg(long, conflicts_with = "apply")]
+        dry_run: bool,
+        /// Keep old profiles in place (skip the retire step)
+        #[arg(long)]
+        keep_old: bool,
     },
     /// Open the egui window
     Gui,
@@ -333,14 +346,15 @@ fn main() {
             for e in &rep.errors {
                 println!("✗ {e}");
             }
-            let st = hermes_patch::ensure_default_soul_seeding();
-            println!(
-                "{} {}: {}",
-                if st.ok { "✓" } else { "✗" },
-                st.name,
-                st.detail
-            );
-            if !rep.errors.is_empty() || !st.ok {
+            for st in hermes_patch::ensure_all() {
+                println!(
+                    "{} {}: {}",
+                    if st.ok { "✓" } else { "✗" },
+                    st.name,
+                    st.detail
+                );
+            }
+            if !rep.errors.is_empty() {
                 std::process::exit(1);
             }
         }
@@ -367,6 +381,18 @@ fn main() {
                 }
             };
             let steps = profiles::create_profile(&name, &purpose, &root);
+            print_steps(&steps);
+            if steps.iter().any(|x| !x.ok) {
+                std::process::exit(1);
+            }
+        }
+        Some(Cmd::BuildAgents {
+            apply,
+            dry_run,
+            keep_old,
+        }) => {
+            let _ = save_settings(&s);
+            let steps = team::run_build_agents(apply && !dry_run, keep_old, &root);
             print_steps(&steps);
             if steps.iter().any(|x| !x.ok) {
                 std::process::exit(1);

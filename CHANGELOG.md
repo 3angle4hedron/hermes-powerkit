@@ -6,6 +6,26 @@ All notable changes to `hermes-powerkit`.
 
 ### Added
 
+- `build-agents [--apply] [--dry-run] [--keep-old]`: builds the 12-profile specialized agent team
+  from `assets/team.json` (local-models, red-team, web-builder, 3d-print-lab, game-dev,
+  repo-engineer, researcher, arena-storefront, career, writer, sysadmin, orchestrator). Each gets
+  default SOUL + role, 20–150 focused skills copied into its own `skills/<category>/<skill>/`
+  (duplicates deduped, stale skills archived), `~/.agents/skills` stripped from its
+  `config.yaml` `skills.external_dirs`, and a description. Archives every existing profile SOUL
+  into `~/.hermes/attic/profiles-souls-<ts>/<name>/SOUL.md`, then retires the old profiles
+  (`hermes profile delete --yes`, fallback move to `~/.hermes/attic/profiles-removed-<ts>/`),
+  keeping `eni` intact. Verifies every profile after apply.
+- Hermes host patch #2 (`hermes_cli/profile_provision.py`): app/CLI-created profiles with a
+  `description` and no explicit `soul` get SOUL = root default SOUL + the Powerkit role/scope-lock
+  section; `keep_skills` (or a description-matched subset) are copied into the profile's own
+  `skills/` folder and `~/.agents/skills` is removed from that profile's `skills.external_dirs`
+  (`keep_skills=("*",)` opts back into the shared library). Idempotent, own marker, unit-tested;
+  re-applied by `setup`, `consolidate`, `sync-souls`.
+- `plugins`: the repo ships no Python plugin sources; `assets/plugins` moved out to an archive
+  outside git. `setup` checks for installed `docs-drift` / `agent-checkpoint` under
+  `~/.hermes/plugins/` and installs missing ones from the Hermes catalog (`hermes plugins install
+  <name> --yes`, fallback without `--yes`), then enables them.
+
 - `organize-skills [--dry-run]`: files every loose skill into `~/.agents/skills/<category>/<skill>` and
   every profile's `skills/`, and every loose plugin into `<plugins>/<category>/<plugin>`; re-files
   items a newer rule sends elsewhere; archives collisions and cross-category duplicates under
@@ -37,5 +57,13 @@ All notable changes to `hermes-powerkit`.
 
 ### Verified
 
-- `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (16 tests),
+- `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (25 tests),
   `RUSTDOCFLAGS='-D warnings' cargo doc`, `cargo build --release`, `sh -n install.sh`.
+- `build-agents --apply` on this box: 12 team profiles built from `assets/team.json` (779 focused
+  skills total); every profile verified (SOUL starts with the default SOUL, `## Role —` + refusal
+  line, own skills > 0 with no duplicate names, no shared external_dirs, description set); old
+  profiles `4hedron-scary`, `gemeni`, `sable-true-jailbreak`, `where-is-my-soul` archived to
+  `~/.hermes/attic/profiles-souls-1797578499/` and removed; `eni` left intact.
+- Host patch #2 exercised on a throwaway `HERMES_HOME` (role SOUL from description, `keep_skills`
+  copied locally, shared external_dirs stripped, empty description falls back to default SOUL,
+  `keep_skills=("*",)` keeps the shared library).

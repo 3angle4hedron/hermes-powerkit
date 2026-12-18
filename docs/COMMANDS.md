@@ -12,6 +12,7 @@ omitted), `--backup-root <dir>` (default `/media/hunter/Backup`) and `--yes` (no
 | `organize-skills [--dry-run]` | Categorize skills + plugins across the shared library and every profile; re-file misfiled items; dedupe across categories; archive collisions to `.dupes/<ts>/` |
 | `sync-souls` | Rebase every profile's `SOUL.md` on the default SOUL (fill missing, upgrade templates, keep roles, leave custom), archive old copies, re-apply the Hermes patch |
 | `new-profile [NAME] [--purpose "..."]` | Create a profile cloned from default; write `SOUL.md` = default SOUL + role section; set description |
+| `build-agents [--apply] [--dry-run] [--keep-old]` | Build the 12-profile specialized team from `assets/team.json`: default SOUL + role, focused skills in each profile's own `skills/`, shared external_dirs stripped, description set; archive every profile SOUL to `~/.hermes/attic/profiles-souls-<ts>/`, retire old profiles (never `eni`), verify each profile |
 | `scan [--roots a,b] [--dry-run] [--max-depth N]` | Scan backup drive/home/mounts for skills, knowledge bases, prompt files, builds; import missing skills; stage knowledge-base docs into The Researcher (`powerkit/<slug>`) and run `researcher --sync`; write `scan-report.json` + `knowledge-base.md` |
 | `backup-home [--apply] [--move-originals]` | Classify home folders; copy selected builds to `--backup-root` (dry run unless `--apply`), verify copies before any move |
 | `doctor` | Check tools, config keys, SOUL/AGENTS, shared skill count, LSP, plugins, consolidation report, backup drive |
