@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "name": "hermes-powerkit",
+  "tagline": "Rust toolkit for the Hermes stack: profiles, skills, local models, knowledge compression, token switch, hub + egui app",
+  "what_it_is": "Setup and control plane for a Hermes Agent machine: one Rust binary and an optional egui window that write the merged SOUL and working rules, consolidate profile skills into one shared library, build focused profiles, wire subscription CLIs, install companion tools and report stack health.",
+  "why_it_exists": "One command installs, repairs and inspects a Hermes machine without hand-editing config, SOULs or skill folders, and keeps every profile aligned with the same rules and tools.",
+  "who_uses_it": [
+    "Hermes Agent operators",
+    "profile builders",
+    "the companion stack parts for install, wiring and health checks"
+  ],
+  "inputs": [
+    "Hermes profiles under ~/.hermes/profiles",
+    "per-profile skills folders",
+    "Hermes config and state databases",
+    "stack part checkouts and binaries"
+  ],
+  "outputs": [
+    "~/.hermes/SOUL.md and ~/AGENTS.md",
+    "~/.agents/skills shared skill library",
+    "per-profile LittleBit packs",
+    "~/.local/bin tools",
+    "stack status report"
+  ],
+  "interfaces": {
+    "cli": [
+      "hermes-powerkit setup",
+      "hermes-powerkit doctor",
+      "hermes-powerkit new-profile NAME --purpose TEXT",
+      "hermes-powerkit build-agents --apply",
+      "hermes-powerkit sync-souls",
+      "hermes-powerkit consolidate",
+      "hermes-powerkit littlebit-packs",
+      "hermes-powerkit littlebit-wire --all",
+      "hermes-powerkit verify-models",
+      "hermes-powerkit tokens off|on|status",
+      "hermes-powerkit stack-status [--json]",
+      "hermes-powerkit gui"
+    ],
+    "http": [],
+    "plugins": [
+      "installs and enables Hermes plugins (agent-checkpoint, docs-drift, powerkit, lobby) and theme files"
+    ]
+  },
+  "health_check": "hermes-powerkit doctor && hermes-powerkit stack-status",
+  "install": "./install.sh  # or: cargo build --release --locked && install -m755 target/release/hermes-powerkit ~/.local/bin/hermes-powerkit",
+  "depends_on": [],
+  "used_by": [
+    "littlebit-hermes-rs",
+    "lobby-multiplayer-rs",
+    "lobby-hub-rs",
+    "free-council-rs",
+    "hermes-tui-rs",
+    "researcher-loop-rs",
+    "audit-agent-rs",
+    "powerkit-android"
+  ],
+  "license": "MIT",
+  "repo": "https://github.com/hunterlaidlawwork/hermes-powerkit"
+}

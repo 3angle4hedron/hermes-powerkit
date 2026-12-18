@@ -21,6 +21,14 @@
 
 ---
 
+## What this part is
+
+**What:** Setup and control plane for a Hermes Agent machine: one Rust binary and an optional egui window that write the merged SOUL and working rules, consolidate profile skills into one shared library, build focused profiles, wire subscription CLIs, install companion tools and report stack health.
+**Why:** One command installs, repairs and inspects a Hermes machine without hand-editing config, SOULs or skill folders, and keeps every profile aligned with the same rules and tools.
+**Interfaces:** CLI `hermes-powerkit setup`, `hermes-powerkit doctor`, `hermes-powerkit new-profile NAME --purpose TEXT`, `hermes-powerkit build-agents --apply` ...; plugins installs and enables Hermes plugins (agent-checkpoint, docs-drift, powerkit, lobby) and theme files
+**Health:** `hermes-powerkit doctor && hermes-powerkit stack-status`
+**Depends on:** none · **Used by:** littlebit-hermes-rs, lobby-multiplayer-rs, lobby-hub-rs, free-council-rs, hermes-tui-rs, researcher-loop-rs, audit-agent-rs, powerkit-android · self-description: `stack-part.json`
+
 ## About
 
 Hermes Powerkit is the setup and control plane for a Hermes Agent machine: one Rust binary, an
@@ -84,6 +92,16 @@ where everything lands before writing a single file.
 
 Four core Rust repos work together; each covers a different job. Optional add-ons plug into the
 same profiles, keys and receipts.
+
+**One clone, every part:** **[hermes-stack](https://github.com/hunterlaidlawwork/hermes-stack)** is the
+umbrella repo — every live part stays its own repo and its own checked-out folder via git
+submodules, with a machine-readable `stack.json` manifest, `HOW-IT-WORKS.md` system map,
+per-part `stack-part.json` self-descriptions and one installer:
+
+```sh
+git clone --recurse-submodules https://github.com/hunterlaidlawwork/hermes-stack.git
+cd hermes-stack && ./install.sh
+```
 
 | Repo | Why it matters |
 |---|---|
