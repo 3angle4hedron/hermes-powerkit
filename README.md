@@ -9,7 +9,7 @@
 
 [![Rust](https://img.shields.io/badge/rust-2021-orange?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![CI](https://img.shields.io/github/actions/workflow/status/hunterlaidlawwork/hermes-powerkit/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/hunterlaidlawwork/hermes-powerkit/actions/workflows/ci.yml)
-[![license](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+[![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=flat-square)](#license)
 [![egui](https://img.shields.io/badge/GUI-egui-5c6bc0?style=flat-square)](https://github.com/emilk/egui)
 [![Hermes](https://img.shields.io/badge/for-Hermes%20Agent-8a5cf6?style=flat-square)](https://hermes-agent.nousresearch.com/docs)
 [![LittleBit](https://img.shields.io/badge/local%20models-LittleBit-2ea043?style=flat-square)](https://github.com/hunterlaidlawwork/littlebit-hermes-rs)
@@ -697,8 +697,8 @@ Also used through the stack: [LudaLunizz/the-researcher](https://github.com/Luda
 
 People and roles: [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
+Original code in this repository is dual-licensed MIT OR Apache-2.0 — see LICENSE-MIT and LICENSE-APACHE; third-party work keeps its own licence.
+
 ## License
 
-MIT
-
-README presentation inspired by [@noname-tools/noname](https://github.com/noname-tools/noname). Not affiliated.
+MIT OR Apache-2.0 — see [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE). README presentation inspired by [@noname-tools/noname](https://github.com/noname-tools/noname). Not affiliated.

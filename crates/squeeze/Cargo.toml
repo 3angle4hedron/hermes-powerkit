@@ -3,7 +3,7 @@ name = "squeeze"
 version = "1.0.0"
 edition = "2021"
 description = "Pack a whole repository into one LLM-ready context file"
-license = "MIT"
+license = "MIT OR Apache-2.0"
 
 [[bin]]
 name = "squeeze"

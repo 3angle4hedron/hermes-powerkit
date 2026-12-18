@@ -2,7 +2,7 @@
 name = "hermes-rules"
 version = "1.0.0"
 edition = "2021"
-license = "MIT"
+license = "MIT OR Apache-2.0"
 description = "Build, lint and deploy the Hermes SOUL from canonical rule modules and auto-ingested lessons"
 default-run = "hermes-rules"
 

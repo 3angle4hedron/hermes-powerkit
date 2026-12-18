@@ -3,7 +3,7 @@ name = "atlas"
 version = "1.0.0"
 edition = "2021"
 description = "Index a folder of projects so you can find prior art before building it again"
-license = "MIT"
+license = "MIT OR Apache-2.0"
 
 [[bin]]
 name = "atlas"
