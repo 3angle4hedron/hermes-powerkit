@@ -1035,27 +1035,25 @@ pub fn route_index(
             r.model_ms = Some(ms);
             r.cache_hit = false;
             r.elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
-            if !opts.no_cache {
-                let mut cache = load_cache(&cache_file);
-                cache.entries.insert(
-                    key.clone(),
-                    CacheEntry {
-                        mode: "model".into(),
-                        slugs: kept_slugs,
-                        scores: scores
-                            .iter()
-                            .filter_map(|(id, s)| index.by_id(*id).map(|r| (r.slug.clone(), *s)))
-                            .collect(),
-                    },
-                );
-                save_cache(&cache_file, &mut cache);
-            }
+            let mut cache = load_cache(&cache_file);
+            cache.entries.insert(
+                key.clone(),
+                CacheEntry {
+                    mode: "model".into(),
+                    slugs: kept_slugs,
+                    scores: scores
+                        .iter()
+                        .filter_map(|(id, s)| index.by_id(*id).map(|r| (r.slug.clone(), *s)))
+                        .collect(),
+                },
+            );
+            save_cache(&cache_file, &mut cache);
             return Ok(r);
         }
         result.mode = "fallback".into();
     }
     result.elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
-    if !opts.no_cache {
+    {
         let slugs: Vec<String> = result
             .selected
             .iter()
