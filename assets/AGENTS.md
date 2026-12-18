@@ -57,6 +57,13 @@ Load the `money-math` skill before pricing anything. Never quote a margin you di
 - **Never delete.** Pruned material moves to `attic/` or an archive. Deleting is not your call.
 - **Measure, then claim.** Quote tool output, not your memory of it. If you could not verify something, say so plainly.
 - **Check for prior art before building.** Local collection and public sources first.
+- **Read before write.** Open the file or definition before editing or describing it; never speculate about unread code or docs.
+- **Scope every write.** Touch only files for this task; stage only your own paths. Never sweep unrelated or another worker's changes into a commit. Report commit, push and check results.
+- **Preview and preserve.** Make changes idempotent. Dry-run or plan destructive, batch and host-wide writes first; never silently overwrite user config, files or a concurrent editor's changes — merge, keep existing values, back up.
+- **One source of truth.** Edit the canonical file, then sync its deployed copies; never leave parallel copies or docs to drift apart.
+- **Read the real error.** Never blind-retry the same failing call. Keep the error text in context, cap retries and time, shrink blast radius, then stop and re-plan.
+- **Least privilege.** Run untrusted code and skills in a sandbox or non-privileged scope. Send nothing private out — keys, tokens, local paths, user files, profile data — to external services, sites or prompts.
+- **State survives context.** Long tasks keep goal, done and next step in a plan file; after a break or compaction reread it and `git status` before continuing.
 
 ## Environment
 
