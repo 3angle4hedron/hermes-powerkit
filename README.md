@@ -85,6 +85,7 @@ Or `hermes-powerkit gui` for the egui window with a checkbox per step and a path
 | `sync-souls` | Rebase every profile's `SOUL.md` on the default SOUL: fill missing profiles and upgrade Hermes/powerkit auto-seeded templates (generated `## Role —` kept), leave hand-written SOULs alone; also re-apply the Hermes host patch that seeds new profiles from the default SOUL (`.dupes`/attic copies kept) |
 | `new-profile [NAME] [--purpose "..."]` | New-profile wizard: asks what the agent is for, creates the profile cloned from default, writes its SOUL (default SOUL + role), sets its description, and builds + verifies its LittleBit local-model pack (`local-model-pack` step; skipped ok when `littlebit` is not installed) |
 | `build-agents [--apply] [--dry-run] [--keep-old]` | Build the specialized agent team from `assets/team.json`: 12 role profiles (local-models, red-team, web-builder, 3d-print-lab, game-dev, repo-engineer, researcher, arena-storefront, career, writer, sysadmin, orchestrator), each with default SOUL + role, focused skills copied into its own `skills/` folder (shared `~/.agents/skills` removed from its `external_dirs`), description set; archives every profile's SOUL to `~/.hermes/attic/profiles-souls-<ts>/`, then retires the old profiles (never `eni`). Dry run unless `--apply`; `--keep-old` skips retirement. New profiles get their verified local-model pack after their focused skills are scoped in |
+| `build-private-profiles [--apply] [--dry-run] [--force] [--manifest PATH] [--json]` | Rebuild local private profiles from a gitignored local manifest (default `~/.hermes/powerkit-private/profiles.json`): validate names, archive existing SOUL/config/.env under `<install-root>/attic/private-<name>-<ts>/`, write SOUL = default SOUL + role + `## Local build overlay` + overlay markdown (one heading, idempotent), copy the shared skill library (`skills: "all"`) or a focused list or keep cloned defaults, lock dir 700 and SOUL/config/.env 600, rebuild + verify the LittleBit pack with `--force`. Dry run unless `--apply`; never retires other profiles and never touches team-managed profiles; `setup` and the GUI run it when the manifest exists |
 | `scan [--roots a,b] [--dry-run]` | Scan the backup drive, home and mounted volumes for skills, Hermes/AI builds, prompt files and knowledge bases; import missing skills into `~/.agents/skills`; stage knowledge-base docs into The Researcher's library as `powerkit/<slug>` sets (combined knowledge base) and run `researcher --sync`; write `scan-report.json` + `knowledge-base.md` |
 | `verify-models [--root DIR]` | Local-model audit gate (SOUL rule 26): runs `littlebit --root <root> packs verify`, lists every per-profile pack (`packs list`), and exits non-zero when any pack is not ok. Run it before using any local model |
 | `knowledge ingest [--roots a,b] [--max-docs N]` | Compress local knowledge bases with gzip into `~/.local/share/powerkit/knowledge/docs/<sha256>.gz` + `index.json` (title, source, bytes, ratio, est. tokens, summary, tags); dedupes by content hash, idempotent, PDFs skipped with a note; defaults to The Researcher's staged `powerkit/` library + the backup-drive compression KB folders |
@@ -244,6 +245,59 @@ profile `build-agents --apply`:
 
 Team: `local-models`, `red-team`, `web-builder`, `3d-print-lab`, `game-dev`, `repo-engineer`,
 `researcher`, `arena-storefront`, `career`, `writer`, `sysadmin`, `orchestrator`.
+
+## Local private profiles — `build-private-profiles`
+
+Extra private profiles — a role SOUL, a local markdown overlay and the full shared skill library —
+are declared in a local-only manifest at `~/.hermes/powerkit-private/profiles.json` (optional
+folder; listed in `.gitignore`, lives outside the repo, never committed or printed). The manifest
+is plain JSON; an example with a fixture name:
+
+```json
+{
+  "version": 1,
+  "private_profiles": [
+    {
+      "name": "example-private",
+      "purpose": "One or two sentences describing the role.",
+      "overlay": "overlay.md",
+      "skills": "all"
+    }
+  ]
+}
+```
+
+`overlay` is a markdown filename relative to the manifest (rejects absolute paths and `..`).
+`skills` is `"all"` (copy the shared library), a comma-separated list of shared skill names
+(focused), or `"default"` (keep the profile's cloned skills).
+
+```bash
+hermes-powerkit build-private-profiles --dry-run   # plan only; writes nothing, prints no prompt text
+hermes-powerkit build-private-profiles --apply     # archive, rebuild SOUL/skills, lock, verify pack
+hermes-powerkit build-private-profiles --apply --force   # recopy every shared skill even if counts match
+hermes-powerkit build-private-profiles --manifest /tmp/fixture/profiles.json --dry-run --json
+```
+
+For each manifest entry `--apply`:
+
+- validates the name/purpose/overlay/skills selection; refuses names owned by the team manifest and
+  duplicate names; never retires any other profile and never touches a team-managed profile;
+- archives an existing profile's `SOUL.md`, `config.yaml` and `.env` into
+  `<install-root>/attic/private-<name>-<ts>/` before rewriting (new profiles are created through
+  the same `profiles::create_profile` path, then archived before the overlay rewrite);
+- writes `SOUL.md` = default SOUL + `## Role —` section from the purpose + `## Local build overlay`
+  + the overlay file's markdown. Every run rebuilds the SOUL fresh, so the overlay heading appears
+  exactly once;
+- copies shared skills (skipping hidden folders such as `.dupes`/`.evolve`; overwrites only changed
+  files; skips when the profile already has at least as many skills) and strips the shared
+  `skills.external_dirs` entry when skills live in the profile;
+- locks the profile: directory `700`, `SOUL.md`/`config.yaml`/`.env` `600` (SOUL rule 27);
+- rebuilds the profile's LittleBit pack with `--force` and verifies it (`local-model-pack` step is
+  ok only when `littlebit packs verify` passes; skipped ok when `littlebit` is not installed).
+
+Dry run is the default; `--json` prints `{ok, dry_run, manifest, steps}`. `hermes-powerkit setup`
+runs the command automatically when the local manifest exists, and the GUI has a **Build private
+profiles** button.
 
 ## Scanning the PC + backup drive into the knowledge base
 

@@ -6,6 +6,18 @@ All notable changes to `hermes-powerkit`.
 
 ### Added
 
+- `build-private-profiles [--apply] [--dry-run] [--force] [--manifest PATH] [--json]`: rebuilds
+  local private profiles declared in an optional gitignored manifest at
+  `~/.hermes/powerkit-private/profiles.json` (`name`, `purpose`, relative `overlay` markdown,
+  `skills` = `all` / comma list / `default`). Validates names, rejects duplicates and team-managed
+  names; archives existing `SOUL.md`/`config.yaml`/`.env` into
+  `<install-root>/attic/private-<name>-<ts>/`; writes SOUL = default SOUL + role + `## Local build
+  overlay` + overlay markdown (fresh rebuild each run; one heading, idempotent); copies the shared
+  skill library (hidden `.dupes` excluded, changed files only, skipped when the profile already has
+  at least as many skills) or focused skills; locks dir `700` and SOUL/config/.env `600`; rebuilds
+  and verifies the LittleBit pack with `--force`. Never retires other profiles or touches
+  team-managed profiles; dry run default; never prints prompt or overlay text. `setup` runs it when
+  the manifest exists and the GUI has a **Build private profiles** button.
 - `subscriptions` command family: `list [--json]`, `status`, `setup <id> [--run]`, `use <id>
   [--profile NAME] [--model ID]`, `providers [--json]`. Static catalog of known subscription/OAuth
   coding CLIs (claude, codex, gemini, opencode, qwen, copilot, cursor-agent, amp, goose, crush,
@@ -57,9 +69,20 @@ All notable changes to `hermes-powerkit`.
 
 ### Verified
 
-- `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`
-  (51 tests), `RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --document-private-items`,
-  `cargo build --release`, `sh -n install.sh`, installed to `~/.local/bin/hermes-powerkit`.
+- `build-private-profiles`: unit tests cover manifest parse/validation (bad name, duplicate,
+  empty purpose, bad/unknown skills, absolute/`..`/missing overlay, team-managed name, unsupported
+  version, malformed JSON), absent-manifest error, dry-run no-writes (plan only, no purpose text
+  printed), apply (archive of SOUL/config/.env, SOUL = default + role + overlay, shared skills
+  copied with `.dupes` excluded, external_dirs stripped, modes 700/600), second-run idempotency
+  (SOUL unchanged, overlay heading count 1, skills copy skipped), overlay append idempotency,
+  team-managed refusal, `skills=default`, focused skill list and `--force`. Two CLI integration
+  tests cover missing-manifest exit and `--dry-run`/`--json` no-writes. On this box:
+  `build-private-profiles --dry-run` printed only the plan; `--apply` archived the old
+  SOUL/config/.env to `attic/private-<name>-<ts>/`, wrote SOUL = default SOUL + role + one
+  `## Local build overlay` heading, locked the profile dir 700 and SOUL/config/.env 600, and
+  rebuilt + verified its LittleBit pack (2019 skills, verify ok); a second `--apply` left SOUL
+  byte-identical (same sha256) with exactly one overlay heading and pack verify still ok.
+- `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (57 unit tests + 2 CLI integration tests), `RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --document-private-items`, `cargo build --release`, `sh -n install.sh`, installed to `~/.local/bin/hermes-powerkit`.
 - Subscription/token verification: on a throwaway cloned profile, `tokens off --profile <name>`
   switched `hermes config get model` from `openrouter`/cloud model to `custom`/local alias
   (`http://127.0.0.1:8081/v1`) and cleared `fallback_providers` to `[]`; `tokens on` restored

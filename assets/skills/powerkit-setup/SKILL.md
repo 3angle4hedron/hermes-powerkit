@@ -25,6 +25,7 @@ hermes-powerkit tokens status|on|off [--profile NAME] [--mode local|off]  # toke
 hermes-powerkit sync-souls      # rebase every profile's SOUL.md on the default SOUL; re-apply the Hermes new-SOUL seeding patch
 hermes-powerkit new-profile    # ask what the agent is for, create the profile + its SOUL, build + verify its LittleBit pack
 hermes-powerkit build-agents [--apply] [--dry-run] [--keep-old]  # build the 12-profile specialized team from assets/team.json
+hermes-powerkit build-private-profiles [--apply] [--dry-run] [--force] [--manifest PATH] [--json]  # rebuild local private profiles from ~/.hermes/powerkit-private/profiles.json
 hermes-powerkit scan           # scan backup + home + mounts: import skills, stage knowledge bases for The Researcher
 hermes-powerkit backup-home    # list (or --apply) home builds that belong on the backup drive
 hermes-powerkit doctor         # verify tools, config, LSP, plugins, researcher, noname
@@ -85,6 +86,10 @@ description. Before building it archives every existing profile's SOUL.md to
 `~/.hermes/attic/profiles-souls-<timestamp>/<name>/SOUL.md` and retires the manifest's old profiles
 (`hermes profile delete <name> --yes`, else move the dir to `~/.hermes/attic/profiles-removed-<ts>/`);
 Names listed under `keep_profiles` are never touched. Dry run by default; `--keep-old` keeps old profiles.
+
+## Local private profiles
+
+`hermes-powerkit build-private-profiles [--apply] [--dry-run] [--force] [--manifest PATH] [--json]` rebuilds private profiles declared in a local-only manifest at `~/.hermes/powerkit-private/profiles.json` (optional folder, gitignored, never committed; manifest holds `name`, `purpose`, relative `overlay` markdown file, `skills` = `"all"` / comma list / `"default"`). Dry run by default and prints no purpose or overlay text. `--apply` validates names, archives existing `SOUL.md`/`config.yaml`/`.env` to `<install-root>/attic/private-<name>-<ts>/`, writes SOUL = default SOUL + role + `## Local build overlay` + overlay markdown (one heading; rebuilds fresh each run so it never duplicates), copies the shared skill library or focused skills (hidden `.dupes` skipped, changed files overwritten, skipped when the profile already has enough skills), locks dir `700` and SOUL/config/.env `600`, and rebuilds + verifies the profile's LittleBit pack with `--force`. It never retires other profiles and refuses names owned by `assets/team.json`. `setup` runs it when the manifest exists; the GUI has a **Build private profiles** button.
 
 ## Credits
 

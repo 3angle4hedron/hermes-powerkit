@@ -395,6 +395,16 @@ impl eframe::App for App {
                         ));
                         let _ = crate::hermes_patch::ensure_all();
                     }
+                    if ui.button("Build private profiles").clicked() {
+                        let opts = crate::private_profiles::PrivateOpts::real(
+                            None,
+                            std::path::Path::new(&self.install_root),
+                            true,
+                            false,
+                        );
+                        let steps = crate::private_profiles::run(&opts);
+                        self.push_steps("private profiles", steps);
+                    }
                     if ui.button("Doctor").clicked() {
                         let steps = crate::doctor::run(std::path::Path::new(&self.install_root));
                         self.push_steps("doctor", steps);

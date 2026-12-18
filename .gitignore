@@ -1,6 +1,7 @@
 /target
 /attic
 /backups
+/powerkit-private/
 *.json.tmp
 .env
 .env.*

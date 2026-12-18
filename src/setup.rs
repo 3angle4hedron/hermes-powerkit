@@ -350,6 +350,13 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
     // builder-created profiles get a role SOUL + focused skills (host patch #2).
     steps.extend(crate::hermes_patch::ensure_all());
 
+    // Optional local private profiles: rebuilt only when the gitignored manifest exists.
+    if crate::private_profiles::default_manifest_path().is_file() {
+        let popts =
+            crate::private_profiles::PrivateOpts::real(None, &opts.install_root, true, false);
+        steps.extend(crate::private_profiles::run(&popts));
+    }
+
     steps
 }
 

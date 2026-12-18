@@ -7,6 +7,7 @@ mod hermes_patch;
 mod knowledge;
 mod lessons;
 mod littlebit_packs;
+mod private_profiles;
 mod profiles;
 mod reset;
 mod scan;
@@ -129,6 +130,24 @@ enum Cmd {
         /// Keep old profiles in place (skip the retire step)
         #[arg(long)]
         keep_old: bool,
+    },
+    /// Rebuild local private profiles from the gitignored manifest (~/.hermes/powerkit-private/profiles.json)
+    BuildPrivateProfiles {
+        /// Write changes: archive old SOUL/config, create/refresh profiles, copy skills, lock, build packs
+        #[arg(long)]
+        apply: bool,
+        /// Show the plan only (default when --apply is absent)
+        #[arg(long, conflicts_with = "apply")]
+        dry_run: bool,
+        /// Recopy the full shared skill library even when the profile already has every skill
+        #[arg(long)]
+        force: bool,
+        /// Manifest path (default ~/.hermes/powerkit-private/profiles.json)
+        #[arg(long)]
+        manifest: Option<PathBuf>,
+        /// Print the step results as JSON
+        #[arg(long)]
+        json: bool,
     },
     /// Open the egui window
     Gui,
@@ -623,6 +642,32 @@ fn main() {
             let _ = save_settings(&s);
             let steps = team::run_build_agents(apply && !dry_run, keep_old, &root);
             print_steps(&steps);
+            if steps.iter().any(|x| !x.ok) {
+                std::process::exit(1);
+            }
+        }
+        Some(Cmd::BuildPrivateProfiles {
+            apply,
+            dry_run,
+            force,
+            manifest,
+            json,
+        }) => {
+            let _ = save_settings(&s);
+            let opts =
+                private_profiles::PrivateOpts::real(manifest, &root, apply && !dry_run, force);
+            let steps = private_profiles::run(&opts);
+            if json {
+                match serde_json::to_string_pretty(&private_profiles::report_json(&opts, &steps)) {
+                    Ok(text) => println!("{text}"),
+                    Err(e) => {
+                        eprintln!("✗ build-private-profiles json: {e}");
+                        std::process::exit(1);
+                    }
+                }
+            } else {
+                print_steps(&steps);
+            }
             if steps.iter().any(|x| !x.ok) {
                 std::process::exit(1);
             }
