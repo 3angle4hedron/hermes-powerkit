@@ -478,7 +478,71 @@ pub fn organize_root(root: &Path, opts: &OrganizeOpts, is_plugin: bool) -> Organ
             }
         }
     }
+    // Same skill filed under two categories (e.g. a hand-curated `apple/` copy and an
+    // auto-filed `autonomous-ai-agents/` copy): keep one, archive the rest under `.dupes`.
+    if !opts.classify_plugins {
+        dedupe_across_categories(root, &opts, &mut rep);
+    }
     rep
+}
+
+fn is_known_category(cat: &str) -> bool {
+    CATEGORIES.iter().any(|(c, _)| *c == cat)
+}
+
+/// One copy per skill name across all category folders. The kept copy is the one in a
+/// hand-curated (non-rule) category when there is one; otherwise the newest; otherwise the
+/// lexicographically first category. The others move to `.dupes/<timestamp>/` (never deleted).
+fn dedupe_across_categories(root: &Path, opts: &OrganizeOpts, rep: &mut OrganizeReport) {
+    let mut by_name: HashMap<String, Vec<(String, PathBuf)>> = HashMap::new();
+    let Ok(rd) = fs::read_dir(root) else { return };
+    let mut cats: Vec<PathBuf> = rd
+        .flatten()
+        .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+        .map(|e| e.path())
+        .filter(|p| {
+            let n = p.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+            !skip_name(&n) && !p.join("SKILL.md").is_file()
+        })
+        .collect();
+    cats.sort();
+    for cdir in cats {
+        let cat = cdir.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+        let Ok(rd) = fs::read_dir(&cdir) else { continue };
+        for e in rd.flatten() {
+            let p = e.path();
+            if !p.is_dir() || !p.join("SKILL.md").is_file() {
+                continue;
+            }
+            let name = p.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+            by_name.entry(name).or_default().push((cat.clone(), p));
+        }
+    }
+    for (name, mut copies) in by_name {
+        if copies.len() < 2 {
+            continue;
+        }
+        copies.sort_by(|a, b| {
+            let cur_a = !is_known_category(&a.0);
+            let cur_b = !is_known_category(&b.0);
+            cur_b
+                .cmp(&cur_a) // curated (true) first
+                .then_with(|| modified(&b.1.join("SKILL.md")).cmp(&modified(&a.1.join("SKILL.md"))))
+                .then_with(|| a.0.cmp(&b.0))
+        });
+        let _keep = &copies[0];
+        for (cat, path) in copies.iter().skip(1) {
+            if !opts.apply {
+                rep.dupes_archived += 1;
+                continue;
+            }
+            let archive_name = format!("dupe-{cat}-{name}");
+            match archive_dupe(path, &opts.dupes_dir, &archive_name) {
+                Ok(_) => rep.dupes_archived += 1,
+                Err(e) => rep.errors.push(format!("dedupe {name} ({cat}): {e}")),
+            }
+        }
+    }
 }
 
 fn manifest_path(dir: &Path, is_plugin: bool) -> Option<PathBuf> {
@@ -676,6 +740,31 @@ mod tests {
         let again = organize_shared_root(&shared, false);
         assert_eq!(again.already_filed, 2, "{again:?}");
         assert_eq!(again.moved, 0);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn same_skill_in_two_categories_keeps_one_and_archives_the_other() {
+        let root = std::env::temp_dir().join(format!(
+            "pk-cat-dedupe-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let shared = root.join("skills");
+        for c in ["apple", "productivity"] {
+            fs::create_dir_all(shared.join(c).join("notes")).unwrap();
+            fs::write(shared.join(c).join("notes/SKILL.md"), "---\nname: notes\ndescription: notes\n---\n").unwrap();
+        }
+        let dry = organize_shared_root(&shared, false);
+        assert_eq!(dry.dupes_archived, 1, "{dry:?}");
+        assert!(shared.join("apple/notes/SKILL.md").is_file());
+        assert!(shared.join("productivity/notes/SKILL.md").is_file());
+        let rep = organize_shared_root(&shared, true);
+        assert_eq!(rep.dupes_archived, 1, "{rep:?}");
+        assert!(shared.join("apple/notes/SKILL.md").is_file(), "curated category copy is kept");
+        assert!(!shared.join("productivity/notes").exists());
+        let again = organize_shared_root(&shared, false);
+        assert_eq!(again.dupes_archived, 0);
         let _ = fs::remove_dir_all(&root);
     }
 
