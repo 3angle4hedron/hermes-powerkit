@@ -701,4 +701,6 @@ Original code in this repository is dual-licensed MIT OR Apache-2.0 — see LICE
 
 ## License
 
-MIT OR Apache-2.0 — see [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE). README presentation inspired by [@noname-tools/noname](https://github.com/noname-tools/noname). Not affiliated.
+MIT OR Apache-2.0 — see [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
+
+README presentation inspired by [@noname-tools/noname](https://github.com/noname-tools/noname). Not affiliated.
