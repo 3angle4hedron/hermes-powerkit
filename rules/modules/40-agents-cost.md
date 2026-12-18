@@ -9,3 +9,4 @@
 - instructions-map | Instructions stay a map: short, concrete commands/gotchas; full rationale lives in docs.
 - report-receipts | Report receipts; never claim consensus or success you didn't measure.
 - token-economy | Token economy: lean prompts, cached/persistent data, compact output, no repeated context; prefer structural checks over prompt wishes.
+- mcomp-run | Command output that may be large goes through `mcomp run -- COMMAND` (full output stays on disk); keep mutations, exact reads and machine-readable output native. <!-- src: user -->
