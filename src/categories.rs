@@ -17,31 +17,305 @@ use std::time::SystemTime;
 /// Rules in priority order: the first category whose keyword appears in the skill's name (pass 0)
 /// or its text (pass 1) wins.
 pub const CATEGORIES: &[(&str, &[&str])] = &[
-    ("cloudflare", &["cloudflare", "wrangler", "workers", "durable object", "r2 bucket", "d1 database"]),
-    ("huggingface", &["huggingface", "hf-", "hf_", "transformers", "trl", "gradio", "zerogpu", "sageamker", "sagemaker"]),
+    (
+        "cloudflare",
+        &[
+            "cloudflare",
+            "wrangler",
+            "workers",
+            "durable object",
+            "r2 bucket",
+            "d1 database",
+        ],
+    ),
+    (
+        "huggingface",
+        &[
+            "huggingface",
+            "hf-",
+            "hf_",
+            "transformers",
+            "trl",
+            "gradio",
+            "zerogpu",
+            "sageamker",
+            "sagemaker",
+        ],
+    ),
     ("vercel", &["vercel", "next.js", "nextjs"]),
     ("azure", &["azure"]),
-    ("data", &["cudf", "snowflake", "data analysis", "data pipeline", "query engine", "anomaly", "explore-data", "validate-data", "dataset", "analytics"]),
+    (
+        "data",
+        &[
+            "cudf",
+            "snowflake",
+            "data analysis",
+            "data pipeline",
+            "query engine",
+            "anomaly",
+            "explore-data",
+            "validate-data",
+            "dataset",
+            "analytics",
+        ],
+    ),
     ("legal", &["legal", "policy-lookup", "policy lookup"]),
-    ("security", &["security", "pentest", "vulnerab", "exploit", "owasp", "threat model", "malware", "siem", "detection rule", "incident", "audit", "secret", "privilege", "fuzzing", "auth", "tls", "cryptograph", "nvat", "corim", "attestation"]),
-    ("website-builder", &["website", "landing page", "web design", "web-design", "css", "tailwind", "frontend", "html page", "webapp", "web app", "shopify"]),
-    ("3d-printing", &["3d print", "3d-print", "stl", "slicer", "slicer profile", "creality", "printer", "cad model", "mesh reverse", "overhang", "filament", "k2 plus"]),
-    ("gamedev", &["godot", "unity", "game dev", "game-dev", "shader", "sprite", "multiplayer game", "level design", "sm64", "melee", "vrchat", "avatar rig", "meta quest", "quest 3", "openxr", "passthrough"]),
-    ("email", &["email", "inbox", "imap", "smtp", "himalaya", "mail"]),
-    ("finance", &["finance", "trading", "invoice", "accounting", "tax", "pricing", "margin", "money", "stock", "market signal"]),
-    ("research", &["arxiv", "literature", "citation", "research", "paper", "deep-research", "survey"]),
-    ("productivity", &["resume", "ats", "meeting", "docx", "xlsx", "pptx", "pdf", "calendar", "obsidian", "weekly review", "job search", "job-search", "cash flow"]),
-    ("desktop-ops", &["desktop", "cinnamon", "x11", "wallpaper", "clipboard", "electron app", "linux session", "window manager"]),
-    ("linux-desktop-apps", &["linux", "steam", "proton", "appimage", "flatpak", "desktop entry", "desktop shortcut"]),
-    ("autonomous-ai-agents", &["agent", "llm", "prompt", "claude code", "codex", "hermes", "powerkit", "multi-agent", "council", "skill", "mcp", "rag", "eval", "littlebit"]),
-    ("creative", &["design", "illustration", "art", "writing", "humanizer", "song", "music", "infographic", "poster", "story", "prose", "video", "manim", "p5.js", "ascii", "remotion"]),
-    ("software-development", &["rust", "python", "typescript", "api", "code review", "code-review", "test", "debug", "bug", "git", "refactor", "tdd", "ci ", "docker", "kubernetes", "sql", "postgres", "sqlite", "performance", "migration", "compiler", "browser", "repro", "pull request", "split-pr", "verification"]),
+    (
+        "security",
+        &[
+            "security",
+            "pentest",
+            "vulnerab",
+            "exploit",
+            "owasp",
+            "threat model",
+            "malware",
+            "siem",
+            "detection rule",
+            "incident",
+            "audit",
+            "secret",
+            "privilege",
+            "fuzzing",
+            "auth",
+            "tls",
+            "cryptograph",
+            "nvat",
+            "corim",
+            "attestation",
+        ],
+    ),
+    (
+        "website-builder",
+        &[
+            "website",
+            "landing page",
+            "web design",
+            "web-design",
+            "css",
+            "tailwind",
+            "frontend",
+            "html page",
+            "webapp",
+            "web app",
+            "shopify",
+        ],
+    ),
+    (
+        "3d-printing",
+        &[
+            "3d print",
+            "3d-print",
+            "stl",
+            "slicer",
+            "slicer profile",
+            "creality",
+            "printer",
+            "cad model",
+            "mesh reverse",
+            "overhang",
+            "filament",
+            "k2 plus",
+        ],
+    ),
+    (
+        "gamedev",
+        &[
+            "godot",
+            "unity",
+            "game dev",
+            "game-dev",
+            "shader",
+            "sprite",
+            "multiplayer game",
+            "level design",
+            "sm64",
+            "melee",
+            "vrchat",
+            "avatar rig",
+            "meta quest",
+            "quest 3",
+            "openxr",
+            "passthrough",
+        ],
+    ),
+    (
+        "email",
+        &["email", "inbox", "imap", "smtp", "himalaya", "mail"],
+    ),
+    (
+        "finance",
+        &[
+            "finance",
+            "trading",
+            "invoice",
+            "accounting",
+            "tax",
+            "pricing",
+            "margin",
+            "money",
+            "stock",
+            "market signal",
+        ],
+    ),
+    (
+        "research",
+        &[
+            "arxiv",
+            "literature",
+            "citation",
+            "research",
+            "paper",
+            "deep-research",
+            "survey",
+        ],
+    ),
+    (
+        "productivity",
+        &[
+            "resume",
+            "ats",
+            "meeting",
+            "docx",
+            "xlsx",
+            "pptx",
+            "pdf",
+            "calendar",
+            "obsidian",
+            "weekly review",
+            "job search",
+            "job-search",
+            "cash flow",
+        ],
+    ),
+    (
+        "desktop-ops",
+        &[
+            "desktop",
+            "cinnamon",
+            "x11",
+            "wallpaper",
+            "clipboard",
+            "electron app",
+            "linux session",
+            "window manager",
+        ],
+    ),
+    (
+        "linux-desktop-apps",
+        &[
+            "linux",
+            "steam",
+            "proton",
+            "appimage",
+            "flatpak",
+            "desktop entry",
+            "desktop shortcut",
+        ],
+    ),
+    (
+        "autonomous-ai-agents",
+        &[
+            "agent",
+            "llm",
+            "prompt",
+            "claude code",
+            "codex",
+            "hermes",
+            "powerkit",
+            "multi-agent",
+            "council",
+            "skill",
+            "mcp",
+            "rag",
+            "eval",
+            "littlebit",
+        ],
+    ),
+    (
+        "creative",
+        &[
+            "design",
+            "illustration",
+            "art",
+            "writing",
+            "humanizer",
+            "song",
+            "music",
+            "infographic",
+            "poster",
+            "story",
+            "prose",
+            "video",
+            "manim",
+            "p5.js",
+            "ascii",
+            "remotion",
+        ],
+    ),
+    (
+        "software-development",
+        &[
+            "rust",
+            "python",
+            "typescript",
+            "api",
+            "code review",
+            "code-review",
+            "test",
+            "debug",
+            "bug",
+            "git",
+            "refactor",
+            "tdd",
+            "ci ",
+            "docker",
+            "kubernetes",
+            "sql",
+            "postgres",
+            "sqlite",
+            "performance",
+            "migration",
+            "compiler",
+            "browser",
+            "repro",
+            "pull request",
+            "split-pr",
+            "verification",
+        ],
+    ),
 ];
 
 /// Plugin-specific rules first (the manifest text is all `classify` sees); falls back to `classify`.
 pub const PLUGIN_CATEGORIES: &[(&str, &[&str])] = &[
-    ("autonomous-ai-agents", &["agent", "checkpoint", "delegation", "kanban", "session", "skill", "llm", "prompt", "memory", "connector", "mobile"]),
-    ("software-development", &["docs", "drift", "documentation", "lint", "git", "code review", "test-suite"]),
+    (
+        "autonomous-ai-agents",
+        &[
+            "agent",
+            "checkpoint",
+            "delegation",
+            "kanban",
+            "session",
+            "skill",
+            "llm",
+            "prompt",
+            "memory",
+            "connector",
+            "mobile",
+        ],
+    ),
+    (
+        "software-development",
+        &[
+            "docs",
+            "drift",
+            "documentation",
+            "lint",
+            "git",
+            "code review",
+            "test-suite",
+        ],
+    ),
 ];
 
 /// Lowercase alphanumeric tokens: `3d-printable-mechanism-design` → `["3d","printable","mechanism","design"]`.
@@ -89,7 +363,7 @@ pub fn classify(name: &str, text: &str) -> String {
     let sample: String = text.chars().take(4000).collect::<String>().to_lowercase();
     for (cat, kws) in CATEGORIES {
         for kw in *kws {
-            if kw.contains(' ') == false && kw.len() < 5 {
+            if !kw.contains(' ') && kw.len() < 5 {
                 continue;
             }
             if sample.contains(kw) {
@@ -136,52 +410,27 @@ fn now_ts() -> String {
 }
 
 fn modified(p: &Path) -> SystemTime {
-    fs::metadata(p).and_then(|m| m.modified()).unwrap_or(SystemTime::UNIX_EPOCH)
+    fs::metadata(p)
+        .and_then(|m| m.modified())
+        .unwrap_or(SystemTime::UNIX_EPOCH)
 }
 
 fn skip_name(name: &str) -> bool {
-    name.starts_with('.')
-        || matches!(name, "node_modules" | "__pycache__" | ".dupes" | ".evolve")
-}
-
-/// Find every skill directory (dir holding SKILL.md) under `root`, without descending into one.
-fn find_roots(root: &Path) -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    walk(root, &mut out, 0);
-    out
-}
-
-fn walk(dir: &Path, out: &mut Vec<PathBuf>, depth: usize) {
-    if depth > 6 {
-        return;
-    }
-    let Ok(rd) = fs::read_dir(dir) else { return };
-    let mut entries: Vec<_> = rd.flatten().collect();
-    entries.sort_by_key(|e| e.path());
-    for e in entries {
-        let p = e.path();
-        if !e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
-            continue;
-        }
-        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        if skip_name(&name) {
-            continue;
-        }
-        if p.join("SKILL.md").is_file() {
-            out.push(p);
-        } else {
-            walk(&p, out, depth + 1);
-        }
-    }
+    name.starts_with('.') || matches!(name, "node_modules" | "__pycache__" | ".dupes" | ".evolve")
 }
 
 /// Content equality of two skill dirs: relative paths, sizes and exact bytes.
 fn dirs_equal(a: &Path, b: &Path) -> bool {
     fn collect(dir: &Path, base: &Path, out: &mut HashMap<String, Vec<u8>>) -> bool {
-        let Ok(rd) = fs::read_dir(dir) else { return false };
+        let Ok(rd) = fs::read_dir(dir) else {
+            return false;
+        };
         for e in rd.flatten() {
             let p = e.path();
-            let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let name = p
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
             if name == "__pycache__" {
                 continue;
             }
@@ -190,7 +439,11 @@ fn dirs_equal(a: &Path, b: &Path) -> bool {
                     return false;
                 }
             } else if e.file_type().map(|t| t.is_file()).unwrap_or(false) {
-                let rel = p.strip_prefix(base).unwrap_or(&p).to_string_lossy().to_string();
+                let rel = p
+                    .strip_prefix(base)
+                    .unwrap_or(&p)
+                    .to_string_lossy()
+                    .to_string();
                 match fs::read(&p) {
                     Ok(bytes) => {
                         out.insert(rel, bytes);
@@ -214,7 +467,10 @@ fn unique_dest(base: &Path) -> PathBuf {
     if !base.exists() {
         return base.to_path_buf();
     }
-    let name = base.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let name = base
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default();
     let parent = base.parent().map(|p| p.to_path_buf()).unwrap_or_default();
     for i in 2..10_000 {
         let cand = parent.join(format!("{name}-{i}"));
@@ -234,7 +490,8 @@ fn move_dir(src: &Path, dest: &Path) -> Result<(), String> {
     match fs::rename(src, dest) {
         Ok(_) => Ok(()),
         Err(_) => {
-            crate::util::copy_dir_all(src, dest).map_err(|e| format!("copy {}: {e}", src.display()))?;
+            crate::util::copy_dir_all(src, dest)
+                .map_err(|e| format!("copy {}: {e}", src.display()))?;
             fs::remove_dir_all(src).map_err(|e| format!("remove {}: {e}", src.display()))
         }
     }
@@ -275,7 +532,8 @@ impl OrganizeOpts {
 pub fn organize_root(root: &Path, opts: &OrganizeOpts, is_plugin: bool) -> OrganizeReport {
     let mut rep = OrganizeReport::default();
     if !root.is_dir() {
-        rep.errors.push(format!("not a directory: {}", root.display()));
+        rep.errors
+            .push(format!("not a directory: {}", root.display()));
         return rep;
     }
     let mut items: Vec<PathBuf> = Vec::new();
@@ -293,7 +551,10 @@ pub fn organize_root(root: &Path, opts: &OrganizeOpts, is_plugin: bool) -> Organ
         if !e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
             continue;
         }
-        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let name = p
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
         if skip_name(&name) {
             continue;
         }
@@ -305,7 +566,10 @@ pub fn organize_root(root: &Path, opts: &OrganizeOpts, is_plugin: bool) -> Organ
             let mut nested = Vec::new();
             find_items(&p, &mut nested, 0, is_plugin);
             for n in nested {
-                let n_name = n.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+                let n_name = n
+                    .file_name()
+                    .map(|x| x.to_string_lossy().to_string())
+                    .unwrap_or_default();
                 already.push((name.clone(), n_name));
             }
         }
@@ -319,7 +583,10 @@ pub fn organize_root(root: &Path, opts: &OrganizeOpts, is_plugin: bool) -> Organ
 
     for d in items {
         rep.skills_total += 1;
-        let name = d.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let name = d
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
         let text = item_text(&d, is_plugin);
         let cat = if opts.classify_plugins {
             classify_plugin(&name, &text)
@@ -366,7 +633,8 @@ pub fn organize_root(root: &Path, opts: &OrganizeOpts, is_plugin: bool) -> Organ
                     let rel = e.file_name().unwrap_or_default();
                     let to = dest.join(rel);
                     if let Err(err) = move_dir(&e, &to) {
-                        rep.errors.push(format!("move {name}/{}: {err}", rel.to_string_lossy()));
+                        rep.errors
+                            .push(format!("move {name}/{}: {err}", rel.to_string_lossy()));
                         ok = false;
                     }
                 }
@@ -445,7 +713,10 @@ pub fn organize_root(root: &Path, opts: &OrganizeOpts, is_plugin: bool) -> Organ
                 if it.parent() != Some(cdir.as_path()) {
                     continue;
                 }
-                let name = it.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                let name = it
+                    .file_name()
+                    .map(|n| n.to_string_lossy().to_string())
+                    .unwrap_or_default();
                 let text = item_text(&it, false);
                 let newcat = classify(&name, &text);
                 if newcat == *cat || newcat == "other" {
@@ -464,7 +735,9 @@ pub fn organize_root(root: &Path, opts: &OrganizeOpts, is_plugin: bool) -> Organ
                         Ok(_) => {
                             rep.dupes_archived += 1;
                         }
-                        Err(e) => rep.errors.push(format!("archive refile duplicate {name}: {e}")),
+                        Err(e) => rep
+                            .errors
+                            .push(format!("archive refile duplicate {name}: {e}")),
                     }
                 } else {
                     match move_dir(&it, &dest) {
@@ -481,7 +754,7 @@ pub fn organize_root(root: &Path, opts: &OrganizeOpts, is_plugin: bool) -> Organ
     // Same skill filed under two categories (e.g. a hand-curated `apple/` copy and an
     // auto-filed `autonomous-ai-agents/` copy): keep one, archive the rest under `.dupes`.
     if !opts.classify_plugins {
-        dedupe_across_categories(root, &opts, &mut rep);
+        dedupe_across_categories(root, opts, &mut rep);
     }
     rep
 }
@@ -501,20 +774,31 @@ fn dedupe_across_categories(root: &Path, opts: &OrganizeOpts, rep: &mut Organize
         .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
         .map(|e| e.path())
         .filter(|p| {
-            let n = p.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+            let n = p
+                .file_name()
+                .map(|x| x.to_string_lossy().to_string())
+                .unwrap_or_default();
             !skip_name(&n) && !p.join("SKILL.md").is_file()
         })
         .collect();
     cats.sort();
     for cdir in cats {
-        let cat = cdir.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
-        let Ok(rd) = fs::read_dir(&cdir) else { continue };
+        let cat = cdir
+            .file_name()
+            .map(|x| x.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let Ok(rd) = fs::read_dir(&cdir) else {
+            continue;
+        };
         for e in rd.flatten() {
             let p = e.path();
             if !p.is_dir() || !p.join("SKILL.md").is_file() {
                 continue;
             }
-            let name = p.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+            let name = p
+                .file_name()
+                .map(|x| x.to_string_lossy().to_string())
+                .unwrap_or_default();
             by_name.entry(name).or_default().push((cat.clone(), p));
         }
     }
@@ -585,7 +869,10 @@ fn find_items(dir: &Path, out: &mut Vec<PathBuf>, depth: usize, is_plugin: bool)
         if !e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
             continue;
         }
-        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let name = p
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
         if skip_name(&name) {
             continue;
         }
@@ -607,15 +894,18 @@ pub fn organize_plugins_root(plugins_root: &Path, apply: bool) -> OrganizeReport
     organize_root(plugins_root, &opts, true)
 }
 
-pub fn organize_default() -> OrganizeReport {
-    organize_shared_root(&crate::util::home().join(".agents/skills"), true)
-}
-
 /// Every directory holding skills or plugins: the shared library, `~/.hermes/skills`, every
 /// profile's `skills/`, `~/.hermes/plugins` and every profile's `plugins/`. Missing dirs are skipped.
-pub fn organize_everything(shared: &Path, hermes_root: &Path, apply: bool) -> Vec<(String, OrganizeReport)> {
+pub fn organize_everything(
+    shared: &Path,
+    hermes_root: &Path,
+    apply: bool,
+) -> Vec<(String, OrganizeReport)> {
     let mut out: Vec<(String, OrganizeReport)> = Vec::new();
-    out.push((format!("skills {}", shared.display()), organize_shared_root(shared, apply)));
+    out.push((
+        format!("skills {}", shared.display()),
+        organize_shared_root(shared, apply),
+    ));
     let mut skill_roots: Vec<PathBuf> = vec![hermes_root.join("skills")];
     let mut plugin_roots: Vec<PathBuf> = vec![hermes_root.join("plugins")];
     let mut seen_profiles: HashSet<String> = HashSet::new();
@@ -627,7 +917,10 @@ pub fn organize_everything(shared: &Path, hermes_root: &Path, apply: bool) -> Ve
             .collect();
         pdirs.sort();
         for pd in pdirs {
-            let name = pd.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let name = pd
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
             if name.starts_with('.') || !seen_profiles.insert(name) {
                 continue;
             }
@@ -656,12 +949,36 @@ mod tests {
 
     #[test]
     fn classify_examples() {
-        assert_eq!(classify("website-builder", "build responsive websites and landing pages"), "website-builder");
-        assert_eq!(classify("sec-recon", "security recon and pentest"), "security");
-        assert_eq!(classify("creality-k2-printer-ops", "3d printer camera and ports"), "3d-printing");
-        assert_eq!(classify("cloudflare-workers-best-practices", "workers on cloudflare"), "cloudflare");
-        assert_eq!(classify("huggingface-spaces", "deploy gradio apps on huggingface spaces"), "huggingface");
-        assert_eq!(classify("azure-ai-openai-dotnet", "Azure OpenAI SDK for .NET"), "azure");
+        assert_eq!(
+            classify(
+                "website-builder",
+                "build responsive websites and landing pages"
+            ),
+            "website-builder"
+        );
+        assert_eq!(
+            classify("sec-recon", "security recon and pentest"),
+            "security"
+        );
+        assert_eq!(
+            classify("creality-k2-printer-ops", "3d printer camera and ports"),
+            "3d-printing"
+        );
+        assert_eq!(
+            classify("cloudflare-workers-best-practices", "workers on cloudflare"),
+            "cloudflare"
+        );
+        assert_eq!(
+            classify(
+                "huggingface-spaces",
+                "deploy gradio apps on huggingface spaces"
+            ),
+            "huggingface"
+        );
+        assert_eq!(
+            classify("azure-ai-openai-dotnet", "Azure OpenAI SDK for .NET"),
+            "azure"
+        );
         assert_eq!(classify("totally-unknown", "zzz qqq nothing"), "other");
     }
 
@@ -670,20 +987,36 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "pk-cat-{}-{}",
             std::process::id(),
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         let shared = root.join("skills");
         fs::create_dir_all(shared.join("my-website-skill")).unwrap();
-        fs::write(shared.join("my-website-skill/SKILL.md"), "---\nname: my-website-skill\ndescription: build websites and landing pages\n---\n").unwrap();
+        fs::write(
+            shared.join("my-website-skill/SKILL.md"),
+            "---\nname: my-website-skill\ndescription: build websites and landing pages\n---\n",
+        )
+        .unwrap();
         fs::create_dir_all(shared.join("security/already")).unwrap();
-        fs::write(shared.join("security/already/SKILL.md"), "---\nname: already\n---\n").unwrap();
+        fs::write(
+            shared.join("security/already/SKILL.md"),
+            "---\nname: already\n---\n",
+        )
+        .unwrap();
         let dry = organize_shared_root(&shared, false);
         assert_eq!(dry.moved, 1);
-        assert!(shared.join("my-website-skill").exists(), "dry run must not move");
+        assert!(
+            shared.join("my-website-skill").exists(),
+            "dry run must not move"
+        );
         let rep = organize_shared_root(&shared, true);
         assert_eq!(rep.moved, 1, "{rep:?}");
         assert_eq!(rep.already_filed, 1);
-        assert!(shared.join("website-builder/my-website-skill/SKILL.md").is_file());
+        assert!(shared
+            .join("website-builder/my-website-skill/SKILL.md")
+            .is_file());
         assert!(!shared.join("my-website-skill").exists());
         assert!(shared.join("security/already/SKILL.md").is_file());
         let _ = fs::remove_dir_all(&root);
@@ -694,12 +1027,18 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "pk-cat-coll-{}-{}",
             std::process::id(),
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         let shared = root.join("skills");
         for (p, body) in [
             (shared.join("web-thing"), "older flat website skill"),
-            (shared.join("website-builder/web-thing"), "existing filed website skill"),
+            (
+                shared.join("website-builder/web-thing"),
+                "existing filed website skill",
+            ),
         ] {
             fs::create_dir_all(&p).unwrap();
             fs::write(p.join("SKILL.md"), body).unwrap();
@@ -709,7 +1048,10 @@ mod tests {
         assert!(!shared.join("web-thing").exists());
         // filed copy stays reachable; both versions live somewhere
         assert!(shared.join("website-builder/web-thing/SKILL.md").is_file());
-        let dupes: Vec<_> = fs::read_dir(shared.join(".dupes")).unwrap().flatten().collect();
+        let dupes: Vec<_> = fs::read_dir(shared.join(".dupes"))
+            .unwrap()
+            .flatten()
+            .collect();
         assert!(!dupes.is_empty());
         let _ = fs::remove_dir_all(&root);
     }
@@ -721,20 +1063,35 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "pk-cat-self-{}-{}",
             std::process::id(),
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         let shared = root.join("skills");
         fs::create_dir_all(shared.join("cloudflare/references")).unwrap();
-        fs::write(shared.join("cloudflare/SKILL.md"), "---\nname: cloudflare\ndescription: discover cloudflare products\n---\n").unwrap();
+        fs::write(
+            shared.join("cloudflare/SKILL.md"),
+            "---\nname: cloudflare\ndescription: discover cloudflare products\n---\n",
+        )
+        .unwrap();
         fs::write(shared.join("cloudflare/references/notes.md"), "ref").unwrap();
         fs::create_dir_all(shared.join("cloudflare-workers-best-practices")).unwrap();
-        fs::write(shared.join("cloudflare-workers-best-practices/SKILL.md"), "---\nname: cloudflare-workers-best-practices\n---\n").unwrap();
+        fs::write(
+            shared.join("cloudflare-workers-best-practices/SKILL.md"),
+            "---\nname: cloudflare-workers-best-practices\n---\n",
+        )
+        .unwrap();
         let rep = organize_shared_root(&shared, true);
         assert!(rep.errors.is_empty(), "{rep:?}");
         // the master skill now lives inside the category, beside its sibling skill
         assert!(shared.join("cloudflare/cloudflare/SKILL.md").is_file());
-        assert!(shared.join("cloudflare/cloudflare/references/notes.md").is_file());
-        assert!(shared.join("cloudflare/cloudflare-workers-best-practices/SKILL.md").is_file());
+        assert!(shared
+            .join("cloudflare/cloudflare/references/notes.md")
+            .is_file());
+        assert!(shared
+            .join("cloudflare/cloudflare-workers-best-practices/SKILL.md")
+            .is_file());
         // and the category root itself is no longer a skill
         assert!(!shared.join("cloudflare/SKILL.md").exists());
         let again = organize_shared_root(&shared, false);
@@ -748,12 +1105,19 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "pk-cat-dedupe-{}-{}",
             std::process::id(),
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         let shared = root.join("skills");
         for c in ["apple", "productivity"] {
             fs::create_dir_all(shared.join(c).join("notes")).unwrap();
-            fs::write(shared.join(c).join("notes/SKILL.md"), "---\nname: notes\ndescription: notes\n---\n").unwrap();
+            fs::write(
+                shared.join(c).join("notes/SKILL.md"),
+                "---\nname: notes\ndescription: notes\n---\n",
+            )
+            .unwrap();
         }
         let dry = organize_shared_root(&shared, false);
         assert_eq!(dry.dupes_archived, 1, "{dry:?}");
@@ -761,7 +1125,10 @@ mod tests {
         assert!(shared.join("productivity/notes/SKILL.md").is_file());
         let rep = organize_shared_root(&shared, true);
         assert_eq!(rep.dupes_archived, 1, "{rep:?}");
-        assert!(shared.join("apple/notes/SKILL.md").is_file(), "curated category copy is kept");
+        assert!(
+            shared.join("apple/notes/SKILL.md").is_file(),
+            "curated category copy is kept"
+        );
         assert!(!shared.join("productivity/notes").exists());
         let again = organize_shared_root(&shared, false);
         assert_eq!(again.dupes_archived, 0);
@@ -773,17 +1140,32 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "pk-plug-{}-{}",
             std::process::id(),
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         let plugins = root.join("plugins");
         fs::create_dir_all(plugins.join("agent-checkpoint")).unwrap();
-        fs::write(plugins.join("agent-checkpoint/plugin.yaml"), "name: agent-checkpoint\ndescription: budget checkpoint for agent runs\n").unwrap();
+        fs::write(
+            plugins.join("agent-checkpoint/plugin.yaml"),
+            "name: agent-checkpoint\ndescription: budget checkpoint for agent runs\n",
+        )
+        .unwrap();
         fs::create_dir_all(plugins.join("docs-drift")).unwrap();
-        fs::write(plugins.join("docs-drift/plugin.yaml"), "name: docs-drift\ndescription: detect drift between docs and code\n").unwrap();
+        fs::write(
+            plugins.join("docs-drift/plugin.yaml"),
+            "name: docs-drift\ndescription: detect drift between docs and code\n",
+        )
+        .unwrap();
         let rep = organize_plugins_root(&plugins, true);
         assert_eq!(rep.moved, 2, "{rep:?}");
-        assert!(plugins.join("autonomous-ai-agents/agent-checkpoint/plugin.yaml").is_file());
-        assert!(plugins.join("software-development/docs-drift/plugin.yaml").is_file());
+        assert!(plugins
+            .join("autonomous-ai-agents/agent-checkpoint/plugin.yaml")
+            .is_file());
+        assert!(plugins
+            .join("software-development/docs-drift/plugin.yaml")
+            .is_file());
         // re-run is a no-op except counting already filed
         let again = organize_plugins_root(&plugins, false);
         assert_eq!(again.already_filed, 2);

@@ -17,7 +17,11 @@ use std::path::PathBuf;
 use util::{ask, load_settings, save_settings, Settings, Step};
 
 #[derive(Parser, Debug)]
-#[command(name = "hermes-powerkit", version, about = "One-shot Hermes Agent setup with consolidated soul, skills, compression and build rules")]
+#[command(
+    name = "hermes-powerkit",
+    version,
+    about = "One-shot Hermes Agent setup with consolidated soul, skills, compression and build rules"
+)]
 struct Cli {
     /// Where the Powerkit lives / where generated files go. Asked interactively when omitted.
     #[arg(long, global = true)]
@@ -106,7 +110,10 @@ fn resolve_settings(cli: &Cli) -> Settings {
     } else {
         let default_root = s.install_root.clone();
         if !cli.yes && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
-            let answer = ask("Where should the Powerkit live and place what it builds?", &default_root);
+            let answer = ask(
+                "Where should the Powerkit live and place what it builds?",
+                &default_root,
+            );
             s.install_root = answer;
         }
     }
@@ -126,7 +133,10 @@ fn main() {
             let _ = save_settings(&s);
             gui::run_gui();
         }
-        Some(Cmd::Setup { skip_tools, skip_network }) => {
+        Some(Cmd::Setup {
+            skip_tools,
+            skip_network,
+        }) => {
             if !cli.yes && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
                 let answer = ask(&format!("Run setup into {}?", root.display()), "Y");
                 if answer.eq_ignore_ascii_case("n") {
@@ -148,7 +158,10 @@ fn main() {
         }
         Some(Cmd::Reset) => {
             if !cli.yes && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
-                let answer = ask("Reset ~/.hermes (backup first; providers + keys kept)?", "Y");
+                let answer = ask(
+                    "Reset ~/.hermes (backup first; providers + keys kept)?",
+                    "Y",
+                );
                 if answer.eq_ignore_ascii_case("n") {
                     println!("aborted");
                     return;
@@ -183,7 +196,10 @@ fn main() {
                 std::process::exit(1);
             }
         }
-        Some(Cmd::BackupHome { apply, move_originals }) => {
+        Some(Cmd::BackupHome {
+            apply,
+            move_originals,
+        }) => {
             s.backup_root = s.backup_root.trim().to_string();
             let steps = backup::run(&PathBuf::from(&s.backup_root), apply, move_originals);
             print_steps(&steps);
@@ -202,7 +218,12 @@ fn main() {
             let _ = save_settings(&s);
             let rep = profiles::sync_default_skills();
             let st = profiles::ensure_default_sees_shared();
-            println!("{} {}: {}", if st.ok { "✓" } else { "✗" }, st.name, st.detail);
+            println!(
+                "{} {}: {}",
+                if st.ok { "✓" } else { "✗" },
+                st.name,
+                st.detail
+            );
             println!(
                 "✓ default-skills-sync: {} skill(s) in the shared library, {} copied in from {} profile(s)",
                 rep.shared_skill_count, rep.copied, rep.profiles_scanned
@@ -214,7 +235,11 @@ fn main() {
                 std::process::exit(1);
             }
         }
-        Some(Cmd::Scan { roots, dry_run, max_depth }) => {
+        Some(Cmd::Scan {
+            roots,
+            dry_run,
+            max_depth,
+        }) => {
             let _ = save_settings(&s);
             let opts = scan::ScanOpts {
                 roots: roots.into_iter().map(PathBuf::from).collect(),

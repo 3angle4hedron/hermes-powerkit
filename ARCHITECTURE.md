@@ -1,0 +1,43 @@
+# Architecture
+
+`hermes-powerkit` is a single Rust binary (plus an `egui` GUI in the same crate) that sets up, repairs and keeps a Hermes Agent install in shape.
+
+```
+src/
+  main.rs          clap CLI — every command maps to one module call
+  setup.rs         SOUL.md, AGENTS.md, bundled skills, Hermes config keys, plugins, MCP, LSP, consolidate
+  consolidate.rs   merge profile skills into the shared library, file by category, dedupe, fold LESSONS.md
+  categories.rs    skill/plugin categorisation rules, collision + duplicate archiving (.dupes/<ts>/)
+  profiles.rs      default-skill sync, new-profile wizard (default SOUL + role), sync-souls
+  hermes_patch.rs  idempotent patch to Hermes's own profile seeding (new SOUL from default SOUL)
+  lessons.rs       Rust fold of LESSONS.md into SKILL.md (replaces the shared Python consolidator)
+  scan.rs          PC + backup-drive scan: import skills, stage knowledge bases into The Researcher
+  backup.rs        classify home folders, copy builds to the backup drive (copy verified before move)
+  doctor.rs        environment checks (tools, config, SOUL/AGENTS, skills, LSP, plugins, backup drive)
+  reset.rs         backup, keep keys/providers, archive the rest, clean config, re-run setup
+  gui.rs           eframe/egui front end over the same functions
+  util.rs          paths, shell helpers, Step type, copy_dir_all, archive_path, ask
+crates/
+  atlas/           prior-art indexer (bundled Rust crate)
+  squeeze/         repo packer (bundled Rust crate)
+assets/
+  SOUL.md          default SOUL written to ~/.hermes/SOUL.md
+  AGENTS.md        shared working rules written to ~/AGENTS.md
+  skills/          bundled skills compiled into the binary (include_str!), deployed to ~/.agents/skills/<category>/
+  plugins/         bundled Hermes plugins (docs-drift, agent-checkpoint)
+```
+
+## Data flow
+
+- **Default profile** = `~/.hermes` (root). It reads `~/.agents/skills` through `skills.external_dirs`.
+- **Shared library** = `~/.agents/skills/<category>/<skill>/SKILL.md`. Every profile's skills are merged in by `default-skills` / `consolidate`; duplicates are archived under `.dupes/<timestamp>/`, never deleted.
+- **Plugins** = `~/.hermes/plugins/<category>/<plugin>/plugin.yaml` and per-profile `plugins/`.
+- **The Researcher** (`~/.config/researcher/`) receives knowledge-base docs staged under `powerkit/<slug>/` by `scan`.
+- **Reports** (`consolidation-report.json`, `scan-report.json`, `knowledge-base.md`) are written to the path given by `--dest` (asked interactively when omitted).
+
+## Invariants
+
+- No destructive deletes: replacements archive to `attic/` or `.dupes/<timestamp>/`.
+- Every step returns a `Step { name, ok, detail }` and the CLI exits non-zero when a step fails.
+- Classification is deterministic: token/prefix on the name first, then body text; a re-run is a no-op.
+- The Hermes patch only touches the known stock seeding line and detects its own marker, so re-running is safe.

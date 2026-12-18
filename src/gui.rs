@@ -34,7 +34,12 @@ impl App {
     fn push_steps(&mut self, title: &str, steps: Vec<Step>) {
         self.log.push(format!("── {title} ──"));
         for s in &steps {
-            self.log.push(format!("{} {}: {}", if s.ok { "✓" } else { "✗" }, s.name, s.detail));
+            self.log.push(format!(
+                "{} {}: {}",
+                if s.ok { "✓" } else { "✗" },
+                s.name,
+                s.detail
+            ));
         }
         self.last = steps;
     }
@@ -90,7 +95,7 @@ impl eframe::App for App {
                     }
                     if ui.button("Consolidate").clicked() {
                         let rep = crate::consolidate::run(std::path::Path::new(&self.install_root));
-                        self.log.push(format!("── consolidate ──"));
+                        self.log.push("── consolidate ──".to_string());
                         self.log.push(format!(
                             "{} skills, {} copied in, {} duplicates archived, consolidator {}",
                             rep.shared_skill_count,

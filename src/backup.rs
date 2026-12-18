@@ -28,11 +28,29 @@ const RSYNC_EXCLUDES: &[&str] = &[
 
 fn is_excluded_dir(name: &str) -> Option<&'static str> {
     let lower = name.to_lowercase();
-    let reinstallable = ["android", "unity", "go", "sysroot", "sysroot-gdb", "opt", "vms", "models", "applications", "apps", "cache"];
+    let reinstallable = [
+        "android",
+        "unity",
+        "go",
+        "sysroot",
+        "sysroot-gdb",
+        "opt",
+        "vms",
+        "models",
+        "applications",
+        "apps",
+        "cache",
+    ];
     if reinstallable.iter().any(|x| lower == *x) || lower.starts_with("sysroot") {
         return Some("reinstallable / toolchain");
     }
-    let games = ["melee-build", "gmod-katamari", "games", "eni-fox-build", "r1build"];
+    let games = [
+        "melee-build",
+        "gmod-katamari",
+        "games",
+        "eni-fox-build",
+        "r1build",
+    ];
     if games.iter().any(|x| lower == *x) {
         return Some("game build");
     }
@@ -40,7 +58,15 @@ fn is_excluded_dir(name: &str) -> Option<&'static str> {
     if three_d.iter().any(|x| lower == *x) {
         return Some("3D print / model");
     }
-    let junk = ["downloads", "videos", "pictures", "music", "public", "templates", "documents"];
+    let junk = [
+        "downloads",
+        "videos",
+        "pictures",
+        "music",
+        "public",
+        "templates",
+        "documents",
+    ];
     if junk.iter().any(|x| lower == *x) {
         return Some("user media / not a build");
     }
@@ -54,8 +80,20 @@ fn build_roots() -> Vec<(PathBuf, String)> {
     let h = home();
     let mut roots: Vec<(PathBuf, String)> = Vec::new();
     for sub in [
-        "projects", "Projects", "github-publish", "sites", "Commander", "quiet", "VR_Jarvis", "AI-BACKUPS", "ghidra-work",
-        "arena-base", "research", "bin", "pc-app-driver", "bridge-demo",
+        "projects",
+        "Projects",
+        "github-publish",
+        "sites",
+        "Commander",
+        "quiet",
+        "VR_Jarvis",
+        "AI-BACKUPS",
+        "ghidra-work",
+        "arena-base",
+        "research",
+        "bin",
+        "pc-app-driver",
+        "bridge-demo",
     ] {
         let p = h.join(sub);
         if p.is_dir() {
@@ -96,7 +134,10 @@ fn fast_size(p: &Path) -> u64 {
     if !ok {
         return 0;
     }
-    out.split_whitespace().next().and_then(|n| n.parse::<u64>().ok()).unwrap_or(0)
+    out.split_whitespace()
+        .next()
+        .and_then(|n| n.parse::<u64>().ok())
+        .unwrap_or(0)
 }
 
 pub fn scan() -> Vec<Item> {
@@ -107,7 +148,10 @@ pub fn scan() -> Vec<Item> {
 
     // Explicit build roots: expand one level for projects/github-publish, else keep as one item.
     for (root, kind) in &roots {
-        let expand = root.file_name().map(|n| n == "projects" || n == "Projects" || n == "github-publish" || n == "sites").unwrap_or(false);
+        let expand = root
+            .file_name()
+            .map(|n| n == "projects" || n == "Projects" || n == "github-publish" || n == "sites")
+            .unwrap_or(false);
         if expand {
             if let Ok(rd) = fs::read_dir(root) {
                 for e in rd.flatten() {
@@ -152,7 +196,7 @@ pub fn scan() -> Vec<Item> {
             if !p.is_dir() {
                 continue;
             }
-            if root_paths.iter().any(|r| *r == p) {
+            if root_paths.contains(&p) {
                 continue;
             }
             if name == "Desktop" {
@@ -177,7 +221,7 @@ pub fn scan() -> Vec<Item> {
             }
         }
     }
-    items.sort_by(|a, b| b.size.cmp(&a.size));
+    items.sort_by_key(|a| std::cmp::Reverse(a.size));
     items
 }
 
@@ -190,7 +234,12 @@ pub fn run(backup_root: &Path, apply: bool, move_originals: bool) -> Vec<Step> {
     steps.push(Step::new(
         "backup-home:plan",
         true,
-        format!("{} build folder(s), {} to back up -> {}", selected.len(), human_bytes(total), backup_root.display()),
+        format!(
+            "{} build folder(s), {} to back up -> {}",
+            selected.len(),
+            human_bytes(total),
+            backup_root.display()
+        ),
     ));
 
     if !apply {
@@ -203,7 +252,11 @@ pub fn run(backup_root: &Path, apply: bool, move_originals: bool) -> Vec<Step> {
                 if i.include { "BACKUP" } else { "skip" }
             );
         }
-        steps.push(Step::new("backup-home:dry-run", true, "dry run — pass --apply to copy (copy is verified before any move)"));
+        steps.push(Step::new(
+            "backup-home:dry-run",
+            true,
+            "dry run — pass --apply to copy (copy is verified before any move)",
+        ));
         return steps;
     }
 
@@ -232,7 +285,11 @@ pub fn run(backup_root: &Path, apply: bool, move_originals: bool) -> Vec<Step> {
         let (ok, out) = sh("rsync", &arg_refs);
         if !ok {
             failed += 1;
-            steps.push(Step::new(&format!("backup-home:{}", rel.display()), false, out.lines().last().unwrap_or("rsync failed").to_string()));
+            steps.push(Step::new(
+                &format!("backup-home:{}", rel.display()),
+                false,
+                out.lines().last().unwrap_or("rsync failed").to_string(),
+            ));
             continue;
         }
         let src_files = count_files(&src);
@@ -259,13 +316,21 @@ pub fn run(backup_root: &Path, apply: bool, move_originals: bool) -> Vec<Step> {
             let (ok_del, _) = sh("rsync", &del_refs);
             if ok_del {
                 // remove now-empty directories (leave excluded heavy dirs in place)
-                let _ = sh("find", &[&src.to_string_lossy(), "-type", "d", "-empty", "-delete"]);
+                let _ = sh(
+                    "find",
+                    &[&src.to_string_lossy(), "-type", "d", "-empty", "-delete"],
+                );
             }
         }
         steps.push(Step::new(
             &format!("backup-home:{}", rel.display()),
             verified,
-            format!("{} -> {} ({} files)", human_bytes(item.size), dest.display(), dest_files),
+            format!(
+                "{} -> {} ({} files)",
+                human_bytes(item.size),
+                dest.display(),
+                dest_files
+            ),
         ));
     }
     let _ = fs::create_dir_all(&dest_root);
@@ -276,7 +341,13 @@ pub fn run(backup_root: &Path, apply: bool, move_originals: bool) -> Vec<Step> {
     steps.push(Step::new(
         "backup-home",
         failed == 0,
-        format!("{}/{} folder(s) copied to {}; manifest at {}", selected.len() - failed, selected.len(), dest_root.display(), dest_root.join("manifest.json").display()),
+        format!(
+            "{}/{} folder(s) copied to {}; manifest at {}",
+            selected.len() - failed,
+            selected.len(),
+            dest_root.display(),
+            dest_root.join("manifest.json").display()
+        ),
     ));
     steps
 }

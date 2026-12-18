@@ -57,7 +57,9 @@ pub fn save_settings(s: &Settings) -> anyhow::Result<()> {
 }
 
 pub fn home() -> PathBuf {
-    env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
+    env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."))
 }
 
 pub fn now_ts() -> String {
@@ -68,11 +70,15 @@ pub fn now_ts() -> String {
 }
 
 /// Resolve the Hermes home. If HERMES_HOME points at a profile dir
-/// (~/.hermes/profiles/<name>), return the root (~/.hermes).
+/// (~/.hermes/profiles/`<name>`), return the root (~/.hermes).
 pub fn hermes_home() -> PathBuf {
     if let Some(h) = env::var_os("HERMES_HOME") {
         let p = PathBuf::from(h);
-        if p.parent().and_then(|x| x.file_name()).map(|n| n == "profiles").unwrap_or(false) {
+        if p.parent()
+            .and_then(|x| x.file_name())
+            .map(|n| n == "profiles")
+            .unwrap_or(false)
+        {
             if let Some(root) = p.parent().and_then(|x| x.parent()) {
                 return root.to_path_buf();
             }
@@ -80,16 +86,6 @@ pub fn hermes_home() -> PathBuf {
         return p;
     }
     home().join(".hermes")
-}
-
-pub fn current_profile_home() -> PathBuf {
-    if let Some(h) = env::var_os("HERMES_HOME") {
-        let p = PathBuf::from(h);
-        if p.join("config.yaml").exists() || p.parent().and_then(|x| x.file_name()).map(|n| n == "profiles").unwrap_or(false) {
-            return p;
-        }
-    }
-    hermes_home()
 }
 
 pub fn which(prog: &str) -> Option<PathBuf> {
@@ -156,14 +152,6 @@ pub fn sh_home_tail(program: &str, args: &[&str], hermes_home: &Path, n: usize) 
     (ok, lines[start..].join("\n"))
 }
 
-/// Run a command and return only the last `n` lines of output for reports.
-pub fn sh_tail(program: &str, args: &[&str], n: usize) -> (bool, String) {
-    let (ok, out) = sh(program, args);
-    let lines: Vec<&str> = out.lines().collect();
-    let start = lines.len().saturating_sub(n);
-    (ok, lines[start..].join("\n"))
-}
-
 pub fn ask(question: &str, default: &str) -> String {
     let stdin = io::stdin();
     if !stdin.is_terminal() {
@@ -213,20 +201,6 @@ pub fn count_files(dir: &Path) -> u64 {
     n
 }
 
-pub fn dir_size(dir: &Path) -> u64 {
-    let mut total = 0;
-    if let Ok(rd) = fs::read_dir(dir) {
-        for e in rd.flatten() {
-            match e.metadata() {
-                Ok(m) if m.is_dir() => total += dir_size(&e.path()),
-                Ok(m) => total += m.len(),
-                Err(_) => {}
-            }
-        }
-    }
-    total
-}
-
 pub fn human_bytes(b: u64) -> String {
     let f = b as f64;
     if f >= 1024.0 * 1024.0 * 1024.0 {
@@ -249,16 +223,21 @@ pub struct Step {
 
 impl Step {
     pub fn new(name: &str, ok: bool, detail: impl Into<String>) -> Self {
-        Step { name: name.to_string(), ok, detail: detail.into() }
+        Step {
+            name: name.to_string(),
+            ok,
+            detail: detail.into(),
+        }
     }
 }
 
-pub fn log_line(msg: &str) {
-    println!("{msg}");
-}
-
 /// Backup a path into `<attic>/<ts>/<name>` by moving it. Returns the destination.
-pub fn archive_path(attic: &Path, ts: &str, path: &Path, name: &str) -> anyhow::Result<Option<PathBuf>> {
+pub fn archive_path(
+    attic: &Path,
+    ts: &str,
+    path: &Path,
+    name: &str,
+) -> anyhow::Result<Option<PathBuf>> {
     if !path.exists() && !path.symlink_metadata().is_ok() {
         return Ok(None);
     }

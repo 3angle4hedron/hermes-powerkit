@@ -31,8 +31,15 @@ pub struct Report {
 
 fn is_vendor_skill(path: &Path, skills_root: &Path) -> bool {
     const VENDOR: &[&str] = &[
-        "openai-plugins", "nvidia", "anthropic-knowledge-work", "microsoft", "awslabs-cao",
-        "anthropic-skills", "cloudflare", "huggingface", "vercel",
+        "openai-plugins",
+        "nvidia",
+        "anthropic-knowledge-work",
+        "microsoft",
+        "awslabs-cao",
+        "anthropic-skills",
+        "cloudflare",
+        "huggingface",
+        "vercel",
     ];
     if let Ok(rel) = path.strip_prefix(skills_root) {
         if let Some(first) = rel.components().next() {
@@ -52,8 +59,15 @@ fn find_skill_files(dir: &Path, out: &mut Vec<PathBuf>, depth: usize) {
         let p = e.path();
         let ty = e.file_type().ok();
         if ty.map(|t| t.is_dir()).unwrap_or(false) {
-            let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            if name == ".dupes" || name == ".evolve" || name == "__pycache__" || name == "node_modules" {
+            let name = p
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
+            if name == ".dupes"
+                || name == ".evolve"
+                || name == "__pycache__"
+                || name == "node_modules"
+            {
                 continue;
             }
             if p.join("SKILL.md").is_file() {
@@ -66,7 +80,9 @@ fn find_skill_files(dir: &Path, out: &mut Vec<PathBuf>, depth: usize) {
 }
 
 fn modified(p: &Path) -> SystemTime {
-    fs::metadata(p).and_then(|m| m.modified()).unwrap_or(SystemTime::UNIX_EPOCH)
+    fs::metadata(p)
+        .and_then(|m| m.modified())
+        .unwrap_or(SystemTime::UNIX_EPOCH)
 }
 
 pub fn run(install_root: &Path) -> Report {
@@ -120,8 +136,13 @@ pub fn run(install_root: &Path) -> Report {
     }
 
     for skill_md in candidates {
-        let Some(skill_dir) = skill_md.parent() else { continue };
-        let name = skill_dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let Some(skill_dir) = skill_md.parent() else {
+            continue;
+        };
+        let name = skill_dir
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
         if name.is_empty() {
             continue;
         }

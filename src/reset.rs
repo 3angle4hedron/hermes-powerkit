@@ -14,10 +14,21 @@ pub fn run(install_root: &Path) -> Vec<Step> {
 
     // 1. Full Hermes backup (zip) before touching anything.
     let zip_path = backups.join(format!("hermes-backup-{ts}.zip"));
-    let hermes = which("hermes").map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "hermes".to_string());
+    let hermes = which("hermes")
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_else(|| "hermes".to_string());
     let (ok_backup, out_backup) = sh_home(
         &hermes,
-        &["backup", "--quick", "-l", "powerkit-reset", "-o", &zip_path.to_string_lossy(), "--keep", "5"],
+        &[
+            "backup",
+            "--quick",
+            "-l",
+            "powerkit-reset",
+            "-o",
+            &zip_path.to_string_lossy(),
+            "--keep",
+            "5",
+        ],
         &hh,
     );
     steps.push(Step::new(
@@ -26,7 +37,10 @@ pub fn run(install_root: &Path) -> Vec<Step> {
         if ok_backup {
             format!("full backup -> {}", zip_path.display())
         } else {
-            format!("hermes backup failed: {}", out_backup.lines().last().unwrap_or(""))
+            format!(
+                "hermes backup failed: {}",
+                out_backup.lines().last().unwrap_or("")
+            )
         },
     ));
 
@@ -60,18 +74,29 @@ pub fn run(install_root: &Path) -> Vec<Step> {
             let name = e.file_name().to_string_lossy().to_string();
             let p = e.path();
             let is_cfg = name.starts_with("config.yaml");
-            let is_target = is_cfg || name == "SOUL.md" || name == "skills" || name == "plugins" || name == "lsp";
-            if is_target {
-                if archive_path(&attic, &format!("reset-{ts}"), &p, &name).ok().flatten().is_some() {
-                    archived.push(name);
-                }
+            let is_target = is_cfg
+                || name == "SOUL.md"
+                || name == "skills"
+                || name == "plugins"
+                || name == "lsp";
+            if is_target
+                && archive_path(&attic, &format!("reset-{ts}"), &p, &name)
+                    .ok()
+                    .flatten()
+                    .is_some()
+            {
+                archived.push(name);
             }
         }
     }
     steps.push(Step::new(
         "reset:archive",
         true,
-        format!("archived to {}: {}", attic.join(format!("reset-{ts}")).display(), archived.join(", ")),
+        format!(
+            "archived to {}: {}",
+            attic.join(format!("reset-{ts}")).display(),
+            archived.join(", ")
+        ),
     ));
 
     // 5. Write a minimal, clean config: model (providers kept) + config version only.
@@ -90,7 +115,11 @@ pub fn run(install_root: &Path) -> Vec<Step> {
         }
     };
     match fs::write(&cfg_path, cfg_text) {
-        Ok(_) => steps.push(Step::new("reset:config", true, "wrote clean config.yaml (model/providers kept)")),
+        Ok(_) => steps.push(Step::new(
+            "reset:config",
+            true,
+            "wrote clean config.yaml (model/providers kept)",
+        )),
         Err(e) => {
             steps.push(Step::new("reset:config", false, e.to_string()));
             return steps;

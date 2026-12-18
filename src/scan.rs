@@ -60,16 +60,48 @@ fn push_cap(v: &mut Vec<String>, s: String) {
 
 fn skip_dir(name: &str) -> bool {
     const SKIP: &[&str] = &[
-        ".git", "node_modules", "target", "__pycache__", ".cache", ".rustup", ".cargo",
-        ".npm", ".nvm", ".bun", ".venv", "venv", "env", "site-packages", ".tox",
-        ".mypy_cache", ".pytest_cache", ".next", ".gradle", ".m2", "attic", ".evolve",
-        "snap", ".android", ".android-keystores", "proc", "sys", "dev", ".dupes",
+        ".git",
+        "node_modules",
+        "target",
+        "__pycache__",
+        ".cache",
+        ".rustup",
+        ".cargo",
+        ".npm",
+        ".nvm",
+        ".bun",
+        ".venv",
+        "venv",
+        "env",
+        "site-packages",
+        ".tox",
+        ".mypy_cache",
+        ".pytest_cache",
+        ".next",
+        ".gradle",
+        ".m2",
+        "attic",
+        ".evolve",
+        "snap",
+        ".android",
+        ".android-keystores",
+        "proc",
+        "sys",
+        "dev",
+        ".dupes",
     ];
     if SKIP.contains(&name) {
         return true;
     }
     if name.starts_with('.') {
-        const KEEP: &[&str] = &[".agents", ".hermes", ".claude", ".codex", ".openclaw", ".config"];
+        const KEEP: &[&str] = &[
+            ".agents",
+            ".hermes",
+            ".claude",
+            ".codex",
+            ".openclaw",
+            ".config",
+        ];
         return !KEEP.contains(&name);
     }
     false
@@ -127,11 +159,23 @@ pub fn default_roots() -> Vec<PathBuf> {
             let fstype = it.next().unwrap_or("");
             if !matches!(
                 fstype,
-                "ext4" | "ext3" | "ntfs" | "ntfs3" | "fuseblk" | "vfat" | "exfat" | "btrfs" | "xfs" | "fuse"
+                "ext4"
+                    | "ext3"
+                    | "ntfs"
+                    | "ntfs3"
+                    | "fuseblk"
+                    | "vfat"
+                    | "exfat"
+                    | "btrfs"
+                    | "xfs"
+                    | "fuse"
             ) {
                 continue;
             }
-            if !(mp.starts_with("/media/") || mp.starts_with("/run/media/") || mp.starts_with("/mnt/")) {
+            if !(mp.starts_with("/media/")
+                || mp.starts_with("/run/media/")
+                || mp.starts_with("/mnt/"))
+            {
                 continue;
             }
             let p = PathBuf::from(mp);
@@ -139,7 +183,10 @@ pub fn default_roots() -> Vec<PathBuf> {
                 continue;
             }
             // Skip the backup drive itself or anything nested under an existing root.
-            if roots.iter().any(|r| p == *r || p.starts_with(r) || r.starts_with(&p)) {
+            if roots
+                .iter()
+                .any(|r| p == *r || p.starts_with(r) || r.starts_with(&p))
+            {
                 continue;
             }
             roots.push(p);
@@ -165,10 +212,16 @@ impl<'a> Walker<'a> {
             .unwrap_or_default();
         if lower_dir.contains("knowledge") || lower_dir.contains("hermes") {
             if lower_dir.contains("knowledge") {
-                push_cap(&mut self.rep.knowledge_bases, dir.to_string_lossy().to_string());
+                push_cap(
+                    &mut self.rep.knowledge_bases,
+                    dir.to_string_lossy().to_string(),
+                );
             }
             if lower_dir.contains("hermes") && depth <= 6 {
-                push_cap(&mut self.rep.hermes_builds, dir.to_string_lossy().to_string());
+                push_cap(
+                    &mut self.rep.hermes_builds,
+                    dir.to_string_lossy().to_string(),
+                );
             }
         }
         let mut entries: Vec<_> = rd.flatten().collect();
@@ -177,7 +230,10 @@ impl<'a> Walker<'a> {
         for e in entries {
             let p = e.path();
             let ft = e.file_type();
-            let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let name = p
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
             if ft.map(|t| t.is_dir()).unwrap_or(false) {
                 if skip_dir(&name) {
                     continue;
@@ -198,7 +254,10 @@ impl<'a> Walker<'a> {
                 "AGENTS.md" | "CLAUDE.md" => {
                     push_cap(&mut self.rep.rule_files, p.to_string_lossy().to_string())
                 }
-                "knowledge-base.md" => push_cap(&mut self.rep.knowledge_bases, p.to_string_lossy().to_string()),
+                "knowledge-base.md" => push_cap(
+                    &mut self.rep.knowledge_bases,
+                    p.to_string_lossy().to_string(),
+                ),
                 "Cargo.toml" => self.rep.rust_projects += 1,
                 _ => {}
             }
@@ -218,20 +277,30 @@ impl<'a> Walker<'a> {
             .map(|n| slug(&n))
             .filter(|n| !n.is_empty())
             .unwrap_or_else(|| slug(&dir_name));
-        let name = if raw_name.is_empty() { slug(&dir_name) } else { raw_name };
+        let name = if raw_name.is_empty() {
+            slug(&dir_name)
+        } else {
+            raw_name
+        };
         if name.is_empty() || self.seen_skills.contains(&name) {
             return;
         }
         self.seen_skills.insert(name.clone());
         self.rep.skills_found += 1;
-        push_cap(&mut self.rep.skill_sources, src.to_string_lossy().to_string());
+        push_cap(
+            &mut self.rep.skill_sources,
+            src.to_string_lossy().to_string(),
+        );
         let dest = self.shared.join(&name);
         if dest.join("SKILL.md").is_file() {
             self.rep.skills_present += 1;
             return;
         }
         if self.opts.dry_run {
-            push_cap(&mut self.rep.imported_skills, format!("{name} (would copy)"));
+            push_cap(
+                &mut self.rep.imported_skills,
+                format!("{name} (would copy)"),
+            );
             return;
         }
         match copy_dir_all(src, &dest) {
@@ -264,7 +333,9 @@ pub fn run(opts: &ScanOpts) -> ScanReport {
     };
     for r in &roots {
         if !r.is_dir() {
-            w.rep.errors.push(format!("not a directory: {}", r.display()));
+            w.rep
+                .errors
+                .push(format!("not a directory: {}", r.display()));
             continue;
         }
         w.rep.roots.push(r.to_string_lossy().to_string());
@@ -305,7 +376,10 @@ pub fn write_report(install_root: &Path, rep: &ScanReport) -> std::io::Result<()
         rep.skills_found, rep.skills_imported, rep.skills_present
     ));
     if !rep.imported_skills.is_empty() {
-        add.push_str(&format!("  - imported: {}\n", rep.imported_skills.join(", ")));
+        add.push_str(&format!(
+            "  - imported: {}\n",
+            rep.imported_skills.join(", ")
+        ));
     }
     if rep.researcher_staged > 0 {
         add.push_str(&format!(
@@ -313,7 +387,11 @@ pub fn write_report(install_root: &Path, rep: &ScanReport) -> std::io::Result<()
             rep.researcher_staged,
             rep.researcher_library,
             rep.researcher_sets.join(", "),
-            if rep.researcher_synced { "ok" } else { "not run" }
+            if rep.researcher_synced {
+                "ok"
+            } else {
+                "not run"
+            }
         ));
     }
     add.push_str(&format!("- rust projects seen: {}\n", rep.rust_projects));
@@ -367,7 +445,14 @@ pub fn researcher_library() -> (PathBuf, PathBuf) {
 fn kb_slug(path: &str) -> String {
     let mut out = String::new();
     let mut dash = false;
-    for c in path.trim_end_matches('/').rsplit('/').next().unwrap_or("").to_lowercase().chars() {
+    for c in path
+        .trim_end_matches('/')
+        .rsplit('/')
+        .next()
+        .unwrap_or("")
+        .to_lowercase()
+        .chars()
+    {
         if c.is_ascii_alphanumeric() {
             out.push(c);
             dash = false;
@@ -377,7 +462,11 @@ fn kb_slug(path: &str) -> String {
         }
     }
     let s = out.trim_matches('-').to_string();
-    if s.is_empty() { "kb".to_string() } else { s.chars().take(40).collect() }
+    if s.is_empty() {
+        "kb".to_string()
+    } else {
+        s.chars().take(40).collect()
+    }
 }
 
 fn collect_docs(dir: &Path, out: &mut Vec<PathBuf>, depth: usize, limit: usize) {
@@ -390,14 +479,21 @@ fn collect_docs(dir: &Path, out: &mut Vec<PathBuf>, depth: usize, limit: usize) 
             return;
         }
         let p = e.path();
-        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let name = p
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
         if e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
             if skip_dir(&name) {
                 continue;
             }
             collect_docs(&p, out, depth + 1, limit);
         } else {
-            let ext = p.extension().and_then(|x| x.to_str()).unwrap_or("").to_lowercase();
+            let ext = p
+                .extension()
+                .and_then(|x| x.to_str())
+                .unwrap_or("")
+                .to_lowercase();
             if matches!(ext.as_str(), "md" | "txt" | "html" | "htm" | "pdf") {
                 let size = e.metadata().map(|m| m.len()).unwrap_or(0);
                 if size > 0 && size <= 5 * 1024 * 1024 {
@@ -463,9 +559,7 @@ pub fn stage_to_researcher(rep: &mut ScanReport, dry_run: bool) -> bool {
             rep.researcher_staged += copied;
         }
         if !cfg_text.contains(&format!("[sets.{slug}]")) && !dry_run {
-            cfg_text.push_str(&format!(
-                "\n[sets.{slug}]\ndocs = [\"{prefix}/*\"]\n"
-            ));
+            cfg_text.push_str(&format!("\n[sets.{slug}]\ndocs = [\"{prefix}/*\"]\n"));
             cfg_changed = true;
         }
         if !slugs.contains(&slug) {
@@ -564,12 +658,15 @@ mod tests {
             dry_run: true,
         });
         assert_eq!(rep.skills_found, 1, "{rep:?}");
-        assert_eq!(rep.skills_present + 0, if before { 1 } else { 0 });
+        assert_eq!(rep.skills_present, if before { 1 } else { 0 });
         assert!(rep.soul_files.iter().any(|p| p.ends_with("SOUL.md")));
         assert!(rep.rule_files.iter().any(|p| p.ends_with("AGENTS.md")));
         assert_eq!(rep.packs.len(), 1);
         assert_eq!(rep.rust_projects, 1);
-        assert!(rep.knowledge_bases.iter().any(|p| p.contains("my-knowledge-base")));
+        assert!(rep
+            .knowledge_bases
+            .iter()
+            .any(|p| p.contains("my-knowledge-base")));
         assert!(!rep.skill_sources.iter().any(|p| p.contains("node_modules")));
         // write a report into a temp install root
         let ir = root.join("out");

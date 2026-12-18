@@ -45,7 +45,10 @@ fn walk_skill_dirs(dir: &Path, out: &mut Vec<PathBuf>, depth: usize) {
         if !is_dir {
             continue;
         }
-        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let name = p
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
         if name.starts_with('.') || name == "__pycache__" || name == "node_modules" {
             continue;
         }
@@ -83,7 +86,10 @@ pub fn sync_default_skills_at(home_dir: &Path, hermes_dir: &Path) -> SyncReport 
             .collect();
         pdirs.sort();
         for pd in pdirs {
-            let name = pd.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let name = pd
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
             if name.starts_with('.') {
                 continue;
             }
@@ -158,13 +164,20 @@ pub fn ensure_default_sees_shared() -> Step {
             if ok {
                 format!("skills.external_dirs set to {shared_s}")
             } else {
-                format!("hermes config set failed: {}", out.lines().last().unwrap_or(""))
+                format!(
+                    "hermes config set failed: {}",
+                    out.lines().last().unwrap_or("")
+                )
             },
         );
     }
     // Fallback: edit config.yaml with serde_yaml.
     let Ok(text) = fs::read_to_string(&cfg_path) else {
-        return Step::new("default-skills", false, format!("cannot read {}", cfg_path.display()));
+        return Step::new(
+            "default-skills",
+            false,
+            format!("cannot read {}", cfg_path.display()),
+        );
     };
     let mut v: serde_yaml::Value = match serde_yaml::from_str(&text) {
         Ok(v) => v,
@@ -175,7 +188,10 @@ pub fn ensure_default_sees_shared() -> Step {
     };
     let skills_key = serde_yaml::Value::String("skills".into());
     if !root.contains_key(&skills_key) {
-        root.insert(skills_key.clone(), serde_yaml::Value::Mapping(Default::default()));
+        root.insert(
+            skills_key.clone(),
+            serde_yaml::Value::Mapping(Default::default()),
+        );
     }
     let Some(skills) = root.get_mut(&skills_key).and_then(|x| x.as_mapping_mut()) else {
         return Step::new("default-skills", false, "skills is not a mapping");
@@ -192,9 +208,20 @@ pub fn ensure_default_sees_shared() -> Step {
             seq.push(serde_yaml::Value::String(shared_s.clone()));
         }
     }
-    match serde_yaml::to_string(&v).map_err(|e| e.to_string()).and_then(|s| fs::write(&cfg_path, s).map_err(|e| e.to_string())) {
-        Ok(_) => Step::new("default-skills", true, format!("added {shared_s} to skills.external_dirs")),
-        Err(e) => Step::new("default-skills", false, format!("write {}: {e}", cfg_path.display())),
+    match serde_yaml::to_string(&v)
+        .map_err(|e| e.to_string())
+        .and_then(|s| fs::write(&cfg_path, s).map_err(|e| e.to_string()))
+    {
+        Ok(_) => Step::new(
+            "default-skills",
+            true,
+            format!("added {shared_s} to skills.external_dirs"),
+        ),
+        Err(e) => Step::new(
+            "default-skills",
+            false,
+            format!("write {}: {e}", cfg_path.display()),
+        ),
     }
 }
 
@@ -210,10 +237,9 @@ pub fn validate_name(name: &str) -> Result<(), String> {
     if name == "default" {
         return Err("'default' is the root profile; pick another name".into());
     }
-    let ok = name
-        .chars()
-        .enumerate()
-        .all(|(i, c)| c.is_ascii_lowercase() || c.is_ascii_digit() || ((c == '-' || c == '_') && i > 0));
+    let ok = name.chars().enumerate().all(|(i, c)| {
+        c.is_ascii_lowercase() || c.is_ascii_digit() || ((c == '-' || c == '_') && i > 0)
+    });
     if !ok {
         return Err("profile name must be lowercase letters, digits, '-' or '_' (and start with a letter or digit)".into());
     }
@@ -329,6 +355,7 @@ pub struct SoulSyncReport {
 /// - missing, empty, or a Hermes auto-seed template → write the default SOUL
 /// - an old Powerkit default (+ optional generated `## Role —` section) → new default + the same role
 /// - any hand-written SOUL (ENI, custom agents) → left untouched
+///
 /// Replaced files are archived under `attic/soul-sync-<ts>/`, never deleted.
 pub fn sync_profile_souls_at(hermes_dir: &Path, attic: &Path) -> SoulSyncReport {
     let mut rep = SoulSyncReport::default();
@@ -344,7 +371,10 @@ pub fn sync_profile_souls_at(hermes_dir: &Path, attic: &Path) -> SoulSyncReport 
         .collect();
     dirs.sort();
     for pd in dirs {
-        let name = pd.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let name = pd
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
         if name.starts_with('.') {
             continue;
         }
@@ -387,7 +417,8 @@ pub fn sync_profile_souls_at(hermes_dir: &Path, attic: &Path) -> SoulSyncReport 
             let _ = fs::copy(&soul_path, dir.join(format!("{name}-SOUL.md")));
         }
         if let Err(e) = fs::write(&soul_path, new_text) {
-            rep.errors.push(format!("write {}: {e}", soul_path.display()));
+            rep.errors
+                .push(format!("write {}: {e}", soul_path.display()));
         }
     }
     rep
@@ -395,12 +426,19 @@ pub fn sync_profile_souls_at(hermes_dir: &Path, attic: &Path) -> SoulSyncReport 
 
 /// The SOUL for a new profile: the default profile's SOUL, plus the role for `purpose`.
 pub fn build_soul(base_soul: &str, name: &str, purpose: &str) -> String {
-    format!("{}\n\n{}\n", base_soul.trim_end(), role_prompt(name, purpose))
+    format!(
+        "{}\n\n{}\n",
+        base_soul.trim_end(),
+        role_prompt(name, purpose)
+    )
 }
 
 /// One-line description for `hermes profile describe --text`.
 pub fn description_for(name: &str, purpose: &str) -> String {
-    let first = purpose_sentences(purpose).into_iter().next().unwrap_or_else(|| purpose.trim().to_string());
+    let first = purpose_sentences(purpose)
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| purpose.trim().to_string());
     let one: String = first.chars().take(160).collect();
     format!("{} agent: {one}", display_name(name))
 }
@@ -424,7 +462,11 @@ pub fn create_profile(name: &str, purpose: &str, install_root: &Path) -> Vec<Ste
         return steps;
     }
     if purpose.is_empty() {
-        steps.push(Step::new("purpose", false, "what the agent is for is required"));
+        steps.push(Step::new(
+            "purpose",
+            false,
+            "what the agent is for is required",
+        ));
         return steps;
     }
 
@@ -468,21 +510,34 @@ pub fn create_profile(name: &str, purpose: &str, install_root: &Path) -> Vec<Ste
     };
     let (ok, out) = crate::util::sh_home(
         &hermes.to_string_lossy(),
-        &["profile", "create", name, "--clone-from", "default", "--no-alias"],
+        &[
+            "profile",
+            "create",
+            name,
+            "--clone-from",
+            "default",
+            "--no-alias",
+        ],
         &hh,
     );
     if !ok || !profile_dir.is_dir() {
         steps.push(Step::new(
             "profile",
             false,
-            format!("hermes profile create failed: {}", out.lines().last().unwrap_or("")),
+            format!(
+                "hermes profile create failed: {}",
+                out.lines().last().unwrap_or("")
+            ),
         ));
         return steps;
     }
     steps.push(Step::new(
         "profile",
         true,
-        format!("created {} (cloned config, .env, SOUL, skills from default)", profile_dir.display()),
+        format!(
+            "created {} (cloned config, .env, SOUL, skills from default)",
+            profile_dir.display()
+        ),
     ));
 
     // 3. SOUL = default SOUL + role built from the purpose.
@@ -490,15 +545,29 @@ pub fn create_profile(name: &str, purpose: &str, install_root: &Path) -> Vec<Ste
     let soul = build_soul(&base, name, purpose);
     let soul_path = profile_dir.join("SOUL.md");
     if soul_path.exists() {
-        archive_file(&attic, &format!("profile-{name}-{ts}"), &soul_path, "SOUL.default-clone.md");
+        archive_file(
+            &attic,
+            &format!("profile-{name}-{ts}"),
+            &soul_path,
+            "SOUL.default-clone.md",
+        );
     }
     match fs::write(&soul_path, &soul) {
         Ok(_) => steps.push(Step::new(
             "soul",
             true,
-            format!("wrote {} ({} chars: default SOUL + role for '{}')", soul_path.display(), soul.chars().count(), name),
+            format!(
+                "wrote {} ({} chars: default SOUL + role for '{}')",
+                soul_path.display(),
+                soul.chars().count(),
+                name
+            ),
         )),
-        Err(e) => steps.push(Step::new("soul", false, format!("write {}: {e}", soul_path.display()))),
+        Err(e) => steps.push(Step::new(
+            "soul",
+            false,
+            format!("write {}: {e}", soul_path.display()),
+        )),
     }
 
     // 4. Description (kanban orchestrator / profile list read this).
@@ -512,7 +581,7 @@ pub fn create_profile(name: &str, purpose: &str, install_root: &Path) -> Vec<Ste
         "description",
         ok_d,
         if ok_d {
-            format!("{desc}")
+            desc.clone()
         } else {
             "hermes profile describe failed (the profile is still created)".into()
         },
@@ -554,7 +623,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "pk-soul-{}-{}",
             std::process::id(),
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         let hh = root.join("hermes");
         fs::create_dir_all(&hh).unwrap();
@@ -573,7 +645,11 @@ mod tests {
         // Hermes generic auto-seed
         let p3 = hh.join("profiles/p3");
         fs::create_dir_all(&p3).unwrap();
-        fs::write(p3.join("SOUL.md"), "You are Hermes Agent, built by Nous Research. Be direct.\n").unwrap();
+        fs::write(
+            p3.join("SOUL.md"),
+            "You are Hermes Agent, built by Nous Research. Be direct.\n",
+        )
+        .unwrap();
         // hand-written custom SOUL (ENI-style)
         let p4 = hh.join("profiles/p4");
         fs::create_dir_all(&p4).unwrap();
@@ -596,10 +672,20 @@ mod tests {
         let s1 = fs::read_to_string(p1.join("SOUL.md")).unwrap();
         assert!(s1.starts_with("DEFAULT SOUL WITH RULES 14-15"));
         assert!(s1.contains("## Role — Triage") && s1.contains("Keep me."));
-        assert_eq!(fs::read_to_string(p2.join("SOUL.md")).unwrap().trim(), "DEFAULT SOUL WITH RULES 14-15");
-        assert!(fs::read_to_string(p3.join("SOUL.md")).unwrap().starts_with("DEFAULT SOUL WITH RULES 14-15"));
-        assert_eq!(fs::read_to_string(p4.join("SOUL.md")).unwrap(), "custom ENI prompt, do not touch\n");
-        assert!(fs::read_to_string(p5.join("SOUL.md")).unwrap().contains("## Hard rule — Rust only"));
+        assert_eq!(
+            fs::read_to_string(p2.join("SOUL.md")).unwrap().trim(),
+            "DEFAULT SOUL WITH RULES 14-15"
+        );
+        assert!(fs::read_to_string(p3.join("SOUL.md"))
+            .unwrap()
+            .starts_with("DEFAULT SOUL WITH RULES 14-15"));
+        assert_eq!(
+            fs::read_to_string(p4.join("SOUL.md")).unwrap(),
+            "custom ENI prompt, do not touch\n"
+        );
+        assert!(fs::read_to_string(p5.join("SOUL.md"))
+            .unwrap()
+            .contains("## Hard rule — Rust only"));
         // old p1/p3 were archived
         assert!(fs::read_dir(root.join("attic")).unwrap().next().is_some());
         // second run is a no-op apart from the two untouched custom copies
@@ -612,7 +698,11 @@ mod tests {
     #[test]
     fn soul_is_default_plus_role() {
         let base = "You are Hermes. Default rules here.";
-        let soul = build_soul(base, "triage-bot", "Handle support tickets. Escalate legal ones.");
+        let soul = build_soul(
+            base,
+            "triage-bot",
+            "Handle support tickets. Escalate legal ones.",
+        );
         assert!(soul.starts_with(base));
         assert!(soul.contains("You are the Triage Bot agent."));
         assert!(soul.contains("Handle support tickets."));
@@ -674,7 +764,10 @@ mod tests {
         }
         assert!(!shared.join(".dupes").exists());
         // existing copy is not overwritten by a profile
-        assert_eq!(fs::read_to_string(shared.join("one/SKILL.md")).unwrap(), "a");
+        assert_eq!(
+            fs::read_to_string(shared.join("one/SKILL.md")).unwrap(),
+            "a"
+        );
         // idempotent: second run copies nothing
         let rep2 = sync_default_skills_at(&home_dir, &hh);
         assert_eq!(rep2.copied, 0);

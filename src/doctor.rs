@@ -7,15 +7,33 @@ pub fn run(install_root: &std::path::Path) -> Vec<Step> {
 
     // tools
     let mut tool_notes: Vec<String> = Vec::new();
-    for t in ["squeeze", "atlas", "researcher", "noname", "mcomp", "claude", "codex", "fd", "bat", "tokei", "ast-grep", "hyperfine", "shellcheck"] {
+    for t in [
+        "squeeze",
+        "atlas",
+        "researcher",
+        "noname",
+        "mcomp",
+        "claude",
+        "codex",
+        "fd",
+        "bat",
+        "tokei",
+        "ast-grep",
+        "hyperfine",
+        "shellcheck",
+    ] {
         let found = which(t).is_some();
         tool_notes.push(format!("{t}:{}", if found { "ok" } else { "missing" }));
     }
-    let tools_ok = ["squeeze", "atlas", "researcher", "noname"].iter().all(|t| which(t).is_some());
+    let tools_ok = ["squeeze", "atlas", "researcher", "noname"]
+        .iter()
+        .all(|t| which(t).is_some());
     steps.push(Step::new("doctor:tools", tools_ok, tool_notes.join(" ")));
 
     // config values
-    let hermes = which("hermes").map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "hermes".to_string());
+    let hermes = which("hermes")
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_else(|| "hermes".to_string());
     let hh = crate::util::hermes_home();
     let checks = [
         ("compression.enabled", "true"),
@@ -32,7 +50,11 @@ pub fn run(install_root: &std::path::Path) -> Vec<Step> {
         if !good {
             cfg_ok = false;
         }
-        cfg_notes.push(format!("{k}={} ({})", if val.is_empty() { "<unset>" } else { &val }, if good { "ok" } else { "check" }));
+        cfg_notes.push(format!(
+            "{k}={} ({})",
+            if val.is_empty() { "<unset>" } else { &val },
+            if good { "ok" } else { "check" }
+        ));
     }
     steps.push(Step::new("doctor:config", cfg_ok, cfg_notes.join(" | ")));
 
@@ -42,7 +64,11 @@ pub fn run(install_root: &std::path::Path) -> Vec<Step> {
     steps.push(Step::new(
         "doctor:files",
         soul.is_file() && agents.is_file(),
-        format!("SOUL.md:{} AGENTS.md:{}", if soul.is_file() { "ok" } else { "missing" }, if agents.is_file() { "ok" } else { "missing" }),
+        format!(
+            "SOUL.md:{} AGENTS.md:{}",
+            if soul.is_file() { "ok" } else { "missing" },
+            if agents.is_file() { "ok" } else { "missing" }
+        ),
     ));
 
     // shared skill library count
@@ -55,13 +81,21 @@ pub fn run(install_root: &std::path::Path) -> Vec<Step> {
             }
         }
     }
-    steps.push(Step::new("doctor:skills", count > 0, format!("{count} skill(s) in {}", shared.display())));
+    steps.push(Step::new(
+        "doctor:skills",
+        count > 0,
+        format!("{count} skill(s) in {}", shared.display()),
+    ));
 
     // lsp status (short)
     let (ok, out) = sh_home(&hermes, &["lsp", "status"], &hh);
     let lines: Vec<&str> = out.lines().collect();
     let installed = lines.iter().filter(|l| l.contains('✓')).count();
-    steps.push(Step::new("doctor:lsp", ok || installed > 0, format!("{installed} language server(s) reported installed")));
+    steps.push(Step::new(
+        "doctor:lsp",
+        ok || installed > 0,
+        format!("{installed} language server(s) reported installed"),
+    ));
 
     // plugins
     let (ok, out) = sh_home(&hermes, &["plugins", "list", "--plain"], &hh);
@@ -70,7 +104,11 @@ pub fn run(install_root: &std::path::Path) -> Vec<Step> {
     steps.push(Step::new(
         "doctor:plugins",
         ok && has_docs && has_ckpt,
-        format!("docs-drift:{} agent-checkpoint:{}", if has_docs { "ok" } else { "missing" }, if has_ckpt { "ok" } else { "missing" }),
+        format!(
+            "docs-drift:{} agent-checkpoint:{}",
+            if has_docs { "ok" } else { "missing" },
+            if has_ckpt { "ok" } else { "missing" }
+        ),
     ));
 
     // consolidation report age
@@ -90,7 +128,15 @@ pub fn run(install_root: &std::path::Path) -> Vec<Step> {
     steps.push(Step::new(
         "doctor:backup-drive",
         backup.exists(),
-        format!("{} — {}", backup.display(), if backup.exists() { "mounted" } else { "not mounted" }),
+        format!(
+            "{} — {}",
+            backup.display(),
+            if backup.exists() {
+                "mounted"
+            } else {
+                "not mounted"
+            }
+        ),
     ));
 
     steps

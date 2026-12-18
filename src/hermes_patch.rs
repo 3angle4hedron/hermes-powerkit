@@ -41,7 +41,9 @@ pub fn hermes_agent_dir() -> Option<PathBuf> {
         PathBuf::from("/opt/hermes/hermes-agent"),
         PathBuf::from("/usr/local/lib/hermes-agent"),
     ];
-    candidates.into_iter().find(|p| p.join("hermes_cli/profiles_initialization.py").is_file())
+    candidates
+        .into_iter()
+        .find(|p| p.join("hermes_cli/profiles_initialization.py").is_file())
 }
 
 /// Apply the default-SOUL seeding patch. Returns a Step describing what happened.
@@ -68,7 +70,13 @@ pub fn ensure_default_soul_seeding_at(agent_dir: &Path) -> Step {
 fn ensure_file(path: &Path) -> Step {
     let text = match fs::read_to_string(path) {
         Ok(t) => t,
-        Err(e) => return Step::new("hermes-soul-seed", false, format!("read {}: {e}", path.display())),
+        Err(e) => {
+            return Step::new(
+                "hermes-soul-seed",
+                false,
+                format!("read {}: {e}", path.display()),
+            )
+        }
     };
     if text.contains(MARKER) {
         return Step::new(
@@ -92,9 +100,16 @@ fn ensure_file(path: &Path) -> Step {
         Ok(_) => Step::new(
             "hermes-soul-seed",
             true,
-            format!("patched {}: new profiles build SOUL off the default SOUL", path.display()),
+            format!(
+                "patched {}: new profiles build SOUL off the default SOUL",
+                path.display()
+            ),
         ),
-        Err(e) => Step::new("hermes-soul-seed", false, format!("write {}: {e}", path.display())),
+        Err(e) => Step::new(
+            "hermes-soul-seed",
+            false,
+            format!("write {}: {e}", path.display()),
+        ),
     }
 }
 
@@ -125,7 +140,9 @@ mod tests {
         let after = fs::read_to_string(&f).unwrap();
         assert!(after.contains(MARKER));
         assert!(after.contains("_seed_file_if_missing(profile_dir / \"SOUL.md\", template)"));
-        assert!(!after.contains("_seed_file_if_missing(profile_dir / \"SOUL.md\", DEFAULT_SOUL_MD)"));
+        assert!(
+            !after.contains("_seed_file_if_missing(profile_dir / \"SOUL.md\", DEFAULT_SOUL_MD)")
+        );
 
         // second run: no change, reports already patched
         let st2 = ensure_default_soul_seeding_at(&root.join("hermes-agent"));

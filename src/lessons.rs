@@ -9,7 +9,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::util::{home, hermes_home, sh};
+use crate::util::{hermes_home, home, sh};
 
 pub const MARKER: &str = "## Lessons learned";
 
@@ -19,7 +19,6 @@ pub struct AbsorbReport {
     pub skipped: usize,
     pub touched: usize,
     pub orphans: Vec<String>,
-    pub roots: usize,
 }
 
 /// Every skill library on this box: shared, the default profile's, every profile's.
@@ -96,7 +95,10 @@ fn today() -> String {
 pub fn absorb_skill(skill_dir: &Path, lessons: &[String]) -> Result<(Vec<String>, usize), String> {
     let skill_md = skill_dir.join("SKILL.md");
     if !skill_md.is_file() {
-        return Err(format!("{}/LESSONS.md has no SKILL.md beside it", skill_dir.display()));
+        return Err(format!(
+            "{}/LESSONS.md has no SKILL.md beside it",
+            skill_dir.display()
+        ));
     }
     let body = fs::read_to_string(&skill_md).unwrap_or_default();
     let mut have: HashSet<String> = HashSet::new();
@@ -144,7 +146,6 @@ fn write_absorbed(skill_dir: &Path, fresh: &[String], date: &str) -> Result<(), 
 /// Run the fold over `roots` (top-level skill dirs of each root, like the Python).
 pub fn absorb_all_in(roots: &[PathBuf], apply: bool) -> AbsorbReport {
     let mut rep = AbsorbReport {
-        roots: roots.len(),
         ..Default::default()
     };
     let date = today();
@@ -232,18 +233,20 @@ mod tests {
             "- 2026-12-18 — always check the file first because it matters a lot\n- short\n",
         )
         .unwrap();
-        let rep = absorb_all_in(&[root.clone()], true);
+        let rep = absorb_all_in(std::slice::from_ref(&root), true);
         assert_eq!(rep.added, 1, "{rep:?}");
         assert_eq!(rep.touched, 1);
         let body = fs::read_to_string(skill.join("SKILL.md")).unwrap();
         assert!(body.contains("## Lessons learned"));
-        assert!(body.contains("- 2026-12-18 — always check the file first because it matters a lot"));
+        assert!(
+            body.contains("- 2026-12-18 — always check the file first because it matters a lot")
+        );
         assert_eq!(fs::read_to_string(skill.join("LESSONS.md")).unwrap(), "");
         assert!(fs::read_to_string(skill.join("LESSONS.absorbed.md"))
             .unwrap()
             .contains("always check the file"));
         // second run: nothing new, no duplicate bullets.
-        let rep2 = absorb_all_in(&[root.clone()], true);
+        let rep2 = absorb_all_in(std::slice::from_ref(&root), true);
         assert_eq!(rep2.added, 0);
         let body2 = fs::read_to_string(skill.join("SKILL.md")).unwrap();
         assert_eq!(body2.matches("always check the file first").count(), 1);
@@ -256,11 +259,19 @@ mod tests {
         let skill = root.join("s2");
         fs::create_dir_all(&skill).unwrap();
         fs::write(skill.join("SKILL.md"), "# S2\n").unwrap();
-        fs::write(skill.join("LESSONS.md"), "- a lesson that is long enough to count\n").unwrap();
-        let rep = absorb_all_in(&[root.clone()], false);
+        fs::write(
+            skill.join("LESSONS.md"),
+            "- a lesson that is long enough to count\n",
+        )
+        .unwrap();
+        let rep = absorb_all_in(std::slice::from_ref(&root), false);
         assert_eq!(rep.added, 1);
-        assert!(!fs::read_to_string(skill.join("SKILL.md")).unwrap().contains("Lessons learned"));
-        assert!(!fs::read_to_string(skill.join("LESSONS.md")).unwrap().is_empty());
+        assert!(!fs::read_to_string(skill.join("SKILL.md"))
+            .unwrap()
+            .contains("Lessons learned"));
+        assert!(!fs::read_to_string(skill.join("LESSONS.md"))
+            .unwrap()
+            .is_empty());
         let _ = fs::remove_dir_all(&root);
     }
 }

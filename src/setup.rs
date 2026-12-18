@@ -7,11 +7,26 @@ pub const SOUL: &str = include_str!("../assets/SOUL.md");
 pub const AGENTS: &str = include_str!("../assets/AGENTS.md");
 
 pub const SKILLS: &[(&str, &str)] = &[
-    ("powerkit-build-rules", include_str!("../assets/skills/powerkit-build-rules/SKILL.md")),
-    ("powerkit-setup", include_str!("../assets/skills/powerkit-setup/SKILL.md")),
-    ("prior-art-lookup", include_str!("../assets/skills/prior-art-lookup/SKILL.md")),
-    ("repo-context-packing", include_str!("../assets/skills/repo-context-packing/SKILL.md")),
-    ("verified-build-loop", include_str!("../assets/skills/verified-build-loop/SKILL.md")),
+    (
+        "powerkit-build-rules",
+        include_str!("../assets/skills/powerkit-build-rules/SKILL.md"),
+    ),
+    (
+        "powerkit-setup",
+        include_str!("../assets/skills/powerkit-setup/SKILL.md"),
+    ),
+    (
+        "prior-art-lookup",
+        include_str!("../assets/skills/prior-art-lookup/SKILL.md"),
+    ),
+    (
+        "repo-context-packing",
+        include_str!("../assets/skills/repo-context-packing/SKILL.md"),
+    ),
+    (
+        "verified-build-loop",
+        include_str!("../assets/skills/verified-build-loop/SKILL.md"),
+    ),
 ];
 
 pub const CONFIG_KEYS: &[(&str, &str)] = &[
@@ -53,19 +68,34 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
                 if old == soul_text {
                     steps.push(Step::new("soul", true, "SOUL.md already up to date"));
                     detail.clear();
-                } else if crate::util::archive_path(&attic, &format!("setup-{ts}"), &target, "SOUL.md").is_ok() {
+                } else if crate::util::archive_path(
+                    &attic,
+                    &format!("setup-{ts}"),
+                    &target,
+                    "SOUL.md",
+                )
+                .is_ok()
+                {
                     detail.push_str("old SOUL.md archived; ");
                 }
             }
         }
         if detail.is_empty() || !target.exists() {
             match fs::write(&target, soul_text) {
-                Ok(_) => steps.push(Step::new("soul", true, format!("wrote {}", target.display()))),
+                Ok(_) => steps.push(Step::new(
+                    "soul",
+                    true,
+                    format!("wrote {}", target.display()),
+                )),
                 Err(e) => steps.push(Step::new("soul", false, e.to_string())),
             }
         } else {
             match fs::write(&target, soul_text) {
-                Ok(_) => steps.push(Step::new("soul", true, format!("wrote {} — {}", target.display(), detail.trim()))),
+                Ok(_) => steps.push(Step::new(
+                    "soul",
+                    true,
+                    format!("wrote {} — {}", target.display(), detail.trim()),
+                )),
                 Err(e) => steps.push(Step::new("soul", false, e.to_string())),
             }
         }
@@ -74,12 +104,15 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
     // 2. AGENTS.md in $HOME
     {
         let target = crate::util::home().join("AGENTS.md");
-        let same = fs::read_to_string(&target).map(|s| s == AGENTS).unwrap_or(false);
+        let same = fs::read_to_string(&target)
+            .map(|s| s == AGENTS)
+            .unwrap_or(false);
         if same {
             steps.push(Step::new("rules", true, "~/AGENTS.md already up to date"));
         } else {
             if target.exists() {
-                let _ = crate::util::archive_path(&attic, &format!("setup-{ts}"), &target, "AGENTS.md");
+                let _ =
+                    crate::util::archive_path(&attic, &format!("setup-{ts}"), &target, "AGENTS.md");
             }
             match fs::write(&target, AGENTS) {
                 Ok(_) => steps.push(Step::new("rules", true, "wrote ~/AGENTS.md")),
@@ -118,13 +151,18 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
         steps.push(Step::new(
             "skills",
             failed == 0,
-            format!("{written} skill file(s) written to {}, {failed} failed", shared.display()),
+            format!(
+                "{written} skill file(s) written to {}, {failed} failed",
+                shared.display()
+            ),
         ));
     }
 
     // 4. Hermes config keys
     {
-        let hermes = which("hermes").map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "hermes".to_string());
+        let hermes = which("hermes")
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_else(|| "hermes".to_string());
         let mut ok_count = 0usize;
         let mut errs: Vec<String> = Vec::new();
         for (k, v) in CONFIG_KEYS {
@@ -137,7 +175,11 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
         }
         let shared = crate::util::home().join(".agents/skills");
         let shared_str = format!("[\"{}\"]", shared.display());
-        let (ok, _) = crate::util::sh_home(&hermes, &["config", "set", "skills.external_dirs", &shared_str], &hermes_home);
+        let (ok, _) = crate::util::sh_home(
+            &hermes,
+            &["config", "set", "skills.external_dirs", &shared_str],
+            &hermes_home,
+        );
         if ok {
             ok_count += 1;
         } else {
@@ -145,11 +187,17 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
         }
         // Subscription fallback: when the metered primary fails, use the OAuth'd Codex plan
         // instead of paying a second provider.
-        let (auth_ok, _) = crate::util::sh_home(&hermes, &["auth", "status", "openai-codex"], &hermes_home);
+        let (auth_ok, _) =
+            crate::util::sh_home(&hermes, &["auth", "status", "openai-codex"], &hermes_home);
         if auth_ok {
             let (ok_fb, _) = crate::util::sh_home(
                 &hermes,
-                &["config", "set", "fallback_providers", r#"[{"provider":"openai-codex","model":"gpt-6.2-sol"}]"#],
+                &[
+                    "config",
+                    "set",
+                    "fallback_providers",
+                    r#"[{"provider":"openai-codex","model":"gpt-6.2-sol"}]"#,
+                ],
                 &hermes_home,
             );
             if ok_fb {
@@ -160,7 +208,10 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
             "config",
             errs.is_empty(),
             if errs.is_empty() {
-                format!("{ok_count} keys set via hermes config set ({})", hermes_home.display())
+                format!(
+                    "{ok_count} keys set via hermes config set ({})",
+                    hermes_home.display()
+                )
             } else {
                 format!("{ok_count} set; failed: {}", errs.join("; "))
             },
@@ -169,7 +220,9 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
 
     // 4b. Plugins bundled with the Powerkit
     {
-        let hermes = which("hermes").map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "hermes".to_string());
+        let hermes = which("hermes")
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_else(|| "hermes".to_string());
         let assets_plugins = opts.install_root.join("assets/plugins");
         let target_dir = hermes_home.join("plugins");
         let _ = fs::create_dir_all(&target_dir);
@@ -201,21 +254,33 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
 
     // 7. LSP
     if !opts.skip_network {
-        let hermes = which("hermes").map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "hermes".to_string());
-        let (ok1, out1) = crate::util::sh_home_tail(&hermes, &["lsp", "install-all"], &hermes_home, 2);
+        let hermes = which("hermes")
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_else(|| "hermes".to_string());
+        let (ok1, out1) =
+            crate::util::sh_home_tail(&hermes, &["lsp", "install-all"], &hermes_home, 2);
         let (ok2, _) = crate::util::sh("rustup", &["component", "add", "rust-analyzer"]);
         steps.push(Step::new(
             "lsp",
             ok1 || ok2,
-            format!("install-all: {} | rust-analyzer: {}", if ok1 { "ok".to_string() } else { out1 }, if ok2 { "ok" } else { "skipped/failed" }),
+            format!(
+                "install-all: {} | rust-analyzer: {}",
+                if ok1 { "ok".to_string() } else { out1 },
+                if ok2 { "ok" } else { "skipped/failed" }
+            ),
         ));
 
         // 8. context7 MCP (catalog install)
-        let (ok, out) = crate::util::sh_home(&hermes, &["mcp", "install", "context7"], &hermes_home);
+        let (ok, out) =
+            crate::util::sh_home(&hermes, &["mcp", "install", "context7"], &hermes_home);
         steps.push(Step::new(
             "mcp",
             ok,
-            if ok { "context7 installed".to_string() } else { format!("context7: {}", out.lines().last().unwrap_or("failed")) },
+            if ok {
+                "context7 installed".to_string()
+            } else {
+                format!("context7: {}", out.lines().last().unwrap_or("failed"))
+            },
         ));
     }
 
@@ -229,7 +294,11 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
             rep.shared_skill_count,
             rep.copied_in,
             rep.dupes_archived,
-            if rep.consolidator_ran { "ran" } else { "not found" }
+            if rep.consolidator_ran {
+                "ran"
+            } else {
+                "not found"
+            }
         ),
     ));
 
@@ -245,7 +314,11 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
             srep.filled,
             srep.upgraded,
             srep.kept_custom,
-            if srep.errors.is_empty() { String::new() } else { format!(" — {}", srep.errors.join("; ")) }
+            if srep.errors.is_empty() {
+                String::new()
+            } else {
+                format!(" — {}", srep.errors.join("; "))
+            }
         ),
     ));
 
@@ -269,18 +342,31 @@ pub fn install_tools(opts: &SetupOpts) -> Step {
         }
         let manifest = opts.install_root.join(crate_dir).join("Cargo.toml");
         if !manifest.exists() {
-            notes.push(format!("{name}: missing (no crate at {})", manifest.display()));
+            notes.push(format!(
+                "{name}: missing (no crate at {})",
+                manifest.display()
+            ));
             all_ok = false;
             continue;
         }
         let manifest_s = manifest.to_string_lossy().to_string();
-        let (ok, out) = crate::util::sh("cargo", &["build", "--release", "--manifest-path", &manifest_s]);
+        let (ok, out) = crate::util::sh(
+            "cargo",
+            &["build", "--release", "--manifest-path", &manifest_s],
+        );
         if !ok {
-            notes.push(format!("{name}: build failed — {}", out.lines().last().unwrap_or("")));
+            notes.push(format!(
+                "{name}: build failed — {}",
+                out.lines().last().unwrap_or("")
+            ));
             all_ok = false;
             continue;
         }
-        let built = opts.install_root.join(crate_dir).join("target/release").join(name);
+        let built = opts
+            .install_root
+            .join(crate_dir)
+            .join("target/release")
+            .join(name);
         let dest = local_bin.join(name);
         match fs::copy(&built, &dest) {
             Ok(_) => {
@@ -330,7 +416,16 @@ pub fn install_tools(opts: &SetupOpts) -> Step {
             }
         }
         // companion CLI tools
-        for t in ["fd", "bat", "tokei", "ast-grep", "hyperfine", "shellcheck", "rg", "jq"] {
+        for t in [
+            "fd",
+            "bat",
+            "tokei",
+            "ast-grep",
+            "hyperfine",
+            "shellcheck",
+            "rg",
+            "jq",
+        ] {
             if which(t).is_none() {
                 notes.push(format!("{t}: missing (optional)"));
             }
@@ -347,11 +442,18 @@ fn gh_latest_asset(repo: &str, match_fn: fn(&str) -> bool) -> anyhow::Result<(St
         anyhow::bail!("GitHub API request failed for {repo}");
     }
     let v: serde_json::Value = serde_json::from_str(&body)?;
-    let tag = v.get("tag_name").and_then(|x| x.as_str()).unwrap_or("latest").to_string();
+    let tag = v
+        .get("tag_name")
+        .and_then(|x| x.as_str())
+        .unwrap_or("latest")
+        .to_string();
     if let Some(assets) = v.get("assets").and_then(|a| a.as_array()) {
         for a in assets {
             let name = a.get("name").and_then(|n| n.as_str()).unwrap_or("");
-            let url = a.get("browser_download_url").and_then(|u| u.as_str()).unwrap_or("");
+            let url = a
+                .get("browser_download_url")
+                .and_then(|u| u.as_str())
+                .unwrap_or("");
             if !url.is_empty() && match_fn(name) {
                 return Ok((url.to_string(), name.to_string()));
             }
@@ -375,19 +477,31 @@ fn download_to(url: &str, dest: &Path) -> anyhow::Result<()> {
 }
 
 fn install_researcher(local_bin: &Path) -> anyhow::Result<String> {
-    let (url, name) = gh_latest_asset("LudaLunizz/the-researcher", |n| n.contains("x86_64-linux") && !n.ends_with(".txt"))?;
+    let (url, name) = gh_latest_asset("LudaLunizz/the-researcher", |n| {
+        n.contains("x86_64-linux") && !n.ends_with(".txt")
+    })?;
     let dest = local_bin.join("researcher");
     download_to(&url, &dest)?;
     Ok(format!("researcher: {name} -> {}", dest.display()))
 }
 
 fn install_noname(local_bin: &Path) -> anyhow::Result<String> {
-    let (url, name) = gh_latest_asset("noname-tools/noname", |n| n.contains("x86_64-unknown-linux") && n.ends_with(".tar.gz"))?;
+    let (url, name) = gh_latest_asset("noname-tools/noname", |n| {
+        n.contains("x86_64-unknown-linux") && n.ends_with(".tar.gz")
+    })?;
     let tmp = std::env::temp_dir().join(format!("pk-noname-{}", crate::util::now_ts()));
     let _ = fs::create_dir_all(&tmp);
     let archive = tmp.join(&name);
     download_to(&url, &archive)?;
-    let (ok, out) = crate::util::sh("tar", &["-xzf", &archive.to_string_lossy(), "-C", &tmp.to_string_lossy()]);
+    let (ok, out) = crate::util::sh(
+        "tar",
+        &[
+            "-xzf",
+            &archive.to_string_lossy(),
+            "-C",
+            &tmp.to_string_lossy(),
+        ],
+    );
     if !ok {
         anyhow::bail!("tar failed: {}", out.lines().last().unwrap_or(""));
     }
@@ -426,7 +540,14 @@ fn install_researcher_skills() {
     let tmp_s = tmp.to_string_lossy().to_string();
     let (ok, _) = crate::util::sh(
         "git",
-        &["clone", "--depth", "1", "--quiet", "https://github.com/LudaLunizz/the-researcher.git", &tmp_s],
+        &[
+            "clone",
+            "--depth",
+            "1",
+            "--quiet",
+            "https://github.com/LudaLunizz/the-researcher.git",
+            &tmp_s,
+        ],
     );
     if !ok {
         return;
@@ -446,24 +567,46 @@ pub fn wire_subscriptions(hermes_home: &Path) -> Step {
     let mut ok = true;
 
     for (cli, cred) in [
-        ("claude", crate::util::home().join(".claude/.credentials.json")),
+        (
+            "claude",
+            crate::util::home().join(".claude/.credentials.json"),
+        ),
         ("codex", crate::util::home().join(".codex/auth.json")),
     ] {
         let installed = which(cli).is_some();
         let logged_in = cred.exists();
-        notes.push(format!("{cli}: {} / {}", if installed { "installed" } else { "missing" }, if logged_in { "logged in" } else { "not logged in" }));
+        notes.push(format!(
+            "{cli}: {} / {}",
+            if installed { "installed" } else { "missing" },
+            if logged_in {
+                "logged in"
+            } else {
+                "not logged in"
+            }
+        ));
         if !installed {
             ok = false;
         }
     }
 
-    let hermes = which("hermes").map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "hermes".to_string());
-    let (ok_auth, out_auth) = crate::util::sh_home(&hermes, &["auth", "status", "openai-codex"], hermes_home);
+    let hermes = which("hermes")
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_else(|| "hermes".to_string());
+    let (ok_auth, out_auth) =
+        crate::util::sh_home(&hermes, &["auth", "status", "openai-codex"], hermes_home);
     notes.push(format!(
         "hermes openai-codex OAuth: {}",
-        if ok_auth { out_auth.lines().last().unwrap_or("ok").trim().to_string() } else { "not configured — run `hermes auth add openai-codex`".to_string() }
+        if ok_auth {
+            out_auth.lines().last().unwrap_or("ok").trim().to_string()
+        } else {
+            "not configured — run `hermes auth add openai-codex`".to_string()
+        }
     ));
-    let _ = crate::util::sh_home(&hermes, &["config", "set", "auth.adopt_external_logins", "true"], hermes_home);
+    let _ = crate::util::sh_home(
+        &hermes,
+        &["config", "set", "auth.adopt_external_logins", "true"],
+        hermes_home,
+    );
 
     Step::new("subscriptions", ok, notes.join("; "))
 }
