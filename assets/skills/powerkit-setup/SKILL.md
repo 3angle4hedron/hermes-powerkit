@@ -14,8 +14,12 @@ hermes-powerkit consolidate    # merge skill libraries, give default every skill
 hermes-powerkit default-skills # merge every skill from every profile into the shared library default reads
 hermes-powerkit organize-skills [--dry-run]  # file every loose skill/plugin into its category folder (security/, website-builder/, …)
 hermes-powerkit littlebit-packs [--force]  # verified LittleBit pack per kept profile + default (local models)
+hermes-powerkit verify-models [--root DIR] # local-model audit gate: packs verify + per-profile list, fails on any not-ok
+hermes-powerkit knowledge ingest [--roots a,b] [--max-docs N]  # gzip local KB docs into ~/.local/share/powerkit/knowledge + index.json
+hermes-powerkit knowledge list|search <query>|stats|cat <id>  # cards, search, compression savings, decompress one doc
+hermes-powerkit usage           # per-day token/cost table (Hermes state.db + Researcher usage.jsonl) + knowledge savings report
 hermes-powerkit sync-souls      # rebase every profile's SOUL.md on the default SOUL; re-apply the Hermes new-SOUL seeding patch
-hermes-powerkit new-profile    # ask what the agent is for, create the profile + its SOUL
+hermes-powerkit new-profile    # ask what the agent is for, create the profile + its SOUL, build + verify its LittleBit pack
 hermes-powerkit build-agents [--apply] [--dry-run] [--keep-old]  # build the 12-profile specialized team from assets/team.json
 hermes-powerkit scan           # scan backup + home + mounts: import skills, stage knowledge bases for The Researcher
 hermes-powerkit backup-home    # list (or --apply) home builds that belong on the backup drive
@@ -44,7 +48,14 @@ hermes-powerkit gui            # egui window with checkboxes for every step
 
 ## New profiles
 
-`hermes-powerkit new-profile [NAME] [--purpose "..."]` asks what the agent is for, runs `hermes profile create <name> --clone-from default --no-alias`, writes the profile's `SOUL.md` as the default SOUL plus a role section (duties, scope lock: unrelated requests get "make a new session (or a new profile) for that", no topic changes mid-conversation), and sets the profile description. Each agent's own new skills go in its profile's `skills/` folder; default's library stays read-only reference. The GUI has the same fields under "New Hermes profile".
+`hermes-powerkit new-profile [NAME] [--purpose "..."]` asks what the agent is for, runs `hermes profile create <name> --clone-from default --no-alias`, writes the profile's `SOUL.md` as the default SOUL plus a role section (duties, scope lock: unrelated requests get "make a new session (or a new profile) for that", no topic changes mid-conversation), and sets the profile description. It then automatically builds the profile's LittleBit local-model pack and verifies it: the `local-model-pack` step is `ok` only when `littlebit packs verify` passes, and is `ok` with `skipped (littlebit not installed)` when the binary is absent. The same step runs for profiles created through `build-agents`. Before using any local model, run `hermes-powerkit verify-models [--root DIR]` — it runs `littlebit packs verify`, lists per-profile packs, and fails on any not-ok pack. Each agent's own new skills go in its profile's `skills/` folder; default's library stays read-only reference. The GUI has the same fields under "New Hermes profile".
+
+## Compressed knowledge base and token graph
+
+- `hermes-powerkit knowledge ingest [--roots a,b] [--max-docs N]` gzip-compresses local `.md`/`.txt`/`.html` docs (PDFs skipped with a note) into `~/.local/share/powerkit/knowledge/docs/<sha256>.gz` with an `index.json` of cards (title, source, original/compressed bytes, ratio, est. tokens = chars/4, summary, tags). Content-hash dedupe, idempotent re-runs, atomic index write, configurable roots; default roots are The Researcher's staged library plus backup-drive compression KB folders when present.
+- `hermes-powerkit knowledge list`, `search <query>`, `stats`, `cat <id>` read the index; `stats` shows original vs compressed bytes and estimated token savings.
+- `hermes-powerkit usage` collects local token/cost data (Hermes `state.db` sessions + The Researcher `usage.jsonl`), writes `~/.local/share/powerkit/usage-report.json` (14-day daily series, all-time totals, knowledge savings), and prints a compact table. Reports zeros with a clear note when no data source exists.
+- The egui GUI has a "Knowledge & tokens" section with Ingest / Refresh buttons and a `ui.painter()` bar/line chart of daily token usage, cost and knowledge savings.
 
 **Every new SOUL file is built off the default SOUL.** Profiles created by Hermes itself (CLI or desktop) get the default profile's SOUL patched into their seed path (not the generic Hermes template), and `sync-souls` upgrades existing auto-seeded templates while preserving generated `## Role —` sections and leaving hand-written SOULs untouched. Set `HERMES_AGENT_DIR` if Hermes lives outside `~/.hermes/hermes-agent`.
 

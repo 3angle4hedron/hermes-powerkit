@@ -13,6 +13,9 @@ src/
   hermes_patch.rs  idempotent host patches: default-SOUL seeding + role SOUL and focused skills in provision_profile
   lessons.rs       Rust fold of LESSONS.md into SKILL.md (replaces the shared Python consolidator)
   scan.rs          PC + backup-drive scan: import skills, stage knowledge bases into The Researcher
+  knowledge.rs     compressed knowledge store: gzip docs + index.json cards, search/stats/cat
+  usage.rs         token/cost report (Hermes state.db sessions + Researcher usage.jsonl) + savings
+  littlebit_packs.rs  LittleBit packs per profile, auto-build/verify on new profile, verify-models gate
   backup.rs        classify home folders, copy builds to the backup drive (copy verified before move)
   doctor.rs        environment checks (tools, config, SOUL/AGENTS, skills, LSP, plugins, backup drive)
   reset.rs         backup, keep keys/providers, archive the rest, clean config, re-run setup
@@ -37,6 +40,8 @@ assets/
   under `~/.hermes/plugins/` and otherwise installs it from the Hermes catalog
   (`hermes plugins install <name> --yes`, fallback without `--yes`), then enables it.
 - **The Researcher** (`~/.config/researcher/`) receives knowledge-base docs staged under `powerkit/<slug>/` by `scan`.
+- **Knowledge store** = `~/.local/share/powerkit/knowledge/docs/<sha256>.gz` + `index.json`; written by `knowledge ingest`, read by `knowledge list/search/stats/cat` and the GUI.
+- **Usage report** = `~/.local/share/powerkit/usage-report.json`; written by `usage` / the GUI Refresh button.
 - **Reports** (`consolidation-report.json`, `scan-report.json`, `knowledge-base.md`) are written to the path given by `--dest` (asked interactively when omitted).
 
 ## Invariants

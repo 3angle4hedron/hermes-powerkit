@@ -12,6 +12,8 @@ pub struct App {
     new_purpose: String,
     log: Vec<String>,
     last: Vec<Step>,
+    usage_report: Option<crate::usage::UsageReport>,
+    kb_stats: crate::knowledge::KbStats,
 }
 
 impl Default for App {
@@ -26,6 +28,8 @@ impl Default for App {
             new_purpose: String::new(),
             log: vec!["Hermes Powerkit — pick where things live, then run a step.".to_string()],
             last: Vec::new(),
+            usage_report: crate::usage::load_report(),
+            kb_stats: crate::knowledge::stats(),
         }
     }
 }
@@ -42,6 +46,119 @@ impl App {
             ));
         }
         self.last = steps;
+    }
+
+    /// Simple bar + line chart with `ui.painter()`: daily token usage (bars), daily cost (line),
+    /// and the knowledge compression savings (green bar at the right).
+    fn draw_usage_chart(&self, ui: &mut egui::Ui) {
+        let (response, painter) = ui.allocate_painter(
+            egui::vec2(ui.available_width().min(760.0), 170.0),
+            egui::Sense::hover(),
+        );
+        let rect = response.rect;
+        painter.rect_filled(rect, 4.0, egui::Color32::from_rgb(24, 26, 30));
+        let Some(report) = &self.usage_report else {
+            painter.text(
+                rect.center(),
+                egui::Align2::CENTER_CENTER,
+                "No token report yet — click Refresh token graph",
+                egui::FontId::monospace(12.0),
+                egui::Color32::GRAY,
+            );
+            return;
+        };
+        let max_tok = report
+            .daily
+            .iter()
+            .map(|d| d.total_tokens)
+            .max()
+            .unwrap_or(0);
+        let max_cost = report
+            .daily
+            .iter()
+            .map(|d| d.total_cost_usd)
+            .fold(0.0_f64, f64::max);
+        let kb_tokens = report.knowledge.est_tokens_saved;
+        let max_scale = max_tok.max(kb_tokens).max(1);
+        let n = report.daily.len().max(1);
+        let pad_x = 28.0_f32;
+        let pad_y = 26.0_f32;
+        let plot_w = (rect.width() - pad_x * 2.0).max(10.0);
+        let plot_h = (rect.height() - pad_y * 2.0).max(10.0);
+        let slot = plot_w / (n as f32 + 1.0);
+        let bottom = rect.bottom() - pad_y;
+
+        for (i, d) in report.daily.iter().enumerate() {
+            let x = rect.left() + pad_x + slot * (i as f32 + 0.5);
+            let h = (d.total_tokens as f32 / max_scale as f32) * plot_h;
+            let bar = egui::Rect::from_min_max(
+                egui::pos2(x - slot * 0.32, bottom - h),
+                egui::pos2(x + slot * 0.32, bottom),
+            );
+            painter.rect_filled(bar, 1.0, egui::Color32::from_rgb(70, 130, 200));
+        }
+        if max_cost > 0.0 {
+            let mut prev: Option<egui::Pos2> = None;
+            for (i, d) in report.daily.iter().enumerate() {
+                let x = rect.left() + pad_x + slot * (i as f32 + 0.5);
+                let y = bottom - (d.total_cost_usd / max_cost) as f32 * plot_h;
+                let p = egui::pos2(x, y);
+                if let Some(q) = prev {
+                    painter.line_segment(
+                        [q, p],
+                        egui::Stroke::new(1.5, egui::Color32::from_rgb(240, 180, 60)),
+                    );
+                }
+                prev = Some(p);
+            }
+        }
+        // Knowledge compression savings (lifetime estimate) beside the daily bars.
+        let kx = rect.left() + pad_x + slot * (n as f32 + 0.5);
+        let kh = (kb_tokens as f32 / max_scale as f32) * plot_h;
+        let kbar = egui::Rect::from_min_max(
+            egui::pos2(kx - slot * 0.32, bottom - kh),
+            egui::pos2(kx + slot * 0.32, bottom),
+        );
+        painter.rect_filled(kbar, 1.0, egui::Color32::from_rgb(60, 170, 110));
+
+        painter.text(
+            egui::pos2(rect.left() + 4.0, rect.top() + 4.0),
+            egui::Align2::LEFT_TOP,
+            format!(
+                "tokens (blue bars, max {} tok/day) · cost (orange line) · KB saved (green)",
+                max_tok
+            ),
+            egui::FontId::monospace(10.0),
+            egui::Color32::LIGHT_GRAY,
+        );
+        painter.text(
+            egui::pos2(rect.left() + pad_x, rect.top() + 20.0),
+            egui::Align2::LEFT_TOP,
+            format!(
+                "KB: {} docs, {} saved (~{} est. tokens)",
+                report.knowledge.docs,
+                crate::util::human_bytes(report.knowledge.saved_bytes),
+                report.knowledge.est_tokens_saved
+            ),
+            egui::FontId::monospace(10.0),
+            egui::Color32::from_rgb(120, 220, 160),
+        );
+        if let (Some(first), Some(last)) = (report.daily.first(), report.daily.last()) {
+            painter.text(
+                egui::pos2(rect.left() + pad_x, rect.bottom() - 4.0),
+                egui::Align2::LEFT_BOTTOM,
+                &first.day,
+                egui::FontId::monospace(9.0),
+                egui::Color32::GRAY,
+            );
+            painter.text(
+                egui::pos2(rect.right() - pad_x, rect.bottom() - 4.0),
+                egui::Align2::RIGHT_BOTTOM,
+                &last.day,
+                egui::FontId::monospace(9.0),
+                egui::Color32::GRAY,
+            );
+        }
     }
 }
 
@@ -210,6 +327,55 @@ impl eframe::App for App {
                         self.new_purpose.clear();
                     }
                 }
+                ui.separator();
+                ui.label("Knowledge & tokens");
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button("Ingest knowledge bases (compressed)").clicked() {
+                        let rep = crate::knowledge::ingest(
+                            &crate::knowledge::IngestOpts::default(),
+                            std::path::Path::new(&self.backup_root),
+                        );
+                        self.log.push("── knowledge ingest ──".to_string());
+                        self.log.push(format!(
+                            "{} candidate(s) from [{}]: {} ingested, {} already indexed, {} duplicate(s), {} pdf skipped, {} empty skipped, {} error(s)",
+                            rep.candidates,
+                            rep.roots.join(", "),
+                            rep.ingested,
+                            rep.skipped_existing,
+                            rep.duplicates,
+                            rep.pdf_skipped,
+                            rep.empty_skipped,
+                            rep.errors.len()
+                        ));
+                        self.log.push(format!("KB stats: {}", crate::knowledge::format_stats(&rep.stats)));
+                        for e in rep.errors.iter().take(5) {
+                            self.log.push(format!("error: {e}"));
+                        }
+                        self.kb_stats = crate::knowledge::stats();
+                    }
+                    if ui.button("Refresh token graph").clicked() {
+                        let rep = crate::usage::collect_and_save();
+                        self.log.push("── token usage ──".to_string());
+                        self.log.push(format!(
+                            "all time: {} input + {} output hermes tokens, ${:.2}; researcher {} tokens; KB {} saved (~{} tokens)",
+                            rep.all_time.hermes_input_tokens,
+                            rep.all_time.hermes_output_tokens,
+                            rep.all_time.hermes_cost_usd,
+                            rep.all_time.researcher_tokens,
+                            crate::util::human_bytes(rep.knowledge.saved_bytes),
+                            rep.knowledge.est_tokens_saved
+                        ));
+                        for n in &rep.notes {
+                            self.log.push(format!("note: {n}"));
+                        }
+                        self.usage_report = Some(rep);
+                    }
+                });
+                ui.label(format!(
+                    "Knowledge base: {}",
+                    crate::knowledge::format_stats(&self.kb_stats)
+                ));
+                self.draw_usage_chart(ui);
                 ui.separator();
                 ui.label("Log");
                 for line in &self.log {

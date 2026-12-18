@@ -4,6 +4,7 @@ mod consolidate;
 mod doctor;
 mod gui;
 mod hermes_patch;
+mod knowledge;
 mod lessons;
 mod littlebit_packs;
 mod profiles;
@@ -11,6 +12,7 @@ mod reset;
 mod scan;
 mod setup;
 mod team;
+mod usage;
 mod util;
 
 use clap::{Parser, Subcommand};
@@ -93,6 +95,19 @@ enum Cmd {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Audit gate for local models: `littlebit packs verify`, list per-profile packs, fail on any not-ok
+    VerifyModels {
+        /// LittleBit root (default ~/.local/share/littlebit)
+        #[arg(long)]
+        root: Option<PathBuf>,
+    },
+    /// Compressed local knowledge base: ingest / list / search / stats / cat
+    Knowledge {
+        #[command(subcommand)]
+        action: KnowledgeCmd,
+    },
+    /// Token usage and cost report (Hermes state DBs + The Researcher usage) plus knowledge savings
+    Usage,
     /// Create a profile: asks what the agent is for, then writes its SOUL from the default's
     NewProfile {
         /// Profile name (asked when omitted)
@@ -115,6 +130,33 @@ enum Cmd {
     },
     /// Open the egui window
     Gui,
+}
+
+#[derive(Subcommand, Debug)]
+enum KnowledgeCmd {
+    /// Compress documents from knowledge roots into ~/.local/share/powerkit/knowledge
+    Ingest {
+        /// Comma separated roots (default: Researcher staged library + backup-drive compression KB dirs)
+        #[arg(long, value_delimiter = ',')]
+        roots: Vec<String>,
+        /// Maximum documents to consider (default 200)
+        #[arg(long)]
+        max_docs: Option<usize>,
+    },
+    /// List indexed documents
+    List,
+    /// Search titles, summaries, tags and sources
+    Search {
+        /// Case-insensitive query
+        query: String,
+    },
+    /// Total original vs compressed bytes and estimated token savings
+    Stats,
+    /// Decompress one document (id or unique prefix) and print its text
+    Cat {
+        /// Document id (or unique prefix)
+        id: String,
+    },
 }
 
 fn print_steps(steps: &[Step]) {
@@ -363,6 +405,92 @@ fn main() {
             if !st.ok {
                 std::process::exit(1);
             }
+        }
+        Some(Cmd::VerifyModels { root }) => {
+            let _ = save_settings(&s);
+            let root = root.unwrap_or_else(littlebit_packs::default_root);
+            let st = littlebit_packs::verify_models(&root);
+            println!(
+                "{} {}: {}",
+                if st.ok { "✓" } else { "✗" },
+                st.name,
+                st.detail
+            );
+            if !st.ok {
+                std::process::exit(1);
+            }
+        }
+        Some(Cmd::Knowledge { action }) => {
+            let _ = save_settings(&s);
+            match action {
+                KnowledgeCmd::Ingest { roots, max_docs } => {
+                    let opts = knowledge::IngestOpts {
+                        roots: roots.into_iter().map(PathBuf::from).collect(),
+                        max_docs: max_docs.unwrap_or(knowledge::DEFAULT_MAX_DOCS),
+                    };
+                    let backup = PathBuf::from(&s.backup_root);
+                    let rep = knowledge::ingest(&opts, &backup);
+                    println!(
+                        "✓ knowledge ingest: {} candidate(s) from [{}] — {} ingested, {} already indexed, {} duplicate(s), {} pdf skipped, {} empty skipped, {} error(s)",
+                        rep.candidates,
+                        rep.roots.join(", "),
+                        rep.ingested,
+                        rep.skipped_existing,
+                        rep.duplicates,
+                        rep.pdf_skipped,
+                        rep.empty_skipped,
+                        rep.errors.len()
+                    );
+                    println!("  library: {}", knowledge::format_stats(&rep.stats));
+                    println!("  store: {}", knowledge::store_root().display());
+                    for e in &rep.errors {
+                        println!("✗ {e}");
+                    }
+                    if !rep.errors.is_empty() {
+                        std::process::exit(1);
+                    }
+                }
+                KnowledgeCmd::List => {
+                    let cards = knowledge::list_cards_at(&knowledge::store_root());
+                    if cards.is_empty() {
+                        println!("no documents indexed — run `hermes-powerkit knowledge ingest`");
+                    } else {
+                        for c in &cards {
+                            println!("{}", knowledge::format_card(c));
+                        }
+                        println!("{} document(s)", cards.len());
+                    }
+                }
+                KnowledgeCmd::Search { query } => {
+                    let hits = knowledge::search_at(&knowledge::store_root(), &query);
+                    println!("{} match(es) for `{query}`", hits.len());
+                    for c in &hits {
+                        println!("{}", knowledge::format_card(c));
+                    }
+                }
+                KnowledgeCmd::Stats => {
+                    println!("{}", knowledge::format_stats(&knowledge::stats()));
+                    println!("store: {}", knowledge::store_root().display());
+                }
+                KnowledgeCmd::Cat { id } => match knowledge::cat(&id) {
+                    Ok(text) => {
+                        print!("{text}");
+                        if !text.ends_with('\n') {
+                            println!();
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!("✗ knowledge cat: {e}");
+                        std::process::exit(1);
+                    }
+                },
+            }
+        }
+        Some(Cmd::Usage) => {
+            let _ = save_settings(&s);
+            let rep = usage::collect_and_save();
+            print!("{}", usage::render_table(&rep));
+            println!("report: {}", usage::report_path().display());
         }
         Some(Cmd::SyncSouls) => {
             let _ = save_settings(&s);

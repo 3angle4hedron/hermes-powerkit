@@ -46,6 +46,19 @@ One pack per profile gives each local model one job's skills and an ABSTAIN boun
 local model stays small and says "not my job" instead of guessing. The `local-models` profile
 owns training and serving; lobby workers run as those profiles (`lobby … --profile <name>`).
 
+**Every new profile gets its pack automatically.** `new-profile` (CLI and the GUI button) and
+`build-agents` build the profile's pack right after the profile exists, then run
+`littlebit --root <root> packs verify`; the `local-model-pack` step is `ok` only when the verify
+passes. When `littlebit` is not installed the step succeeds with `skipped (littlebit not installed)`.
+Before using any local model, run the audit gate:
+
+```bash
+hermes-powerkit verify-models [--root DIR]
+```
+
+It runs `littlebit packs verify`, prints every per-profile pack from `packs list`, and exits
+non-zero when any pack is not ok.
+
 ## Quick start
 
 ```bash
@@ -70,9 +83,13 @@ Or `hermes-powerkit gui` for the egui window with a checkbox per step and a path
 | `default-skills` | Merge every skill from every profile into the shared library the default profile reads (and make sure `skills.external_dirs` lists it) |
 | `organize-skills [--dry-run]` | File every loose skill under `<category>/<skill>` in `~/.agents/skills` and every profile's `skills/`, and every loose plugin under `<category>/<plugin>` in `~/.hermes/plugins` and every profile's `plugins/`; re-file items a fresh rule sends elsewhere; collisions move to `.dupes/<timestamp>/` (never deleted) |
 | `sync-souls` | Rebase every profile's `SOUL.md` on the default SOUL: fill missing profiles and upgrade Hermes/powerkit auto-seeded templates (generated `## Role —` kept), leave hand-written SOULs alone; also re-apply the Hermes host patch that seeds new profiles from the default SOUL (`.dupes`/attic copies kept) |
-| `new-profile [NAME] [--purpose "..."]` | New-profile wizard: asks what the agent is for, creates the profile cloned from default, writes its SOUL (default SOUL + role), sets its description |
-| `build-agents [--apply] [--dry-run] [--keep-old]` | Build the specialized agent team from `assets/team.json`: 12 role profiles (local-models, red-team, web-builder, 3d-print-lab, game-dev, repo-engineer, researcher, arena-storefront, career, writer, sysadmin, orchestrator), each with default SOUL + role, focused skills copied into its own `skills/` folder (shared `~/.agents/skills` removed from its `external_dirs`), description set; archives every profile's SOUL to `~/.hermes/attic/profiles-souls-<ts>/`, then retires the old profiles (never `eni`). Dry run unless `--apply`; `--keep-old` skips retirement |
+| `new-profile [NAME] [--purpose "..."]` | New-profile wizard: asks what the agent is for, creates the profile cloned from default, writes its SOUL (default SOUL + role), sets its description, and builds + verifies its LittleBit local-model pack (`local-model-pack` step; skipped ok when `littlebit` is not installed) |
+| `build-agents [--apply] [--dry-run] [--keep-old]` | Build the specialized agent team from `assets/team.json`: 12 role profiles (local-models, red-team, web-builder, 3d-print-lab, game-dev, repo-engineer, researcher, arena-storefront, career, writer, sysadmin, orchestrator), each with default SOUL + role, focused skills copied into its own `skills/` folder (shared `~/.agents/skills` removed from its `external_dirs`), description set; archives every profile's SOUL to `~/.hermes/attic/profiles-souls-<ts>/`, then retires the old profiles (never `eni`). Dry run unless `--apply`; `--keep-old` skips retirement. New profiles get their verified local-model pack after their focused skills are scoped in |
 | `scan [--roots a,b] [--dry-run]` | Scan the backup drive, home and mounted volumes for skills, Hermes/AI builds, prompt files and knowledge bases; import missing skills into `~/.agents/skills`; stage knowledge-base docs into The Researcher's library as `powerkit/<slug>` sets (combined knowledge base) and run `researcher --sync`; write `scan-report.json` + `knowledge-base.md` |
+| `verify-models [--root DIR]` | Local-model audit gate (SOUL rule 26): runs `littlebit --root <root> packs verify`, lists every per-profile pack (`packs list`), and exits non-zero when any pack is not ok. Run it before using any local model |
+| `knowledge ingest [--roots a,b] [--max-docs N]` | Compress local knowledge bases with gzip into `~/.local/share/powerkit/knowledge/docs/<sha256>.gz` + `index.json` (title, source, bytes, ratio, est. tokens, summary, tags); dedupes by content hash, idempotent, PDFs skipped with a note; defaults to The Researcher's staged `powerkit/` library + the backup-drive compression KB folders |
+| `knowledge list`, `knowledge search <query>`, `knowledge stats`, `knowledge cat <id>` | List cards, case-insensitive search over title/summary/tags/source, original-vs-compressed totals and est. token savings, or decompress one document to stdout |
+| `usage` | Collect local token/cost data (Hermes `state.db` session tables + The Researcher `usage.jsonl`), compute per-day totals for the last 14 days and knowledge savings, write `~/.local/share/powerkit/usage-report.json`, print a compact table. Reports zeros with a note when no source exists |
 | `backup-home` | Classify home folders (builds vs games / 3D / reinstallable) and copy builds to the backup drive; `--apply` copies, dry run by default |
 | `doctor` | Check tools, config values, LSP, plugins, consolidation report, backup drive |
 | `gui` | egui front end (default with no subcommand) |
@@ -169,6 +186,53 @@ every removable/mounted volume listed in `/proc/mounts` (depth 9, skipping `node
 
 Writes `scan-report.json` and a `## Scan findings` section in `knowledge-base.md` (replaced on
 re-run, never duplicated). In the GUI: **Scan PC + backup for skills**.
+
+## Compressed knowledge base and token graph
+
+`knowledge` builds a Powerkit-owned compressed library under
+`~/.local/share/powerkit/knowledge/`:
+
+```bash
+hermes-powerkit knowledge ingest                 # default roots, 200 docs max
+hermes-powerkit knowledge ingest --roots /path/a,/path/b --max-docs 100
+hermes-powerkit knowledge stats
+hermes-powerkit knowledge list
+hermes-powerkit knowledge search "local models"
+hermes-powerkit knowledge cat <id-or-prefix>
+```
+
+- **Roots** default to The Researcher's staged `powerkit/` library (or its library folder when
+  nothing is staged) plus the backup drive's `01 Projects/AI/Compression & Knowledge Bases` and
+  `ENI Compression` folders when present. `--roots` overrides them; nothing in the roots is modified.
+- **Documents**: `.md`, `.txt` and `.html`/`.htm` (HTML is reduced to plain text; `<title>` or
+  the first markdown heading is the card title). `.pdf` is counted and skipped with a note.
+  Files over 5 MB are ignored.
+- **Storage**: each document is gzipped (`flate2`) to `docs/<sha256>.gz`; `index.json` holds one
+  card per document with `id`/`hash`, `title`, `source`, `kind`, `original_bytes`,
+  `compressed_bytes`, `ratio`, `est_tokens` (chars / 4), a 200-char `summary` and `tags`.
+  Duplicate content is deduped by content hash, a re-run skips already-indexed documents, and
+  the index is written atomically (`.tmp` + rename) — nothing is deleted.
+
+`usage` collects what exists locally and never fabricates numbers:
+
+```bash
+hermes-powerkit usage
+```
+
+- **Hermes**: every `state.db` (root `~/.hermes/state.db` + `~/.hermes/profiles/*/state.db`)
+  contributes per-day `input_tokens`, `output_tokens` and cost from the `sessions` table
+  (`actual_cost_usd` when set, else `estimated_cost_usd`) via read-only SQLite.
+- **The Researcher**: `~/.local/share/researcher/usage.jsonl` contributes per-day estimated
+  tokens (`tk`), document counts and characters.
+- **Knowledge savings**: original vs compressed bytes from the knowledge index and estimated
+  tokens saved (`saved_bytes / 4`).
+- Writes `~/.local/share/powerkit/usage-report.json` with `daily` (last 14 days, local time),
+  `all_time` totals, `knowledge`, `sources` and `notes` (zeros plus a clear note when no source
+  exists).
+
+The egui GUI has a **Knowledge & tokens** section with **Ingest knowledge bases (compressed)**
+and **Refresh token graph** buttons and a `ui.painter()` bar/line chart: daily token usage
+(blue bars), daily cost (orange line) and knowledge savings (green bar), with a KB stats line.
 
 ## Credits
 

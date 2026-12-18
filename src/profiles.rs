@@ -587,6 +587,15 @@ pub fn create_profile(name: &str, purpose: &str, install_root: &Path) -> Vec<Ste
         },
     ));
 
+    // 5. Local-model pack for this profile: build with littlebit and verify it; ok only when
+    // `littlebit packs verify` passes. Skipped (ok) when littlebit is not installed.
+    steps.push(crate::littlebit_packs::build_for_profile(
+        &hh,
+        &crate::littlebit_packs::default_root(),
+        name,
+        false,
+    ));
+
     steps.push(Step::new(
         "next",
         true,

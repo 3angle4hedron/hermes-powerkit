@@ -729,18 +729,30 @@ pub fn run_build_agents(apply: bool, keep_old: bool, install_root: &Path) -> Vec
         match scope_profile_skills(&profile_dir, &plan.skills, &attic, &ts) {
             Ok((copied, archived_unselected)) => {
                 match check_profile(&profile_dir, &base_soul, *desc_ok) {
-                    Ok(stats) => steps.push(Step::new(
-                        &format!("team {name}"),
-                        true,
-                        format!(
-                            "{} {}: {} focused skill(s) in profile skills/ ({} copied, {} unselected archived), SOUL default+role, external_dirs scoped, description set",
-                            if *existed { "refreshed" } else { "created" },
-                            name,
-                            stats.count,
-                            copied,
-                            archived_unselected
-                        ),
-                    )),
+                    Ok(stats) => {
+                        steps.push(Step::new(
+                            &format!("team {name}"),
+                            true,
+                            format!(
+                                "{} {}: {} focused skill(s) in profile skills/ ({} copied, {} unselected archived), SOUL default+role, external_dirs scoped, description set",
+                                if *existed { "refreshed" } else { "created" },
+                                name,
+                                stats.count,
+                                copied,
+                                archived_unselected
+                            ),
+                        ));
+                        // Newly created profiles got a pack at create time from the cloned
+                        // profile; rebuild it now that the focused skills are scoped in.
+                        if !*existed && crate::littlebit_packs::available() {
+                            steps.push(crate::littlebit_packs::build_for_profile(
+                                &hh,
+                                &crate::littlebit_packs::default_root(),
+                                name,
+                                true,
+                            ));
+                        }
+                    }
                     Err(e) => {
                         let msg = format!("{name}: {e}");
                         failures.push(msg.clone());

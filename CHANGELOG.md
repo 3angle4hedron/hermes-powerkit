@@ -2,6 +2,47 @@
 
 All notable changes to `hermes-powerkit`.
 
+## [Unreleased] - 2026-12-18
+
+### Added
+
+- **New profile → local agents automatically**: `profiles::create_profile` (used by `new-profile`,
+  the GUI create button and `build-agents`) now builds the new profile's LittleBit local-model
+  pack (`littlebit --root <root> packs from-profile <name> --profile-home <hermes>/profiles`)
+  and verifies it (`littlebit --root <root> packs verify`), adding a `local-model-pack` step that
+  is `ok` only when verify passes; when `littlebit` is missing the step succeeds with
+  `skipped (littlebit not installed)`. `build-agents` rebuilds the pack with `--force` after the
+  profile's focused skills are scoped in.
+- `verify-models [--root DIR]`: local-model audit gate — runs `littlebit packs verify`, lists
+  per-profile packs from `packs list`, and exits non-zero on any not-ok pack.
+- `knowledge` command family: `ingest [--roots a,b] [--max-docs N]`, `list`, `search <query>`,
+  `stats`, `cat <id>`. Gzip-compresses `.md`/`.txt`/`.html` docs (HTML stripped to text, PDFs
+  skipped with a note) into `~/.local/share/powerkit/knowledge/docs/<sha256>.gz` with an
+  `index.json` of cards (id/hash, title, source, original/compressed bytes, ratio, est. tokens
+  chars/4, 200-char summary, tags). Content-hash dedupe, idempotent re-runs, atomic index write,
+  configurable roots (default: Researcher staged library + backup-drive compression KB folders).
+- `usage`: per-day token/cost report from Hermes `state.db` session tables (read-only SQLite via
+  `rusqlite`) and The Researcher `usage.jsonl`, plus knowledge-compression savings; writes
+  `~/.local/share/powerkit/usage-report.json` (14-day series, all-time totals, sources, notes)
+  and prints a compact table. Reports zeros with a note when no source exists.
+- egui GUI: **Knowledge & tokens** section with **Ingest knowledge bases (compressed)** and
+  **Refresh token graph** buttons, a KB stats line, and a `ui.painter()` bar/line chart (daily
+  token bars, cost line, knowledge savings bar) — no new plotting crate.
+- Dependencies: `flate2`, `sha2`, `rusqlite`.
+
+### Verified
+
+- `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`
+  (36 tests), `RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --document-private-items`,
+  `cargo build --release`, `sh -n install.sh`.
+- Real runs: `hermes-powerkit knowledge ingest --max-docs 200` ingested 18 docs from the
+  Researcher library + compression KB folders (`140.9 KiB -> 30.7 KiB`, `~28,222` est. tokens
+  saved; re-run: 0 new, 20 already indexed, 2 empty skipped, 0 errors);
+  `hermes-powerkit usage` wrote `usage-report.json` (14-day series, all-time totals from Hermes
+  `state.db` sessions + Researcher `usage.jsonl`, knowledge 18 docs / `110.2 KiB` saved);
+  `hermes-powerkit littlebit-packs` built 14 verified packs (default + 13 profiles) and
+  `hermes-powerkit verify-models` passed on all 14.
+
 ## [1.0.0] - 2026-12-18
 
 ### Added
