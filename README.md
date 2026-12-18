@@ -65,6 +65,9 @@ consolidates every profile's skills into one category-filed library, wires subsc
 focused profiles with their own local-model packs, and installs the companion tools. It runs headless
 and asks where files go before writing anything.
 
+- **How it compares:** [docs/POSITIONING.md](docs/POSITIONING.md) — honest matrix vs Claude Code, Codex, Cursor, Copilot, Cline, LangGraph, CrewAI, OpenClaw, local runtimes, LiteLLM/Langfuse, with gaps and fix plan.
+- **Measured here:** [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — cold start, council plan wall time and heuristic token estimate via `hermes-powerkit bench` (`./examples/bench.sh`).
+
 - **One-shot setup** — `setup` writes `SOUL.md` and `AGENTS.md`, tunes Hermes config, installs tools,
   plugins, `context7` MCP and LSP, then auto-consolidates.
 - **One library, filed by category** — every profile's skills merge into
@@ -352,6 +355,20 @@ hermes-powerkit tokens on                   # restore the backed-up config exact
 - The CLI prints the exact config diff (no key values). Verified on a throwaway profile: `hermes config get model` showed `openrouter`/cloud model before OFF, `custom`/local model after OFF, and the original provider/model/base_url/fallback after ON.
 
 The egui GUI draws a prominent **Token usage: ON/OFF** button at the top with the current provider/model label; clicking switches OFF/ON and logs the diff.
+
+## Rule modules and `hermes-rules` environment
+
+Canonical SOUL rules live in `rules/modules/` (built into `assets/SOUL.md` by the `hermes-rules`
+CLI: `build`, `add`, `auto`, `lint`, `deploy`, `check`, `status`; see `rules/README.md` when
+present). Two environment variables affect resolution:
+
+- **`HERMES_RULES_REPO`** — repo root holding `rules/modules`, `rules/auto` and `assets/SOUL.md`.
+  Precedence: `--repo` flag, then this variable, then host config `repo`, then the current
+  directory if it contains `rules/modules`, then `~/projects/hermes-powerkit`. Missing modules
+  fail with `no rule modules at <dir> — pass --repo or set HERMES_RULES_REPO`.
+- **`HERMES_RULES_BUDGET`** — SOUL character budget as a positive integer (default `9500`).
+  Precedence: `--budget-chars` flag, then this variable (invalid values are ignored), then host
+  config `budget_chars`, then the default. `lint` fails when the assembled SOUL exceeds the budget.
 
 ## Consolidation
 
