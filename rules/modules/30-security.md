@@ -6,3 +6,4 @@
 - least-privilege | Least privilege: sandbox untrusted code/skills, fixed action allow-lists, argv arrays (no shell interpolation), validate all input; never send private data out.
 - license-hygiene | License hygiene: MIT/default permissive deps only; no AGPL/unknown code copied into MIT repos; credit inspiration; pin lockfile; run audit/deny.
 - generated-ai-rules | Generated-AI rules: never present AI/procedural output as real measurement; label estimates and samples.
+- secure-everything-builds-loopback | Secure everything it builds, always: loopback or tailnet bind + token on every service, sandbox untrusted code, least privilege, no plaintext secrets, validated input; check security posture before calling work done. <!-- src: user -->
