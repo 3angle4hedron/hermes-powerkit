@@ -604,7 +604,10 @@ fn auto_ingests_lessons_audit_and_corrections_with_dedupe() {
     assert!(assets.contains("**Auto-built**"));
     assert!(assets.contains("**Rules build themselves:**"));
     let auto_tail = assets.split("**Auto-built**").nth(1).unwrap_or("");
-    assert!(auto_tail.contains(". "), "auto-built rules must be numbered after the fixed ones");
+    assert!(
+        auto_tail.contains(". "),
+        "auto-built rules must be numbered after the fixed ones"
+    );
     let state = fs::read_to_string(home.join(".local/share/hermes-rules/state.json")).unwrap();
     assert!(state.contains("\"last_run\""));
     assert!(home.join(".local/share/hermes-rules/auto.log").is_file());
