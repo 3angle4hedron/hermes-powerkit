@@ -18,6 +18,7 @@ mod rules_hook;
 mod sandbox;
 mod scan;
 mod setup;
+mod sidebar_plugin;
 mod stack;
 mod subscriptions;
 mod team;
@@ -148,6 +149,15 @@ enum Cmd {
     Themes {
         #[command(subcommand)]
         action: ThemesCmd,
+    },
+    /// Install the stock Sidebar plugin (full left sidebar) into the default home + every profile
+    Sidebar {
+        /// Show what would change, write nothing
+        #[arg(long)]
+        dry_run: bool,
+        /// Print the report as JSON
+        #[arg(long)]
+        json: bool,
     },
     /// Whole-stack status: binaries, services, hubs, profiles, LittleBit packs
     StackStatus {
@@ -777,6 +787,25 @@ fn main() {
                         std::process::exit(1);
                     }
                 }
+            }
+        }
+        Some(Cmd::Sidebar { dry_run, json }) => {
+            let _ = save_settings(&s);
+            let attic = root.join("attic");
+            let rep = sidebar_plugin::run(&util::hermes_home(), &attic, dry_run);
+            if json {
+                match serde_json::to_string_pretty(&rep) {
+                    Ok(text) => println!("{text}"),
+                    Err(e) => {
+                        eprintln!("✗ sidebar json: {e}");
+                        std::process::exit(1);
+                    }
+                }
+            } else {
+                println!("{}", sidebar_plugin::format_report(&rep));
+            }
+            if !rep.ok() {
+                std::process::exit(1);
             }
         }
         Some(Cmd::Tiny { action }) => {

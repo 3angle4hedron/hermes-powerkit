@@ -289,6 +289,14 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
         steps.push(crate::themes::setup_step(&trep));
     }
 
+    // Stock Sidebar plugin: agent half in plugins/sidebar plus the desktop plugin as a
+    // standalone, default-enabled plugin in desktop-plugins/sidebar (no opt-in marker), and
+    // `sidebar` in plugins.enabled for the default home and every profile.
+    {
+        let srep = crate::sidebar_plugin::run(&hermes_home, &attic, false);
+        steps.push(crate::sidebar_plugin::setup_step(&srep));
+    }
+
     // 5. Tools
     steps.push(install_tools(opts));
 

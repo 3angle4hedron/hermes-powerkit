@@ -105,6 +105,42 @@ pub fn run(install_root: &std::path::Path) -> Vec<Step> {
         ),
     ));
 
+    // Sidebar plugin: stock asset — both halves present, no opt-in marker, no unified
+    // desktop-half source (it would make Electron re-stamp the marker), enabled in config.
+    {
+        let pdir = hh.join("plugins").join(crate::sidebar_plugin::PLUGIN_NAME);
+        let ddir = hh
+            .join("desktop-plugins")
+            .join(crate::sidebar_plugin::PLUGIN_NAME);
+        let agent_ok =
+            pdir.join("plugin.yaml").is_file() && pdir.join("dashboard/plugin_api.py").is_file();
+        let desktop_ok = ddir.join("plugin.js").is_file();
+        let marker = ddir.join(crate::sidebar_plugin::MARKER).exists();
+        let half_source = pdir.join("desktop/plugin.js").exists();
+        let enabled = crate::sidebar_plugin::plugin_enabled_in_config(
+            &hh.join("config.yaml"),
+            crate::sidebar_plugin::PLUGIN_NAME,
+        );
+        let ok = agent_ok && desktop_ok && !marker && !half_source && enabled;
+        steps.push(Step::new(
+            "doctor:sidebar",
+            ok,
+            format!(
+                "agent-half:{} desktop-plugin:{} opt-in-marker:{} unified-desktop-half:{} enabled:{} — {}",
+                if agent_ok { "ok" } else { "missing" },
+                if desktop_ok { "ok" } else { "missing" },
+                if marker { "present" } else { "absent" },
+                if half_source { "present" } else { "absent" },
+                if enabled { "yes" } else { "no" },
+                if ok {
+                    "ok"
+                } else {
+                    "run `hermes-powerkit sidebar`"
+                }
+            ),
+        ));
+    }
+
     // consolidation report age
     let rep = install_root.join("consolidation-report.json");
     steps.push(Step::new(
