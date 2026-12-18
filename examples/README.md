@@ -13,6 +13,9 @@ hermes-powerkit new-profile triage-bot --purpose "Handle support tickets. Escala
 
 # every profile SOUL rebased on the default SOUL, Hermes seeding patch re-applied
 hermes-powerkit sync-souls
+
+# public benchmark on this host -> docs/BENCHMARKS.md (cold start, council plan, est tokens)
+./examples/bench.sh
 ```
 
 `setup` finishes with `consolidate`, so the default profile reads every skill from every profile

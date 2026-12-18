@@ -1,4 +1,5 @@
 mod backup;
+mod bench;
 mod categories;
 mod consolidate;
 mod doctor;
@@ -197,6 +198,33 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Measure cold start, council planning wall time and heuristic token estimate on this host
+    Bench {
+        /// Samples per measurement (default 5)
+        #[arg(long, default_value_t = 5)]
+        samples: usize,
+        /// Council question to plan for
+        #[arg(long)]
+        question: Option<String>,
+        /// Simulated active users for effort scaling (default 3)
+        #[arg(long, default_value_t = 3)]
+        users: u32,
+        /// Path to the lobby binary (default: PATH or $LOBBY_BIN)
+        #[arg(long)]
+        lobby: Option<PathBuf>,
+        /// Print JSON instead of text
+        #[arg(long)]
+        json: bool,
+        /// Print Markdown instead of text
+        #[arg(long)]
+        markdown: bool,
+        /// Also write the report to this file
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Replace selected profile names with profile-1, profile-2, … (public docs)
+        #[arg(long)]
+        redact: bool,
+    },
     /// Open the egui window
     Gui,
     /// Subscription / OAuth coding CLI registry: list, status, setup, use, providers
@@ -394,6 +422,43 @@ fn resolve_settings(cli: &Cli) -> Settings {
 
 fn main() {
     let cli = Cli::parse();
+    if let Some(Cmd::Bench {
+        samples,
+        question,
+        users,
+        lobby,
+        json,
+        markdown,
+        out,
+        redact,
+    }) = &cli.cmd
+    {
+        let opts = bench::BenchOpts {
+            samples: *samples,
+            question: question
+                .clone()
+                .unwrap_or_else(|| bench::DEFAULT_QUESTION.to_string()),
+            users: *users,
+            lobby: lobby.clone(),
+            json: *json,
+            markdown: *markdown,
+            out: out.clone(),
+            redact: *redact,
+        };
+        match bench::run(&opts) {
+            Ok(text) => {
+                println!("{text}");
+                if let Some(path) = out {
+                    eprintln!("wrote {}", path.display());
+                }
+            }
+            Err(err) => {
+                eprintln!("bench: {err}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     let pilot = match &cli.cmd {
         Some(Cmd::SandboxCheck { workspace }) => Some(sandbox::check(workspace)),
         Some(Cmd::SandboxProbe {
@@ -414,7 +479,9 @@ fn main() {
     let root = PathBuf::from(&s.install_root);
 
     match cli.cmd {
-        Some(Cmd::SandboxCheck { .. } | Cmd::SandboxProbe { .. }) => unreachable!(),
+        Some(Cmd::SandboxCheck { .. } | Cmd::SandboxProbe { .. } | Cmd::Bench { .. }) => {
+            unreachable!()
+        }
         None | Some(Cmd::Gui) => {
             let _ = save_settings(&s);
             gui::run_gui();

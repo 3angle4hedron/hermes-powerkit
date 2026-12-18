@@ -1,5 +1,8 @@
 # Use someone else's setup on your Hermes
 
+Why this stack exists and how it compares with Claude Code, Codex, Cursor, LangGraph and local
+runtimes: **[POSITIONING.md](POSITIONING.md)**.
+
 Onboard a fresh machine onto an existing Hermes stack (Powerkit + LittleBit + Lobby +
 Free Council) without hand-editing profile configs. All paths below are placeholders for your
 own user and host.
