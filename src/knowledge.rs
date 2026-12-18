@@ -30,6 +30,12 @@ pub fn store_root() -> PathBuf {
     home().join(".local/share/powerkit/knowledge")
 }
 
+/// Inbox where the Hermes agent drops transcripts on compression or /clear /new /reset,
+/// before `knowledge ingest` folds them into the compressed store.
+pub fn inbox_root() -> PathBuf {
+    home().join(".local/share/powerkit/knowledge-inbox")
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Card {
     /// Content hash (SHA-256 hex); also the blob file name without `.gz`.
@@ -402,9 +408,14 @@ pub fn decompress_gzip(bytes: &[u8]) -> Result<String, String> {
 }
 
 /// Default ingest roots: The Researcher's staged library (or its library when nothing is staged
-/// yet) and the compression knowledge-base folders on the backup drive when present.
+/// yet), the agent transcript inbox (`~/.local/share/powerkit/knowledge-inbox`) when present, and
+/// the compression knowledge-base folders on the backup drive when present.
 pub fn default_roots(backup_root: &Path) -> Vec<PathBuf> {
     let mut roots = Vec::new();
+    let inbox = inbox_root();
+    if inbox.is_dir() {
+        roots.push(inbox);
+    }
     let (lib, _) = crate::scan::researcher_library();
     let staged = lib.join("powerkit");
     if staged.is_dir() {
@@ -791,6 +802,15 @@ mod tests {
         ));
         fs::create_dir_all(&p).unwrap();
         p
+    }
+
+    #[test]
+    fn inbox_root_is_under_powerkit() {
+        assert!(
+            inbox_root().ends_with(".local/share/powerkit/knowledge-inbox"),
+            "{}",
+            inbox_root().display()
+        );
     }
 
     #[test]

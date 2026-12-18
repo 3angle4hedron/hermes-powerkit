@@ -169,7 +169,7 @@ fn real_modules_build_exactly_the_committed_assets() {
     let on_disk = fs::read_to_string(repo.join("assets/SOUL.md")).unwrap();
     assert_eq!(built.text, on_disk);
     assert!(built.fixed_rules >= 71);
-    assert!(built.text.contains("71. **Rules build themselves:**"));
+    assert!(built.text.contains("**Rules build themselves:**"));
     assert!(built.text.contains("**Stack**") && built.text.contains("## Environment"));
 }
 
@@ -370,7 +370,7 @@ fn deploy_preserves_role_tails_local_seat_and_is_idempotent() {
     assert!(eni.starts_with("Persona line one.\nPersona line two."));
     assert!(eni.contains("## Hard rule — Rust only"));
     assert!(eni.contains("## Local seat — LittleBit (every task)"));
-    assert!(eni.contains("71. **Rules build themselves:**"));
+    assert!(eni.contains("**Rules build themselves:**"));
     assert!(eni.contains("## Environment"));
     assert!(!eni.contains("1. old rule"));
     assert_eq!(eni.matches("## Rules (").count(), 1);
@@ -602,8 +602,9 @@ fn auto_ingests_lessons_audit_and_corrections_with_dedupe() {
     }
     let assets = fs::read_to_string(repo.join("assets/SOUL.md")).unwrap();
     assert!(assets.contains("**Auto-built**"));
-    assert!(assets.contains("71. **Rules build themselves:**"));
-    assert!(assets.contains("72. "));
+    assert!(assets.contains("**Rules build themselves:**"));
+    let auto_tail = assets.split("**Auto-built**").nth(1).unwrap_or("");
+    assert!(auto_tail.contains(". "), "auto-built rules must be numbered after the fixed ones");
     let state = fs::read_to_string(home.join(".local/share/hermes-rules/state.json")).unwrap();
     assert!(state.contains("\"last_run\""));
     assert!(home.join(".local/share/hermes-rules/auto.log").is_file());

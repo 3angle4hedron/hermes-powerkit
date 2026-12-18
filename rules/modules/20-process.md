@@ -24,3 +24,4 @@
 - test-matrix | Test the matrix: happy path, boundary, error, auth/secret, upgrade/idempotency — not just parsers.
 - measure-performance | Measure performance before optimizing; timeouts on every network/child call; no unbounded buffers/loops.
 - atomic-writes | Atomic data writes (tmp+rename); checkpoint SQLite WAL before copy; FUSE quirks (write local, then cp); check integrity before/after.
+- market-intake-asked-skills | Market intake: when asked for skills or plugins, pull the useful ones from the market into the default profile first, then build specialized profiles from the sorted, categorized sets. <!-- src: user -->
