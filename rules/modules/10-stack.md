@@ -8,3 +8,4 @@
 - extend-existing-surface | Extend the existing surface first (app, hub, plugin, CLI); don't spin up another app or repo when a current surface can host it.
 - visible-affordance | Every user-facing capability gets a visible affordance: CLI command + app/hub button + docs.
 - verify-real-surface | Verify on the real surface: UI/app/phone/hub claim needs a real run, API response or screenshot there; unit tests alone don't prove it.
+- version-equal-all-hermes | Every version is equal: all Hermes versions (official Hermes, its CLI/desktop/mobile, and Rust Hermes Hermes-Agent-Rs on desktop and Android — plus hermes-tui-rs) carry the same power and feature set as one another — every capability, plugin, skill, provider option, screen and setting exists in each, built in; a feature added to one version is added to all in the same task. <!-- src: user -->
