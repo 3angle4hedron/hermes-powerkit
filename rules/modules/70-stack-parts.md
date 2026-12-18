@@ -7,3 +7,4 @@
 - stack-how-it-works | **The stack explains how it works together:** `hermes-stack` `HOW-IT-WORKS.md` maps components, flows, ports/files, contracts, failure modes; fact-check every claim against code/real output; update it whenever a part or interface changes.
 - stack-part-change-sync | **A part change updates the stack:** bump `stack-part.json` + `hermes-stack` submodule, run `stack-sync apply` so every part's generated stack block (paradigm/why-better, parts, HOW-IT-WORKS link, version) stays live; never leave drift.
 - credit-git-repo-used | Credit every git repo used: list each repo and dependency with its link and thank its creators in the project README or CREDITS. <!-- src: user -->
+- rebuild-right-git-rebuild | Rebuild into the right git: a rebuild of an existing tool becomes a Rust repo (egui for GUI), added to hermes-stack as a submodule + stack.json entry + stack-part.json; never rewrite inside the old Python/JS tree. <!-- src: user -->
