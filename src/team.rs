@@ -50,6 +50,8 @@ pub struct TeamProfile {
     pub purpose: String,
     #[serde(default)]
     pub skills: Vec<SkillRule>,
+    #[serde(default)]
+    pub plugins: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -176,6 +178,15 @@ pub fn validate_manifest(m: &TeamManifest) -> Result<(), String> {
         if p.skills.is_empty() {
             return Err(format!("{}: no skill rules", p.name));
         }
+        let mut seen_plugins = HashSet::new();
+        for plugin in &p.plugins {
+            if plugin.trim().is_empty() {
+                return Err(format!("{}: empty plugin name", p.name));
+            }
+            if !seen_plugins.insert(plugin.as_str()) {
+                return Err(format!("{}: duplicate plugin '{}'", p.name, plugin));
+            }
+        }
     }
     for keep in &m.keep_profiles {
         if m.profiles.iter().any(|p| &p.name == keep) {
@@ -232,6 +243,197 @@ pub fn strip_shared_external_dirs(cfg_path: &Path) -> Result<bool, String> {
     let out = serde_yaml::to_string(&v).map_err(|e| format!("serialize: {e}"))?;
     fs::write(cfg_path, out).map_err(|e| format!("write {}: {e}", cfg_path.display()))?;
     Ok(true)
+}
+
+/// Copy a plugin tree, preserving symlinks (and skipping git metadata). `copy_dir_all` follows
+/// symlinks to regular files only, while marketplace plugins may ship directory symlinks.
+fn copy_plugin_tree(src: &Path, dst: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name == ".git" {
+            continue;
+        }
+        let ty = entry.file_type()?;
+        let from = entry.path();
+        let to = dst.join(&name);
+        if ty.is_symlink() {
+            #[cfg(unix)]
+            {
+                let target = fs::read_link(&from)?;
+                std::os::unix::fs::symlink(target, &to)?;
+            }
+            // Non-unix: skip symlinks rather than failing the whole profile.
+        } else if ty.is_dir() {
+            copy_plugin_tree(&from, &to)?;
+        } else if ty.is_file() {
+            fs::copy(&from, &to)?;
+        }
+    }
+    Ok(())
+}
+
+/// Copy this profile's marketplace plugins from the default profile, record their provenance
+/// and add them to `plugins.enabled` in the profile's `config.yaml`. Existing config entries
+/// are kept and existing plugin directories are never overwritten. Never touches other profiles.
+pub fn apply_profile_plugins(
+    profile_dir: &Path,
+    hermes_dir: &Path,
+    plugins: &[String],
+) -> Result<(usize, usize, usize), String> {
+    let mut names: Vec<String> = Vec::new();
+    for p in plugins {
+        let p = p.trim();
+        if p.is_empty() || names.iter().any(|n| n == p) {
+            continue;
+        }
+        names.push(p.to_string());
+    }
+    if names.is_empty() {
+        return Ok((0, 0, 0));
+    }
+    let src_root = hermes_dir.join("plugins");
+    let dst_root = profile_dir.join("plugins");
+    fs::create_dir_all(&dst_root).map_err(|e| format!("mkdir {}: {e}", dst_root.display()))?;
+    let mut copied = 0usize;
+    for name in &names {
+        let src = src_root.join(name);
+        if !src.is_dir() {
+            return Err(format!(
+                "plugin '{}' is not installed in the default profile ({})",
+                name,
+                src.display()
+            ));
+        }
+        let dst = dst_root.join(name);
+        if !dst.exists() {
+            copy_plugin_tree(&src, &dst).map_err(|e| format!("copy plugin {}: {e}", name))?;
+            copied += 1;
+        }
+    }
+    let default_meta = src_root.join(".install-metadata.json");
+    if default_meta.is_file() {
+        merge_plugin_metadata(
+            &default_meta,
+            &dst_root.join(".install-metadata.json"),
+            &names,
+        )?;
+    }
+    let enabled = enable_profile_plugins(&profile_dir.join("config.yaml"), &names)?;
+    Ok((copied, enabled, names.len()))
+}
+
+fn merge_plugin_metadata(
+    default_meta: &Path,
+    profile_meta: &Path,
+    plugins: &[String],
+) -> Result<usize, String> {
+    let dtext = fs::read_to_string(default_meta)
+        .map_err(|e| format!("read {}: {e}", default_meta.display()))?;
+    let dv: serde_json::Value = serde_json::from_str(&dtext)
+        .map_err(|e| format!("parse {}: {e}", default_meta.display()))?;
+    let Some(dmap) = dv.as_object() else {
+        return Ok(0);
+    };
+    let mut pv = if profile_meta.is_file() {
+        let ptext = fs::read_to_string(profile_meta)
+            .map_err(|e| format!("read {}: {e}", profile_meta.display()))?;
+        serde_json::from_str(&ptext).unwrap_or_else(|_| serde_json::json!({}))
+    } else {
+        serde_json::json!({})
+    };
+    if !pv.is_object() {
+        pv = serde_json::json!({});
+    }
+    let Some(pmap) = pv.as_object_mut() else {
+        return Ok(0);
+    };
+    let mut merged = 0usize;
+    for name in plugins {
+        if let Some(entry) = dmap.get(name) {
+            pmap.insert(name.clone(), entry.clone());
+            merged += 1;
+        }
+    }
+    if merged > 0 {
+        let out = serde_json::to_string_pretty(&pv).map_err(|e| e.to_string())?;
+        fs::write(profile_meta, out + "\n")
+            .map_err(|e| format!("write {}: {e}", profile_meta.display()))?;
+    }
+    Ok(merged)
+}
+
+fn plugin_entry_matches(existing: &str, name: &str) -> bool {
+    existing == name || existing.ends_with(&format!("/{name}"))
+}
+
+fn enable_profile_plugins(cfg_path: &Path, plugins: &[String]) -> Result<usize, String> {
+    let text =
+        fs::read_to_string(cfg_path).map_err(|e| format!("read {}: {e}", cfg_path.display()))?;
+    let mut v: serde_yaml::Value =
+        serde_yaml::from_str(&text).map_err(|e| format!("parse {}: {e}", cfg_path.display()))?;
+    let Some(root) = v.as_mapping_mut() else {
+        return Err(format!("{} is not a mapping", cfg_path.display()));
+    };
+    let plugins_key = serde_yaml::Value::String("plugins".into());
+    if !root.contains_key(&plugins_key) {
+        root.insert(
+            plugins_key.clone(),
+            serde_yaml::Value::Mapping(Default::default()),
+        );
+    }
+    let Some(plugins_map) = root.get_mut(&plugins_key).and_then(|x| x.as_mapping_mut()) else {
+        return Err(format!("{}: plugins is not a mapping", cfg_path.display()));
+    };
+    let enabled_key = serde_yaml::Value::String("enabled".into());
+    let mut existing: Vec<String> = plugins_map
+        .get(&enabled_key)
+        .and_then(|x| x.as_sequence())
+        .map(|seq| {
+            seq.iter()
+                .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                .collect()
+        })
+        .unwrap_or_default();
+    let disabled_key = serde_yaml::Value::String("disabled".into());
+    let mut disabled: Vec<String> = plugins_map
+        .get(&disabled_key)
+        .and_then(|x| x.as_sequence())
+        .map(|seq| {
+            seq.iter()
+                .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let mut added = 0usize;
+    for name in plugins {
+        if !existing.iter().any(|e| plugin_entry_matches(e, name)) {
+            existing.push(name.clone());
+            added += 1;
+        }
+        disabled.retain(|d| !plugin_entry_matches(d, name));
+    }
+    let seq = serde_yaml::Value::Sequence(
+        existing
+            .into_iter()
+            .map(serde_yaml::Value::String)
+            .collect(),
+    );
+    plugins_map.insert(enabled_key, seq);
+    if plugins_map.contains_key(&disabled_key) || !disabled.is_empty() {
+        let seq = serde_yaml::Value::Sequence(
+            disabled
+                .into_iter()
+                .map(serde_yaml::Value::String)
+                .collect(),
+        );
+        plugins_map.insert(disabled_key, seq);
+    }
+    let out = serde_yaml::to_string(&v).map_err(|e| format!("serialize: {e}"))?;
+    fs::write(cfg_path, out).map_err(|e| format!("write {}: {e}", cfg_path.display()))?;
+    Ok(added)
 }
 
 /// Copy a skill directory without pulling nested sub-skills or hidden caches along.
@@ -564,6 +766,13 @@ pub fn run_build_agents(apply: bool, keep_old: bool, install_root: &Path) -> Vec
         ));
         return steps;
     }
+    // In apply mode collect every profile/default skill into the shared library first so newly
+    // installed marketplace skills are visible to the plan rules without a separate sync step.
+    let early_sync = if apply {
+        Some(crate::profiles::sync_default_skills_at(&home_dir, &hh))
+    } else {
+        None
+    };
     let plans = match plan_team(&m, &shared) {
         Ok(p) => p,
         Err(e) => {
@@ -611,7 +820,8 @@ pub fn run_build_agents(apply: bool, keep_old: bool, install_root: &Path) -> Vec
 
     let ts = now_ts();
     // 1. One shared-library sync + default sees it.
-    let sync = crate::profiles::sync_default_skills_at(&home_dir, &hh);
+    let sync =
+        early_sync.unwrap_or_else(|| crate::profiles::sync_default_skills_at(&home_dir, &hh));
     steps.push(Step::new(
         "default-skills",
         sync.errors.is_empty(),
@@ -742,6 +952,25 @@ pub fn run_build_agents(apply: bool, keep_old: bool, install_root: &Path) -> Vec
                                 archived_unselected
                             ),
                         ));
+                        match apply_profile_plugins(
+                            &profile_dir,
+                            &hh,
+                            &plan.profile.plugins,
+                        ) {
+                            Ok((pcopied, penabled, ptotal)) if ptotal > 0 => steps.push(Step::new(
+                                &format!("plugins {name}"),
+                                true,
+                                format!(
+                                    "{ptotal} plugin(s) available in profile plugins/ ({pcopied} copied), {penabled} newly enabled"
+                                ),
+                            )),
+                            Ok(_) => {}
+                            Err(e) => {
+                                let msg = format!("{name}: plugins: {e}");
+                                failures.push(msg.clone());
+                                steps.push(Step::new(&format!("plugins {name}"), false, msg));
+                            }
+                        }
                         // Newly created profiles got a pack at create time from the cloned
                         // profile; rebuild it now that the focused skills are scoped in.
                         if !*existed && crate::littlebit_packs::available() {
@@ -854,6 +1083,7 @@ mod tests {
                     names: vec!["alpha".into(), "gamma".into()],
                 },
             ],
+            plugins: vec![],
         };
         let got = resolve_profile_skills(&p, &shared);
         let names: Vec<&str> = got.iter().map(|s| s.name.as_str()).collect();
@@ -927,6 +1157,7 @@ mod tests {
                     names: vec!["keep".into()],
                     ..Default::default()
                 }],
+                plugins: vec![],
             },
             &shared,
         );
@@ -994,9 +1225,72 @@ mod tests {
                         category: "cat".into(),
                         ..Default::default()
                     }],
+                    plugins: vec![],
                 })
                 .collect(),
         };
         assert!(validate_manifest(&bad).is_err());
+    }
+
+    #[test]
+    fn apply_profile_plugins_copies_and_enables() {
+        let root = tmp("plugins");
+        let hermes = root.join("hermes");
+        let plugin_src = hermes.join("plugins/demo-plugin");
+        fs::create_dir_all(&plugin_src).unwrap();
+        fs::write(
+            plugin_src.join("plugin.yaml"),
+            "name: demo-plugin\nversion: 1.0.0\n",
+        )
+        .unwrap();
+        let default_meta = hermes.join("plugins/.install-metadata.json");
+        fs::write(
+            &default_meta,
+            r#"{"demo-plugin":{"catalog":{"name":"demo-plugin"}},"other":{}}"#,
+        )
+        .unwrap();
+        let profile = root.join("profiles/demo");
+        fs::create_dir_all(&profile).unwrap();
+        fs::write(
+            profile.join("config.yaml"),
+            "plugins:\n  enabled:\n    - existing\n  disabled:\n    - demo-plugin\n",
+        )
+        .unwrap();
+        let names = vec!["demo-plugin".to_string()];
+        let (copied, enabled, total) = apply_profile_plugins(&profile, &hermes, &names).unwrap();
+        assert_eq!((copied, enabled, total), (1, 1, 1));
+        assert!(profile.join("plugins/demo-plugin/plugin.yaml").is_file());
+        let cfg = fs::read_to_string(profile.join("config.yaml")).unwrap();
+        assert!(cfg.contains("existing"), "{cfg}");
+        assert!(cfg.contains("demo-plugin"), "{cfg}");
+        let v: serde_yaml::Value = serde_yaml::from_str(&cfg).unwrap();
+        let disabled = v
+            .get("plugins")
+            .and_then(|p| p.get("disabled"))
+            .and_then(|d| d.as_sequence())
+            .map(|s| s.is_empty())
+            .unwrap_or(true);
+        assert!(disabled, "plugin should be removed from plugins.disabled");
+        let meta: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(profile.join("plugins/.install-metadata.json")).unwrap(),
+        )
+        .unwrap();
+        assert!(meta.get("demo-plugin").is_some());
+        // idempotent: second run copies and enables nothing new, no duplicates
+        let (copied2, enabled2, total2) = apply_profile_plugins(&profile, &hermes, &names).unwrap();
+        assert_eq!((copied2, enabled2, total2), (0, 0, 1));
+        let v2: serde_yaml::Value =
+            serde_yaml::from_str(&fs::read_to_string(profile.join("config.yaml")).unwrap())
+                .unwrap();
+        let entries: Vec<&str> = v2
+            .get("plugins")
+            .and_then(|p| p.get("enabled"))
+            .and_then(|e| e.as_sequence())
+            .unwrap()
+            .iter()
+            .filter_map(|x| x.as_str())
+            .collect();
+        assert_eq!(entries.iter().filter(|e| **e == "demo-plugin").count(), 1);
+        let _ = fs::remove_dir_all(&root);
     }
 }

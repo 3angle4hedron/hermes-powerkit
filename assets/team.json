@@ -136,7 +136,29 @@
             "synthesize-research",
             "zotero"
           ]
+        },
+        {
+          "category": "",
+          "names": [
+            "accelerate",
+            "chroma",
+            "faiss",
+            "flash-attention",
+            "nemo-curator",
+            "obliteratus",
+            "peft",
+            "pytorch-fsdp",
+            "pytorch-lightning",
+            "saelens",
+            "simpo",
+            "slime",
+            "tensorrt-llm",
+            "torchtitan"
+          ]
         }
+      ],
+      "plugins": [
+        "nvidia-skills"
       ]
     },
     {
@@ -276,7 +298,36 @@
             "performance-bottleneck-hunt",
             "testing-strategy"
           ]
+        },
+        {
+          "category": "",
+          "names": [
+            "gdpr-compliant",
+            "gdpr-data-handling",
+            "gdpr-dsgvo-expert",
+            "godmode",
+            "hipaa-compliance",
+            "oss-forensics",
+            "security-best-practices",
+            "security-ownership-map",
+            "sherlock",
+            "soc2-compliance",
+            "supabase-audit-functions",
+            "supabase-pentest",
+            "testing-for-xss-vulnerabilities",
+            "testing-handbook-generator",
+            "unbroker",
+            "web-pentest",
+            "web3-audit"
+          ]
         }
+      ],
+      "plugins": [
+        "hermes-security",
+        "sentinel-security",
+        "prompt-firewall",
+        "mcp-pin",
+        "audit-lens"
       ]
     },
     {
@@ -357,7 +408,21 @@
             "vercel-queues",
             "vercel-flags"
           ]
+        },
+        {
+          "category": "",
+          "names": [
+            "adversarial-ux-test",
+            "cloudflare-temporary-deploy",
+            "har-derived-api-client",
+            "page-agent",
+            "publish-site",
+            "scrollcraft"
+          ]
         }
+      ],
+      "plugins": [
+        "design-review"
       ]
     },
     {
@@ -415,7 +480,34 @@
             "nvidia--omniverse-cad-to-simready",
             "omniverse-cad-to-simready"
           ]
+        },
+        {
+          "category": "",
+          "names": [
+            "blender-addon-development",
+            "blender-animation",
+            "blender-asset-qa",
+            "blender-cameras",
+            "blender-character-rigging",
+            "blender-clothing",
+            "blender-core",
+            "blender-environment-kits",
+            "blender-export",
+            "blender-export-pipelines",
+            "blender-facial-shapekeys",
+            "blender-game-optimization",
+            "blender-geometry-nodes",
+            "blender-hair-grooming",
+            "blender-hardsurface-modeling",
+            "blender-image-to-3d",
+            "cad"
+          ]
         }
+      ],
+      "plugins": [
+        "blender",
+        "orcaslicer",
+        "print3d"
       ]
     },
     {
@@ -456,7 +548,38 @@
             "pull-request-review",
             "blender-scene-visible-build"
           ]
+        },
+        {
+          "category": "",
+          "names": [
+            "godot-2d-animation",
+            "godot-2d-movement",
+            "godot-3d-essentials",
+            "godot-3d-world-building",
+            "godot-animation",
+            "godot-audio",
+            "godot-camera-systems",
+            "godot-combat-system",
+            "godot-csharp",
+            "godot-dev",
+            "godot-export",
+            "godot-gdscript",
+            "godot-gdscript-headless-testing",
+            "godot-gdscript-patterns",
+            "godot-multiplayer",
+            "minecraft-modpack-server",
+            "pokemon-player",
+            "unity",
+            "unity-animation",
+            "unity-build-pipeline",
+            "unity-build-size"
+          ]
         }
+      ],
+      "plugins": [
+        "game-dev",
+        "godot-studio",
+        "blender"
       ]
     },
     {
@@ -585,7 +708,51 @@
             "security-and-hardening",
             "supply"
           ]
+        },
+        {
+          "category": "",
+          "names": [
+            "ast-grep",
+            "blockchain-developer",
+            "code-wiki",
+            "evm",
+            "grill-me",
+            "hermes-agent-skill-authoring",
+            "hyperliquid",
+            "inspecting-hermes-desktop-dom",
+            "nextjs-app-router",
+            "nextjs-app-router-patterns",
+            "nextjs-data-fetching",
+            "nextjs-developer",
+            "node-inspect-debugger",
+            "postgres",
+            "pr-lens",
+            "python-debugpy",
+            "react-audit-grep-patterns",
+            "react-code-review",
+            "rest-graphql-debug",
+            "rust",
+            "rust-async-patterns",
+            "rust-best-practices",
+            "solana",
+            "sql-code-review",
+            "sql-optimization",
+            "sql-optimization-patterns",
+            "sql-pro",
+            "subagent-driven-development",
+            "supabase",
+            "supabase-postgres-best-practices",
+            "testing",
+            "typescript",
+            "typescript-advanced-types",
+            "web3-testing",
+            "workflow"
+          ]
         }
+      ],
+      "plugins": [
+        "diff-review",
+        "context-lint"
       ]
     },
     {
@@ -630,7 +797,65 @@
             "prior-art-lookup",
             "writing-guidelines"
           ]
+        },
+        {
+          "category": "",
+          "names": [
+            "academic-paper",
+            "academic-pipeline",
+            "bioinformatics",
+            "blogwatcher",
+            "career-transitions",
+            "citation-management",
+            "darwinian-evolver",
+            "domain-intel",
+            "drug-discovery",
+            "gitnexus-explorer",
+            "llm-wiki",
+            "obsidian-bases",
+            "obsidian-cli",
+            "obsidian-headless",
+            "obsidian-markdown",
+            "osint-investigation",
+            "qmd",
+            "research-paper-writing",
+            "rss-feeds",
+            "scrapling"
+          ]
+        },
+        {
+          "category": "",
+          "names": [
+            "academic-paper",
+            "academic-pipeline",
+            "bioinformatics",
+            "blogwatcher",
+            "career-transitions",
+            "citation-management",
+            "darwinian-evolver",
+            "domain-intel",
+            "drug-discovery",
+            "gitnexus-explorer",
+            "literature-review",
+            "llm-wiki",
+            "obsidian-bases",
+            "obsidian-cli",
+            "obsidian-headless",
+            "obsidian-markdown",
+            "osint-investigation",
+            "qmd",
+            "research-paper-writing",
+            "rss-feeds",
+            "scrapling"
+          ]
         }
+      ],
+      "plugins": [
+        "zotero",
+        "openalex",
+        "research-notes",
+        "storm-fusion-research",
+        "hermes-scout"
       ]
     },
     {
@@ -748,7 +973,27 @@
             "internal-comms",
             "doc-coauthoring"
           ]
+        },
+        {
+          "category": "",
+          "names": [
+            "academic-cv-builder",
+            "career-changer-translator",
+            "resume-ats-optimizer",
+            "resume-bullet-writer",
+            "resume-formatter",
+            "resume-quantifier",
+            "resume-section-builder",
+            "resume-tailor",
+            "resume-version-manager"
+          ]
         }
+      ],
+      "plugins": [
+        "job-search",
+        "job-hunt-tracker",
+        "career-copilot",
+        "recruiter-tools"
       ]
     },
     {
@@ -819,7 +1064,22 @@
             "draft-content",
             "brand-style"
           ]
+        },
+        {
+          "category": "",
+          "names": [
+            "copywriting",
+            "diagram-design",
+            "meeting-notes",
+            "one-three-one-rule",
+            "writing-changelogs",
+            "writing-clearly-and-concisely",
+            "writing-design-docs"
+          ]
         }
+      ],
+      "plugins": [
+        "obsidian"
       ]
     },
     {
@@ -972,7 +1232,53 @@
             "sqlite-wal-multiwriter-recovery",
             "ci-pipeline-reliability"
           ]
+        },
+        {
+          "category": "",
+          "names": [
+            "aws-ami-builder",
+            "aws-auth",
+            "aws-billing-and-cost-management",
+            "aws-cdk",
+            "aws-cdk-python-setup",
+            "aws-cloudformation",
+            "devops-engineer",
+            "devops-rollout-plan",
+            "docker",
+            "docker-agent-deploy",
+            "docker-agent-run",
+            "docker-build-strategies",
+            "docker-compose",
+            "docker-compose-patterns",
+            "docker-destructive-guardrails",
+            "docker-development",
+            "docker-docs",
+            "docker-management",
+            "grafana-dashboards",
+            "hermes-s6-container-supervision",
+            "incident-runbook-templates",
+            "monitoring-expert",
+            "monitoring-guidelines",
+            "pinggy-tunnel",
+            "setup-wizard-generator",
+            "terraform",
+            "terraform-azurerm-set-diff-analyzer",
+            "terraform-engineer",
+            "terraform-module-library",
+            "terraform-policy",
+            "terraform-search-import",
+            "watchers"
+          ]
         }
+      ],
+      "plugins": [
+        "backup-sentinel",
+        "disk-space-auditor",
+        "egress-guard",
+        "bubblewrap",
+        "terraform-drift",
+        "kubernetes",
+        "proxmox"
       ]
     },
     {
@@ -1071,12 +1377,34 @@
           "names": [
             "swarm-arm-readiness"
           ]
+        },
+        {
+          "category": "",
+          "names": [
+            "agent-merge-conflict-arbiter",
+            "antigravity-cli",
+            "blackbox",
+            "dynamic-workflow",
+            "fastmcp",
+            "grok",
+            "mcp-oauth-remote-gateway",
+            "mcporter",
+            "opencode",
+            "openhands"
+          ]
         }
+      ],
+      "plugins": [
+        "advanced-delegation",
+        "mcp-serve",
+        "skill-lint",
+        "context-lint",
+        "hermes-council"
       ]
     },
     {
       "name": "automation",
-      "purpose": "Automation agent: Build n8n workflows, scheduled jobs, integrations and repeatable operational pipelines.",
+      "purpose": "Build n8n workflows, scheduled jobs, integrations and repeatable operational pipelines.",
       "skills": [
         {
           "category": "productivity",
@@ -1085,7 +1413,9 @@
             "automation-recipes",
             "workflow",
             "cron",
-            "schedule"
+            "schedule",
+            "task",
+            "integration"
           ]
         },
         {
@@ -1094,31 +1424,135 @@
             "api",
             "cli",
             "bash",
-            "shell"
+            "shell",
+            "deploy",
+            "docker",
+            "ci-",
+            "automat"
+          ]
+        },
+        {
+          "category": "",
+          "names": [
+            "n8n-agents",
+            "n8n-agents-official",
+            "n8n-ai-nodes-official",
+            "n8n-binary-and-data",
+            "n8n-binary-and-data-official",
+            "n8n-code-javascript",
+            "n8n-code-nodes-official",
+            "n8n-code-python",
+            "n8n-code-tool",
+            "n8n-credentials-and-security-official",
+            "n8n-data-tables-official",
+            "n8n-debugging-official",
+            "n8n-error-handling",
+            "n8n-error-handling-official",
+            "n8n-expression-syntax",
+            "n8n-expressions-official",
+            "n8n-extending-mcp-official"
           ]
         }
+      ],
+      "plugins": [
+        "hermes-cron",
+        "cron-consolidator",
+        "reminders"
       ]
     },
     {
       "name": "creative",
-      "purpose": "Creative agent: Design UI, motion, video, illustration, brand assets and creative production.",
+      "purpose": "Design UI, motion, video, illustration, brand assets and creative production.",
       "skills": [
         {
           "category": "creative",
-          "include": [
-            "creative",
+          "include": [],
+          "exclude": [
+            "boltz",
+            "protein",
+            "molecule",
+            "jetson",
+            "tao-",
+            "nvidia",
+            "cudnn",
+            "tilegym",
+            "calibration",
+            "zoom",
+            "video-sdk",
+            "cdf",
+            "comfyui",
+            "deepstream",
+            "fastgen",
+            "nemo",
+            "physicsnemo",
+            "openfold",
+            "rfd",
+            "genmol"
+          ]
+        },
+        {
+          "category": "",
+          "names": [
+            "accessibility-advocate",
+            "accessibility-audit",
+            "accessibility-diff",
+            "accessibility-fix",
+            "accessibility-inspect",
+            "ai-presenter-video",
+            "anatomy",
+            "animation-principles",
+            "archify",
+            "ascii-art",
+            "auteur",
+            "baoyu-article-illustrator",
+            "baoyu-comic",
+            "brag",
+            "brag-slim",
+            "comfyui",
+            "concept-diagrams",
             "creative-ideation",
             "design",
-            "image",
-            "video",
-            "ascii"
+            "design-md",
+            "diagram-animation",
+            "draw-your-font",
+            "dream-loop",
+            "editing",
+            "excalidraw",
+            "expert",
+            "figma",
+            "figma-code-connect-components",
+            "figma-create-design-system-rules",
+            "figma-generate-design",
+            "figma-implement-design",
+            "figma-use",
+            "heartmula",
+            "hyperframes",
+            "impeccable",
+            "ip-as-logo",
+            "kanban-video-orchestrator",
+            "meme-generation",
+            "mono-color",
+            "pixel-art",
+            "pretext",
+            "quick-start",
+            "simple-english",
+            "sketch",
+            "social-media-content-calendar",
+            "songsee",
+            "system-atlas",
+            "tldraw-offline",
+            "unreal-mcp",
+            "web3d-integration-patterns"
           ]
         }
+      ],
+      "plugins": [
+        "design-review"
       ]
     },
     {
       "name": "data-science",
-      "purpose": "Data Science agent: Analyze data, build models, run notebooks, query SQL warehouses, and turn tables into charts and decisions.",
+      "purpose": "Analyze data, build models, run notebooks, query SQL warehouses, and turn tables into charts and decisions.",
       "skills": [
         {
           "category": "data",
@@ -1126,7 +1560,56 @@
             "data",
             "dataset",
             "analysis",
-            "sql"
+            "analyt",
+            "sql",
+            "query",
+            "model",
+            "ml",
+            "train",
+            "finetun",
+            "predict",
+            "statist",
+            "notebook",
+            "visual",
+            "plot",
+            "chart",
+            "dashboard",
+            "insight",
+            "feature",
+            "kpi",
+            "metric",
+            "experiment",
+            "pipeline",
+            "etl",
+            "validate",
+            "build-dashboard",
+            "explore",
+            "context"
+          ],
+          "exclude": [
+            "tao-",
+            "nvidia",
+            "jetson",
+            "boltz",
+            "fastgen",
+            "nemo",
+            "deepstream",
+            "i4h",
+            "cdf-",
+            "foundationpose",
+            "rtvi",
+            "vss-",
+            "kumo",
+            "cudnn",
+            "tilegym",
+            "audio",
+            "clinical",
+            "genomics",
+            "genetic",
+            "nextflow",
+            "scrna",
+            "single-cell",
+            "scvi"
           ]
         },
         {
@@ -1136,28 +1619,113 @@
             "dataset",
             "citation"
           ]
+        },
+        {
+          "category": "",
+          "names": [
+            "dask",
+            "jupyter-notebook",
+            "pandas-best-practices",
+            "pandas-ta",
+            "plotly",
+            "polars",
+            "pptx-posters",
+            "scikit-learn",
+            "seaborn",
+            "sql-queries",
+            "terraform-data-engineering-infrastructure"
+          ]
         }
+      ],
+      "plugins": [
+        "data-wrangler",
+        "sql-dryrun",
+        "nvidia-skills"
       ]
     },
     {
       "name": "finance",
-      "purpose": "Finance agent: Model companies, build statements and budgets, handle invoicing, accounting, tax and portfolio analysis.",
+      "purpose": "Model companies, build statements and budgets, handle invoicing, accounting, tax and portfolio analysis.",
       "skills": [
         {
           "category": "finance",
           "include": [
-            "finance",
-            "budget",
+            "financ",
             "invoice",
             "tax",
-            "model"
+            "journal",
+            "money",
+            "cash",
+            "close",
+            "payroll",
+            "budget",
+            "statement",
+            "portfolio",
+            "equity",
+            "valuation",
+            "comp",
+            "earnings",
+            "risk",
+            "proposal",
+            "smb",
+            "report",
+            "capacity",
+            "planning",
+            "account",
+            "billing",
+            "expense",
+            "revenue",
+            "profit",
+            "dcf",
+            "3-statement",
+            "advisor"
+          ],
+          "exclude": [
+            "boltz",
+            "cupotential",
+            "jetson",
+            "nemo",
+            "twilio",
+            "isaac",
+            "daqiri",
+            "digital-health"
+          ]
+        },
+        {
+          "category": "",
+          "names": [
+            "3-statement-model",
+            "advisor-dashboards",
+            "comps-analysis",
+            "contractor-tracking",
+            "crm-client-lifecycle",
+            "dcf-model",
+            "excel-author",
+            "invoice-automation",
+            "invoice-chase",
+            "invoice-generator",
+            "invoice-organizer",
+            "invoice-template",
+            "lbo-model",
+            "merger-model",
+            "polymarket",
+            "pptx-author",
+            "privacy-data-security",
+            "stocks",
+            "tax-efficiency",
+            "tax-loss-harvesting",
+            "tax-prep",
+            "tax-season-organizer"
           ]
         }
+      ],
+      "plugins": [
+        "data-wrangler"
       ]
     },
     {
       "name": "growth",
-      "purpose": "Growth agent: Run marketing, SEO, copy, sales outreach, CRM and e-commerce storefront growth.",
+      "purpose": "Run marketing, SEO, copy, sales outreach, CRM and e-commerce storefront growth.",
       "skills": [
         {
           "category": "productivity",
@@ -1166,21 +1734,175 @@
             "marketing",
             "seo",
             "social",
-            "email"
+            "email",
+            "shop",
+            "crm",
+            "content"
           ]
         },
         {
           "category": "research",
           "include": [
             "competitor",
-            "market"
+            "market",
+            "customer",
+            "account",
+            "company",
+            "industry",
+            "user-research",
+            "contact"
+          ]
+        },
+        {
+          "category": "email",
+          "include": [
+            "outreach",
+            "lead",
+            "prospect",
+            "customer",
+            "deal",
+            "account",
+            "pipeline",
+            "forecast",
+            "sequence",
+            "objection",
+            "expansion",
+            "win-loss",
+            "competitive",
+            "voice",
+            "enrich",
+            "grow",
+            "sales",
+            "marketing",
+            "campaign",
+            "brand",
+            "reputation",
+            "triage",
+            "onboarding",
+            "briefing",
+            "close",
+            "stakeholder"
+          ],
+          "exclude": [
+            "twilio",
+            "playwright",
+            "expo",
+            "airtable",
+            "sentry",
+            "slack",
+            "hiring",
+            "setup",
+            "update",
+            "memory",
+            "spec-"
+          ]
+        },
+        {
+          "category": "website-builder",
+          "include": [
+            "brand",
+            "content",
+            "social",
+            "lead",
+            "outreach",
+            "ad-manager",
+            "competitive",
+            "creative",
+            "shopify",
+            "marketing",
+            "seo",
+            "growth",
+            "product",
+            "business",
+            "customer",
+            "store",
+            "landing",
+            "copy",
+            "pricing",
+            "sell",
+            "reputation",
+            "inventory",
+            "restock",
+            "ticket",
+            "ucp",
+            "report-builder",
+            "brief"
+          ],
+          "exclude": [
+            "cudnn",
+            "cuequiv",
+            "zoom",
+            "twilio",
+            "cuda",
+            "nemotron",
+            "ngs",
+            "expo",
+            "contact-center"
+          ]
+        },
+        {
+          "category": "security",
+          "include": [
+            "seo",
+            "crm",
+            "marketing",
+            "customer",
+            "storefront",
+            "competitor",
+            "arena-sound",
+            "shop-advertising"
+          ]
+        },
+        {
+          "category": "data",
+          "include": [
+            "market",
+            "marketing",
+            "growth",
+            "campaign",
+            "kpi",
+            "analytics",
+            "metric",
+            "product",
+            "pricing",
+            "business",
+            "sales",
+            "customer",
+            "conversion",
+            "revenue",
+            "ads",
+            "payroll"
+          ]
+        },
+        {
+          "category": "",
+          "names": [
+            "brief",
+            "careers",
+            "recruiting-pipeline",
+            "reddit-reading",
+            "sales-account-segmentation",
+            "sales-account-tiering",
+            "sales-call-review",
+            "sales-career",
+            "sales-comp-design",
+            "sales-discovery-questions",
+            "sales-enablement",
+            "seo",
+            "seo-agentic",
+            "seo-audit",
+            "shopify",
+            "video"
           ]
         }
+      ],
+      "plugins": [
+        "hermes-crm"
       ]
     },
     {
       "name": "legal",
-      "purpose": "Legal agent: Review contracts, assess risk, track compliance and draft legal and policy documents.",
+      "purpose": "Review contracts, assess risk, track compliance and draft legal and policy documents.",
       "skills": [
         {
           "category": "legal",
@@ -1188,24 +1910,168 @@
             "legal",
             "contract",
             "compliance",
-            "license"
+            "license",
+            "risk",
+            "policy",
+            "nda",
+            "privacy",
+            "vendor",
+            "signature",
+            "grant",
+            "rfp",
+            "brand",
+            "payment",
+            "agreement",
+            "gdpr",
+            "hipaa",
+            "soc2",
+            "patent",
+            "hold",
+            "claim",
+            "review",
+            "brief",
+            "response",
+            "tracking",
+            "template",
+            "proposal",
+            "variance",
+            "write"
+          ],
+          "exclude": [
+            "compute-sanitizer",
+            "tilegym",
+            "twilio",
+            "payments-idempotency",
+            "accessibility-engineering"
+          ]
+        },
+        {
+          "category": "security",
+          "include": [
+            "compliance",
+            "gdpr",
+            "hipaa",
+            "soc2",
+            "policy",
+            "privacy",
+            "risk-assessment",
+            "vendor",
+            "legal",
+            "incident-response",
+            "evidence",
+            "security-and-hardening",
+            "authorized-pentest",
+            "define-security",
+            "secrets-lifecycle",
+            "privileged-ops"
+          ]
+        },
+        {
+          "category": "",
+          "names": [
+            "compliance-check",
+            "compliance-tracking",
+            "contract-and-proposal-writer",
+            "contract-review",
+            "contract-template",
+            "legal",
+            "legal-hold",
+            "legal-response",
+            "legal-risk-assessment",
+            "marketing-claims-review",
+            "privacy",
+            "privacy-policy"
           ]
         }
+      ],
+      "plugins": [
+        "pdf-shrink",
+        "pdf-surgeon"
       ]
     },
     {
       "name": "productivity",
-      "purpose": "Productivity agent: Run calendars, email, meetings, notes, documents, tasks and personal office operations.",
+      "purpose": "Run calendars, email, meetings, notes, documents, tasks and personal office operations.",
       "skills": [
         {
           "category": "productivity",
+          "include": [],
+          "exclude": [
+            "zoom",
+            "boltz",
+            "fastgen",
+            "nemo",
+            "tao-",
+            "isaac-",
+            "pva-",
+            "doca-",
+            "catalyst",
+            "coco",
+            "jetson"
+          ]
+        },
+        {
+          "category": "email",
           "include": [
-            "productivity",
-            "weekly-review",
-            "meeting",
-            "plan"
+            "email",
+            "inbox",
+            "himalaya",
+            "daily-briefing",
+            "end-of-day",
+            "weekly-wrap",
+            "call-summary",
+            "update",
+            "reminder"
+          ]
+        },
+        {
+          "category": "note-taking",
+          "include": []
+        },
+        {
+          "category": "apple",
+          "include": []
+        },
+        {
+          "category": "",
+          "names": [
+            "agentmail",
+            "calendar-automation",
+            "canvas",
+            "crm-data-quality",
+            "crm-lookup",
+            "decision-questionnaire",
+            "diagram-creator",
+            "docx",
+            "excel-automation",
+            "fitness-nutrition",
+            "google-workspace",
+            "here-now",
+            "live-dashboard",
+            "meeting-briefing",
+            "memento-flashcards",
+            "notion-knowledge-capture",
+            "notion-meeting-intelligence",
+            "notion-research-documentation",
+            "notion-spec-to-implementation",
+            "obsidian-automation",
+            "pptx",
+            "property-listings",
+            "shop",
+            "siyuan",
+            "workflow-automation",
+            "xlsx"
           ]
         }
+      ],
+      "plugins": [
+        "memory-wiki",
+        "memory-tidy",
+        "hermes-scout",
+        "pdf-shrink",
+        "pdf-surgeon",
+        "reminders",
+        "obsidian"
       ]
     }
   ]

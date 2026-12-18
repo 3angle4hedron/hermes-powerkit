@@ -75,7 +75,7 @@ profile's skills and wires the LittleBit seat alias.
 | `organize-skills [--dry-run]` | File loose skills and plugins under `<category>/<name>` and archive collisions to `.dupes/<ts>/` |
 | `sync-souls` | Rebase every profile's `SOUL.md` on the default SOUL; keep generated roles and custom SOULs |
 | `new-profile [NAME] [--purpose "..."]` | Clone default, write default SOUL + role section, set description, build + verify its LittleBit pack |
-| `build-agents [--apply] [--dry-run] [--keep-old]` | Build the 12-role team from `assets/team.json`; archive old SOULs, retire old profiles |
+| `build-agents [--apply] [--dry-run] [--keep-old]` | Build the 18-profile stock team from `assets/team.json`; archive old SOULs, retire old profiles |
 | `build-private-profiles [--apply] [--dry-run] [--force] [--manifest PATH] [--json]` | Rebuild local private profiles from the gitignored manifest; lock dir 700 and files 600 |
 | `littlebit-packs [--force] [--dry-run]` | Build a verified LittleBit pack for default and every kept profile under `~/.local/share/littlebit/packs` |
 | `littlebit-wire [--profile NAME\|--all] [--dry-run] [--json]` | Set `model.aliases.littlebit` and append the `## Local seat — LittleBit` SOUL section |
