@@ -1077,37 +1077,136 @@
     {
       "name": "automation",
       "purpose": "Automation agent: Build n8n workflows, scheduled jobs, integrations and repeatable operational pipelines.",
-      "skills": []
+      "skills": [
+        {
+          "category": "productivity",
+          "include": [
+            "automation",
+            "automation-recipes",
+            "workflow",
+            "cron",
+            "schedule"
+          ]
+        },
+        {
+          "category": "software-development",
+          "include": [
+            "api",
+            "cli",
+            "bash",
+            "shell"
+          ]
+        }
+      ]
     },
     {
       "name": "creative",
       "purpose": "Creative agent: Design UI, motion, video, illustration, brand assets and creative production.",
-      "skills": []
+      "skills": [
+        {
+          "category": "creative",
+          "include": [
+            "creative",
+            "creative-ideation",
+            "design",
+            "image",
+            "video",
+            "ascii"
+          ]
+        }
+      ]
     },
     {
       "name": "data-science",
       "purpose": "Data Science agent: Analyze data, build models, run notebooks, query SQL warehouses, and turn tables into charts and decisions.",
-      "skills": []
+      "skills": [
+        {
+          "category": "data",
+          "include": [
+            "data",
+            "dataset",
+            "analysis",
+            "sql"
+          ]
+        },
+        {
+          "category": "research",
+          "include": [
+            "research",
+            "dataset",
+            "citation"
+          ]
+        }
+      ]
     },
     {
       "name": "finance",
       "purpose": "Finance agent: Model companies, build statements and budgets, handle invoicing, accounting, tax and portfolio analysis.",
-      "skills": []
+      "skills": [
+        {
+          "category": "finance",
+          "include": [
+            "finance",
+            "budget",
+            "invoice",
+            "tax",
+            "model"
+          ]
+        }
+      ]
     },
     {
       "name": "growth",
       "purpose": "Growth agent: Run marketing, SEO, copy, sales outreach, CRM and e-commerce storefront growth.",
-      "skills": []
+      "skills": [
+        {
+          "category": "productivity",
+          "include": [
+            "growth",
+            "marketing",
+            "seo",
+            "social",
+            "email"
+          ]
+        },
+        {
+          "category": "research",
+          "include": [
+            "competitor",
+            "market"
+          ]
+        }
+      ]
     },
     {
       "name": "legal",
       "purpose": "Legal agent: Review contracts, assess risk, track compliance and draft legal and policy documents.",
-      "skills": []
+      "skills": [
+        {
+          "category": "legal",
+          "include": [
+            "legal",
+            "contract",
+            "compliance",
+            "license"
+          ]
+        }
+      ]
     },
     {
       "name": "productivity",
       "purpose": "Productivity agent: Run calendars, email, meetings, notes, documents, tasks and personal office operations.",
-      "skills": []
+      "skills": [
+        {
+          "category": "productivity",
+          "include": [
+            "productivity",
+            "weekly-review",
+            "meeting",
+            "plan"
+          ]
+        }
+      ]
     }
   ]
 }
