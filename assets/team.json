@@ -1,14 +1,7 @@
 {
   "version": 1,
-  "retire": [
-    "4hedron-scary",
-    "gemeni",
-    "sable-true-jailbreak",
-    "where-is-my-soul"
-  ],
-  "keep_profiles": [
-    "eni"
-  ],
+  "retire": [],
+  "keep_profiles": [],
   "profiles": [
     {
       "name": "local-models",

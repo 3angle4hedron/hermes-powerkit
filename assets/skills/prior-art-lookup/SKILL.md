@@ -13,10 +13,9 @@ metadata:
 
 ## When to Use
 
-- LO asks for a tool, script, engine, parser or format handler that sounds
+- The user asks for a tool, script, engine, parser or format handler that sounds
   buildable in a few hours.
-- A build is about to touch a domain the collection already covers: 3D printing,
-  Blender/Rust ports, game engines, compression, audio, agents.
+- A build is about to touch a domain the collection already covers.
 - Two or more project folders look like they do the same thing.
 - Before writing a new skill, check whether one already covers it.
 
@@ -33,20 +32,19 @@ atlas dupes --index ~/.atlas/ai.tsv --min 3      # what is already duplicated
 No index yet? Build one in one pass:
 
 ```bash
-atlas index "/media/hunter/Backup/01 Projects/AI" -o ~/.atlas/ai.tsv
+atlas index "<your-collection-dir>" -o ~/.atlas/ai.tsv
 ```
 
-(`atlas` lives in `~/.local/bin`; source and notes in the Powerkit folder under
-`03-Atlas/`.)
+(`atlas` lives in `~/.local/bin`; source is the Powerkit `crates/atlas`.)
 
 ## Reading the answer
 
 - **Hit in a project folder** — read that project's manifest and entrypoint
   before deciding. Reuse beats rebuild; extending beats forking.
-- **Hits only in `06-Previous/` or a vendored tree** — that is third-party code,
+- **Hits only in an archive or a vendored tree** — that is third-party code,
   not prior work. Check the licence before lifting anything.
 - **No hits** — the query may be wrong. Try the concept, not the product name:
-  `raycast`, `pathfinding`, `stl`, `mixer`, not `HoverJets-v2`.
+  `raycast`, `pathfinding`, `stl`, `mixer`, not a project name.
 - **Duplicate groups** — identical files in several projects mean a shared
   library is missing. Name it once instead of fixing the same bug three times.
 

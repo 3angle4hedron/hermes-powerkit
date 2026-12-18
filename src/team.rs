@@ -7,7 +7,7 @@
 //! 1. Archives every existing profile's SOUL.md into `~/.hermes/attic/profiles-souls-<ts>/<name>/`.
 //! 2. Retires the listed old profiles (`hermes profile delete --yes`, falling back to moving the
 //!    profile dir into `~/.hermes/attic/profiles-removed-<ts>/`). Protected names (`keep_profiles`,
-//!    e.g. `eni`) are never touched.
+//!    listed in `keep_profiles`) are never touched.
 //! 3. Creates each team profile (clone from default via `hermes profile create`), writes
 //!    SOUL = default SOUL + role/scope lock, copies its focused skills into the profile's own
 //!    `skills/<category>/<skill>/`, strips `~/.agents/skills` from the profile's
@@ -184,9 +184,6 @@ pub fn validate_manifest(m: &TeamManifest) -> Result<(), String> {
         if m.retire.iter().any(|r| r == keep) {
             return Err(format!("{keep} is protected and cannot be retired"));
         }
-    }
-    if m.keep_profiles.iter().any(|k| k == "eni") && m.retire.iter().any(|r| r == "eni") {
-        return Err("eni is protected and can never be retired".into());
     }
     Ok(())
 }
@@ -649,7 +646,7 @@ pub fn run_build_agents(apply: bool, keep_old: bool, install_root: &Path) -> Vec
     if !keep_old {
         let hermes = which("hermes");
         for name in &m.retire {
-            if name == "eni" || m.keep_profiles.iter().any(|k| k == name) {
+            if m.keep_profiles.iter().any(|k| k == name) {
                 steps.push(Step::new(
                     &format!("retire {name}"),
                     true,
@@ -800,9 +797,6 @@ mod tests {
         let m = manifest().expect("assets/team.json parses");
         validate_manifest(&m).expect("manifest valid");
         assert!(m.profiles.len() >= 12, "{}", m.profiles.len());
-        assert!(m.retire.iter().any(|r| r == "where-is-my-soul"));
-        assert!(m.keep_profiles.iter().any(|k| k == "eni"));
-        assert!(!m.retire.iter().any(|r| r == "eni"));
         let names: HashSet<_> = m.profiles.iter().map(|p| p.name.as_str()).collect();
         for expected in [
             "local-models",
@@ -954,19 +948,19 @@ mod tests {
         let hh = root.join("hermes");
         fs::create_dir_all(hh.join("profiles/old")).unwrap();
         fs::write(hh.join("profiles/old/SOUL.md"), "old soul").unwrap();
-        fs::create_dir_all(hh.join("profiles/eni")).unwrap();
-        fs::write(hh.join("profiles/eni/SOUL.md"), "keep me").unwrap();
+        fs::create_dir_all(hh.join("profiles/keepme")).unwrap();
+        fs::write(hh.join("profiles/keepme/SOUL.md"), "keep me").unwrap();
         let (n, names) = archive_all_profile_souls(&hh, "ts");
         assert_eq!(n, 2);
-        assert!(names.contains(&"eni".to_string()));
+        assert!(names.contains(&"keepme".to_string()));
         assert!(hh.join("attic/profiles-souls-ts/old/SOUL.md").is_file());
-        assert!(hh.join("attic/profiles-souls-ts/eni/SOUL.md").is_file());
+        assert!(hh.join("attic/profiles-souls-ts/keepme/SOUL.md").is_file());
 
         let st = retire_profile_at(&hh, "old", "ts", None);
         assert!(st.ok, "{st:?}");
         assert!(!hh.join("profiles/old").exists());
         assert!(hh.join("attic/profiles-removed-ts/old").is_dir());
-        assert!(hh.join("profiles/eni").is_dir());
+        assert!(hh.join("profiles/keepme").is_dir());
 
         let missing = retire_profile_at(&hh, "nope", "ts", None);
         assert!(missing.ok);
@@ -979,8 +973,8 @@ mod tests {
         // validate_manifest rejects a manifest that retires a protected name
         let bad = TeamManifest {
             version: 1,
-            retire: vec!["eni".into()],
-            keep_profiles: vec!["eni".into()],
+            retire: vec!["keepme".into()],
+            keep_profiles: vec!["keepme".into()],
             profiles: (0..12)
                 .map(|i| TeamProfile {
                     name: format!("prof-{i}"),

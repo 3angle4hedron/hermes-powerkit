@@ -5,7 +5,7 @@ description: "Use when setting up, resetting, checking or extending a Hermes Pow
 
 # Hermes Powerkit
 
-One binary sets up Hermes Agent the way this machine runs it best.
+One binary sets up Hermes Agent with consolidated SOUL, skills, compression and build rules.
 
 ```bash
 hermes-powerkit setup          # ask where things go, then install + consolidate
@@ -38,7 +38,7 @@ hermes-powerkit gui            # egui window with checkboxes for every step
 - **Files everything by category, never loose:** skills into `~/.agents/skills/<category>/<skill>` and every profile's `skills/`, plugins into `<plugins>/<category>/<plugin>` across `~/.hermes/plugins` and every profile's `plugins/`. Hermes discovers both recursively (`SKILL.md` / `plugin.yaml`). Collisions archive the loser to `.dupes/`; same-name copies across two categories keep the curated category (otherwise newest), archives the rest; a skill named like its category becomes `<cat>/<cat>/`.
 - Default profile gets every skill from every profile: anything missing is copied into `~/.agents/skills` (the `skills.external_dirs` entry default reads); new profiles cloned from default inherit it.
 - Folds `LESSONS.md` into skill bodies in Rust.
-- **Every new SOUL is built off the default SOUL** (`~/.hermes/SOUL.md`, which carries build rules 14–15: The Researcher repo layout + category filing). `new-profile` writes default SOUL + `## Role —`; the Powerkit patches Hermes's own profile seeding (`hermes_cli/profiles_initialization.py`) so profiles created from the CLI/desktop also seed from the default SOUL, and `setup`/`consolidate`/`sync-souls` re-apply that patch after a Hermes update. `sync-souls` fills missing profile SOULs, upgrades auto-seeded templates, keeps generated roles, and leaves hand-written SOULs (ENI, custom agents) untouched. Set `HERMES_AGENT_DIR` if Hermes lives outside `~/.hermes/hermes-agent`.
+- **Every new SOUL is built off the default SOUL** (`~/.hermes/SOUL.md`, which carries build rules 14–15: The Researcher repo layout + category filing). `new-profile` writes default SOUL + `## Role —`; the Powerkit patches Hermes's own profile seeding (`hermes_cli/profiles_initialization.py`) so profiles created from the CLI/desktop also seed from the default SOUL, and `setup`/`consolidate`/`sync-souls` re-apply that patch after a Hermes update. `sync-souls` fills missing profile SOULs, upgrades auto-seeded templates, keeps generated roles, and leaves hand-written SOULs untouched. Set `HERMES_AGENT_DIR` if Hermes lives outside `~/.hermes/hermes-agent`.
 - Writes `consolidation-report.json` in the install root.
 
 ## New profiles
@@ -59,7 +59,7 @@ arena-storefront, career, writer, sysadmin, orchestrator. Each gets default SOUL
 description. Before building it archives every existing profile's SOUL.md to
 `~/.hermes/attic/profiles-souls-<timestamp>/<name>/SOUL.md` and retires the manifest's old profiles
 (`hermes profile delete <name> --yes`, else move the dir to `~/.hermes/attic/profiles-removed-<ts>/`);
-`eni` is protected and never touched. Dry run by default; `--keep-old` keeps old profiles.
+Names listed under `keep_profiles` are never touched. Dry run by default; `--keep-old` keeps old profiles.
 
 ## Credits
 

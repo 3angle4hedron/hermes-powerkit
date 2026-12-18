@@ -34,6 +34,14 @@ All notable changes to `hermes-powerkit`.
 - `sync-souls`: every profile's `SOUL.md` is built off the default SOUL — fills missing profiles,
   upgrades Hermes/powerkit auto-seeded templates (keeping generated `## Role —` sections), leaves
   hand-written SOULs untouched, archives old copies.
+- **Three-tool stack installed together**: `setup`'s tools step clones/builds `lobby-multiplayer-rs`
+  and `littlebit-hermes-rs` into `~/.local/bin` and files their skills into `~/.agents/skills/<category>/`;
+  `install-stack.sh` does the whole stack in one command. Lobby workers take `--profile <name>`
+  (a Powerkit profile); `littlebit packs from-profile <name>` turns a profile's focused skills into a
+  local-model pack.
+- Default SOUL rule 25: shipped skills/templates/assets are public-safe — no user name, private
+  paths, private projects, personal prompt text or machine-specific detail. `assets/team.json` and
+  `team.rs` carry no hardcoded personal profile names; `keep_profiles` is user-edited.
 - `hermes_patch`: idempotently patches Hermes's own profile seeding so profiles created from the
   CLI or desktop seed `SOUL.md` from the default SOUL instead of Hermes's generic template;
   re-applied by `setup`, `consolidate` and `sync-souls` after a Hermes update.

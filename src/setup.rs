@@ -424,6 +424,26 @@ pub fn install_tools(opts: &SetupOpts) -> Step {
                 }
             }
         }
+        // Stack companions: lobby-multiplayer-rs + littlebit-hermes-rs — installed together and
+        // wired into the shared library so all three tools work as one stack.
+        for (bin, repo) in [
+            ("lobby", "lobby-multiplayer-rs"),
+            ("littlebit", "littlebit-hermes-rs"),
+        ] {
+            if which(bin).is_some() {
+                notes.push(format!("{bin}: present"));
+            } else if opts.skip_network {
+                notes.push(format!("{bin}: missing (network skipped)"));
+            } else {
+                match install_stack_bin(repo, bin, &local_bin) {
+                    Ok(msg) => notes.push(msg),
+                    Err(e) => {
+                        notes.push(format!("{bin}: {e}"));
+                        all_ok = false;
+                    }
+                }
+            }
+        }
         // companion CLI tools
         for t in [
             "fd",
@@ -539,6 +559,80 @@ fn install_noname(local_bin: &Path) -> anyhow::Result<String> {
     }
     let _ = fs::remove_dir_all(&tmp);
     Ok(format!("noname: {name} -> {}", dest.display()))
+}
+
+/// Install one sibling stack tool from its GitHub repo: clone into `~/.local/src/<repo>`,
+/// build the release binary, copy it to `~/.local/bin/<bin>`, and file the repo's shipped
+/// skills into the shared library (`~/.agents/skills/<category>/<skill>`).
+fn install_stack_bin(repo: &str, bin: &str, local_bin: &Path) -> anyhow::Result<String> {
+    let url = format!("https://github.com/hunterlaidlawwork/{repo}.git");
+    let src = crate::util::home().join(".local/src").join(repo);
+    if !src.join("Cargo.toml").exists() {
+        if let Some(parent) = src.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        let src_s = src.to_string_lossy().to_string();
+        let (ok, out) = crate::util::sh("git", &["clone", "--depth", "1", "--quiet", &url, &src_s]);
+        if !ok || !src.join("Cargo.toml").exists() {
+            anyhow::bail!("clone failed ({url}): {}", out.lines().last().unwrap_or(""));
+        }
+    } else {
+        let src_s = src.to_string_lossy().to_string();
+        let _ = crate::util::sh("git", &["-C", &src_s, "pull", "--ff-only", "--quiet"]);
+    }
+    let manifest = src.join("Cargo.toml").to_string_lossy().to_string();
+    let (ok, out) = crate::util::sh(
+        "cargo",
+        &[
+            "build",
+            "--release",
+            "--locked",
+            "--manifest-path",
+            &manifest,
+        ],
+    );
+    if !ok {
+        anyhow::bail!("build failed: {}", out.lines().last().unwrap_or(""));
+    }
+    let built = src.join("target/release").join(bin);
+    let dest = local_bin.join(bin);
+    fs::copy(&built, &dest)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&dest, fs::Permissions::from_mode(0o755));
+    }
+    let mut skills_copied = 0usize;
+    let skills_src = src.join("skills");
+    let shared = crate::util::home().join(".agents/skills");
+    if skills_src.is_dir() {
+        if let Ok(cats) = fs::read_dir(&skills_src) {
+            for cat in cats.flatten() {
+                let cat_path = cat.path();
+                if !cat_path.is_dir() {
+                    continue;
+                }
+                let cat_name = cat.file_name();
+                if let Ok(skills) = fs::read_dir(&cat_path) {
+                    for sk in skills.flatten() {
+                        let sk_path = sk.path();
+                        if !sk_path.join("SKILL.md").is_file() {
+                            continue;
+                        }
+                        let sk_name = sk.file_name();
+                        let dst = shared.join(&cat_name).join(&sk_name);
+                        if !dst.exists() && crate::util::copy_dir_all(&sk_path, &dst).is_ok() {
+                            skills_copied += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(format!(
+        "{bin}: built from {repo} -> {} ({skills_copied} skill(s) filed)",
+        dest.display()
+    ))
 }
 
 fn install_researcher_skills() {

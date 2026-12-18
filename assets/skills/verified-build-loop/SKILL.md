@@ -75,7 +75,7 @@ Halve the input until it works, then add back until it breaks — the last thing
 added is the cause. Change one variable per attempt and write down each result;
 an unrecorded experiment must be repeated.
 
-## Reporting to LO
+## Reporting
 
 - Capability, then proof. Never a feature table without measurements.
 - Separate what works from what is unproven, and name the unproven pieces

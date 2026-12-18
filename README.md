@@ -4,6 +4,24 @@ One-shot Hermes Agent setup: a merged soul prompt, a consolidated skill library,
 
 Single Rust binary. GUI in `egui`. Also runs headless.
 
+## The stack — three Rust tools, installed together
+
+All three ship as Rust and use each other:
+
+| Tool | What it is | How it plugs into the others |
+|---|---|---|
+| **hermes-powerkit** (this repo) | Hermes setup: default SOUL + rules, skill library, category filing, profiles, `build-agents` team | `setup` clones/builds **lobby** + **littlebit**, installs them to `~/.local/bin`, and files their skills into `~/.agents/skills/<category>/` |
+| [lobby-multiplayer-rs](https://github.com/hunterlaidlawwork/lobby-multiplayer-rs) | Multiplayer build lobby for Hermes bots | Workers run as Powerkit profiles (`lobby … --profile <name>`), so each seat gets that profile's focused skills and scope lock |
+| [littlebit-hermes-rs](https://github.com/hunterlaidlawwork/littlebit-hermes-rs) | Abstain-first local skill runtime + hub | `littlebit packs from-profile <name>` turns a Powerkit profile's focused skills into a trainable pack for a small local model |
+
+Install the whole stack in one command:
+
+```bash
+git clone https://github.com/hunterlaidlawwork/hermes-powerkit ~/projects/hermes-powerkit
+cd ~/projects/hermes-powerkit
+./install-stack.sh            # builds powerkit, then setup builds lobby + littlebit and wires skills
+```
+
 ## Quick start
 
 ```bash
