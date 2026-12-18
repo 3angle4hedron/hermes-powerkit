@@ -68,7 +68,7 @@ Everything is Rust: one binary per job, egui for GUIs, no Python/Node runtimes i
 | [craft-bridge-rs](https://github.com/hunterlaidlawwork/craft-bridge-rs) | bridge and control client for the 19 RUST ADOBE apps |
 
 - **How it works together:** [HOW-IT-WORKS.md](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/HOW-IT-WORKS.md)
-- **Stack manifest:** [stack.json](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/stack.json) · stack version `0.1.0` · this part `hermes-powerkit` synced from commit `865526f`
+- **Stack manifest:** [stack.json](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/stack.json) · stack version `0.1.0` · this part `hermes-powerkit` synced from commit `ba2cc43`
 - **Self-description:** `stack-part.json` · **Canonical excerpt:** [POSITIONING.md](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/POSITIONING.md)
 <!-- STACK:AUTO:END stack -->
 
