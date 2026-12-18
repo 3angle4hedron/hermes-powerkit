@@ -818,7 +818,6 @@ mod tests {
             "game-dev",
             "repo-engineer",
             "researcher",
-            "arena-storefront",
             "career",
             "writer",
             "sysadmin",
