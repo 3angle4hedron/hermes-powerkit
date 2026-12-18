@@ -21,6 +21,9 @@ All notable changes to `hermes-powerkit`.
   CONTRIBUTING, SECURITY, CHANGELOG, LICENSE, rustfmt/clippy, `install.sh`, CI fmt/clippy `-D
   warnings`/doc `-D warnings`/tests, release on version tag with `SHA256SUMS`), and skills/plugins
   are filed by category, never loose.
+- Default SOUL rules 16–23 (research-backed agent discipline: plan-with-check before editing, TDD/
+  reproduce-first, never weaken checks for green, no-guess/neighbour-reading, reversible-decide vs
+  boundary-ask, secrets, instruction-file map + enforcement, context hygiene, evidence reports).
 - `new-profile`: wizard asks what the agent is for, clones the profile from default, writes
   `SOUL.md` = default SOUL + `## Role — <name>` section, sets the profile description.
 - `consolidate` (Rust): merges every profile's skills into the shared library (default gets all of
