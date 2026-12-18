@@ -29,6 +29,7 @@ jobs:
       - name: Publish
         uses: softprops/action-gh-release@v2
         with:
+          body_path: RELEASE_NOTES.md
           files: |
             hermes-powerkit-*-x86_64-linux.tar.gz
             SHA256SUMS

@@ -639,6 +639,8 @@ pull request; [`.github/workflows/audit.yml`](.github/workflows/audit.yml) runs 
 and on demand; [`.github/workflows/release.yml`](.github/workflows/release.yml) publishes a
 `hermes-powerkit-<version>-x86_64-linux.tar.gz` and `SHA256SUMS` on `v*` tags matching `Cargo.toml`.
 
+Release history: [CHANGELOG.md](CHANGELOG.md) · [RELEASE_NOTES.md](RELEASE_NOTES.md).
+
 ## Credits
 
 - **The Researcher** and **noname** by [@LudaLunizz](https://github.com/LudaLunizz) — tick-what-loads research loading (`LudaLunizz/the-researcher`) and the Rust terminal front end (`noname-tools/noname`). The Researcher's agreement skills are installed via `~/.agents/skills`.
