@@ -634,107 +634,6 @@
       ]
     },
     {
-      "name": "arena-storefront",
-      "purpose": "Run Arena and Demiurge storefront surfaces and product listings. Owns shop products, pricing math, previews, listings, launch copy and storefront integrity.",
-      "skills": [
-        {
-          "category": "security",
-          "names": [
-            "arena-sound-product",
-            "storefront-surface-integrity",
-            "shop-advertising-channels",
-            "benchmark-provenance",
-            "claim-provenance-audit",
-            "compliance-evidence-mapping",
-            "shipping-and-launch",
-            "performance-claim-audit",
-            "internal-comms",
-            "doc-coauthoring"
-          ]
-        },
-        {
-          "category": "finance",
-          "names": [
-            "money-math",
-            "product-price-monitor",
-            "experiment-statistics",
-            "proposal-builder",
-            "content-strategy",
-            "invoice-chase",
-            "report-pack",
-            "technical-docs-that-run"
-          ]
-        },
-        {
-          "category": "website-builder",
-          "include": [
-            "shopify",
-            "ad-manager",
-            "brand-style",
-            "content-creation",
-            "social-content-engine",
-            "theme-factory",
-            "ui-widget-developer",
-            "frontend-design",
-            "website-to-hyperframes",
-            "competitive-brief",
-            "scribe",
-            "canva-creator",
-            "lead-finder",
-            "smb-router",
-            "dogfood",
-            "business-pulse",
-            "speed-to-lead",
-            "restock",
-            "inventory-planner",
-            "draft-content",
-            "outreach-composer",
-            "review-reputation"
-          ]
-        },
-        {
-          "category": "creative",
-          "include": [
-            "canva",
-            "baoyu-infographic",
-            "claude-design",
-            "canvas-design",
-            "design-",
-            "humanizer",
-            "prior-art-lookup",
-            "writing-guidelines",
-            "draft-offer",
-            "figma-design-to-code"
-          ]
-        },
-        {
-          "category": "cloudflare",
-          "names": [
-            "digital-product-storefront",
-            "workshop-delivery-packaging",
-            "produce",
-            "arena-studio-ops",
-            "finding-discovery"
-          ]
-        },
-        {
-          "category": "desktop-ops",
-          "names": [
-            "demiurge-arena-ops",
-            "ultima-forge"
-          ]
-        },
-        {
-          "category": "autonomous-ai-agents",
-          "names": [
-            "skill-card-generator",
-            "narrator",
-            "stripe-docs"
-          ]
-        }
-      ]
-    },
-    {
       "name": "career",
       "purpose": "Find jobs and land interviews. Owns job search, ATS resumes, auto-applications, outreach drafts, interview prep and follow-ups.",
       "skills": [
@@ -1174,6 +1073,41 @@
           ]
         }
       ]
+    },
+    {
+      "name": "automation",
+      "purpose": "Automation agent: Build n8n workflows, scheduled jobs, integrations and repeatable operational pipelines.",
+      "skills": []
+    },
+    {
+      "name": "creative",
+      "purpose": "Creative agent: Design UI, motion, video, illustration, brand assets and creative production.",
+      "skills": []
+    },
+    {
+      "name": "data-science",
+      "purpose": "Data Science agent: Analyze data, build models, run notebooks, query SQL warehouses, and turn tables into charts and decisions.",
+      "skills": []
+    },
+    {
+      "name": "finance",
+      "purpose": "Finance agent: Model companies, build statements and budgets, handle invoicing, accounting, tax and portfolio analysis.",
+      "skills": []
+    },
+    {
+      "name": "growth",
+      "purpose": "Growth agent: Run marketing, SEO, copy, sales outreach, CRM and e-commerce storefront growth.",
+      "skills": []
+    },
+    {
+      "name": "legal",
+      "purpose": "Legal agent: Review contracts, assess risk, track compliance and draft legal and policy documents.",
+      "skills": []
+    },
+    {
+      "name": "productivity",
+      "purpose": "Productivity agent: Run calendars, email, meetings, notes, documents, tasks and personal office operations.",
+      "skills": []
     }
   ]
 }
