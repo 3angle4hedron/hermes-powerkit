@@ -208,7 +208,7 @@ pub fn collect(opts: &BenchOpts) -> Value {
         Ok(exe) => match time_spawn(
             || {
                 let mut c = Command::new(&exe);
-                c.arg("--version");
+                c.args(["--version"]);
                 c
             },
             samples,
@@ -227,7 +227,7 @@ pub fn collect(opts: &BenchOpts) -> Value {
             notes.push("lobby not found (PATH or --lobby); council plan not measured".to_string())
         }
         Some(bin) => {
-            let version = Command::new(bin).arg("--version").output();
+            let version = Command::new(bin).args(["--version"]).output();
             let lobby_ok = matches!(&version, Ok(o) if o.status.success());
             match &version {
                 Ok(o) if o.status.success() => {
@@ -243,7 +243,7 @@ pub fn collect(opts: &BenchOpts) -> Value {
                 match time_spawn(
                     || {
                         let mut c = Command::new(bin);
-                        c.arg("--version");
+                        c.args(["--version"]);
                         c
                     },
                     samples,
@@ -423,7 +423,7 @@ pub fn to_markdown(v: &Value) -> String {
         }
     }
     s.push_str(
-        "\nReproduce: `./examples/bench.sh` (or `hermes-powerkit bench --samples N --markdown`). ",
+        "\nReproduce: `./examples/smoke.sh` (or `hermes-powerkit bench --samples N --markdown`). ",
     );
     s.push_str("Numbers vary by host, load and build flags; compare like-for-like.\n");
     s

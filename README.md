@@ -66,7 +66,7 @@ focused profiles with their own local-model packs, and installs the companion to
 and asks where files go before writing anything.
 
 - **How it compares:** [docs/POSITIONING.md](docs/POSITIONING.md) — honest matrix vs Claude Code, Codex, Cursor, Copilot, Cline, LangGraph, CrewAI, OpenClaw, local runtimes, LiteLLM/Langfuse, with gaps and fix plan.
-- **Measured here:** [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — cold start, council plan wall time and heuristic token estimate via `hermes-powerkit bench` (`./examples/bench.sh`).
+- **Measured here:** [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — cold start, council plan wall time and heuristic token estimate via `hermes-powerkit bench` (`./examples/smoke.sh`).
 
 - **One-shot setup** — `setup` writes `SOUL.md` and `AGENTS.md`, tunes Hermes config, installs tools,
   plugins, `context7` MCP and LSP, then auto-consolidates.
@@ -174,13 +174,17 @@ No standalone apps — everything installs into the official Hermes desktop and 
 ```
 hermes/
   plugin.yaml            # standalone Hermes plugin manifest
-  __init__.py            # no-op register() (UI + backend live in dashboard/)
+  __init__.py.in         # no-op register() template, installed as __init__.py
   dashboard/
     manifest.json        # tab /powerkit, entry dist/index.js, api plugin_api.py
-    plugin_api.py        # thin argv glue → /api/plugins/powerkit/*
+    plugin_api.py.in     # thin argv glue template, installed as plugin_api.py
     dist/index.js        # plain IIFE UI via window.__HERMES_PLUGIN_SDK__, no iframe
   desktop/plugin.js      # native desktop page via ctx.rest + SDK contributions
 ```
+
+The installer copies the `.in` templates as `__init__.py` and `dashboard/plugin_api.py`
+inside `~/.hermes/plugins/powerkit/` (and every profile's plugin dir), so the repo tree keeps
+only Rust, JS and template files while Hermes gets the Python backend it expects.
 
 Install copies that folder to `~/.hermes/plugins/powerkit/`, every
 `~/.hermes/profiles/*/plugins/powerkit/`, and `~/.hermes/desktop-plugins/powerkit/plugin.js`.
@@ -314,7 +318,7 @@ Global flags: `--dest <dir>` (asked interactively when omitted — never places 
 - **Tools**: `squeeze` (Rust repo packer), `atlas` (prior-art indexer) built from bundled crates; `researcher` (The Researcher) and `noname` downloaded from their latest Linux releases.
 - **Hermes config** (all through `hermes config set`): larger tool-output/file-read windows, compaction threshold `0.55` → target ratio `0.2`, `protect_last_n 20`, LSP wait `25s`, shared skill dir in `skills.external_dirs`, plugin auto-apply, `auth.adopt_external_logins`.
 - **Stock theme**: `skins/hermes-purple.yaml` and `dashboard-themes/hermes-purple.yaml` copied into every profile home; `display.skin` / `dashboard.theme` set to `hermes-purple` only when unset, empty or `default`.
-- **Plugins**: `docs-drift`, `agent-checkpoint` — installed from the Hermes plugin catalog (`hermes plugins install <name> --yes`, fallback without `--yes`) when missing and enabled; the repo ships no Python plugin sources.
+- **Plugins**: `docs-drift`, `agent-checkpoint` — installed from the Hermes plugin catalog (`hermes plugins install <name> --yes`, fallback without `--yes`) when missing and enabled. The bundled `powerkit` plugin backend ships as an install-time template (`hermes/dashboard/plugin_api.py.in`) that `install.sh` materializes as `plugin_api.py` in the Hermes plugin dir.
 - **MCP**: `context7` via `hermes mcp install context7`.
 - **LSP**: `hermes lsp install-all` + `rustup component add rust-analyzer`.
 

@@ -124,16 +124,20 @@ install_plugin() {
   [ -f "$src/plugin.yaml" ] || return 0
   dst="$hermes_home/plugins/$name"
   mkdir -p "$dst/dashboard/dist" "$dst/desktop" "$hermes_home/desktop-plugins/$name"
-  cp "$src/plugin.yaml" "$src/__init__.py" "$dst/"
-  cp "$src/dashboard/manifest.json" "$src/dashboard/plugin_api.py" "$dst/dashboard/"
+  cp "$src/plugin.yaml" "$dst/"
+  install -m644 "$src/__init__.py.in" "$dst/__init__.py"
+  cp "$src/dashboard/manifest.json" "$dst/dashboard/"
+  install -m644 "$src/dashboard/plugin_api.py.in" "$dst/dashboard/plugin_api.py"
   cp "$src/dashboard/dist/index.js" "$dst/dashboard/dist/index.js"
   cp "$src/desktop/plugin.js" "$dst/desktop/plugin.js"
   cp "$src/desktop/plugin.js" "$hermes_home/desktop-plugins/$name/plugin.js"
   for pdir in "$hermes_home"/profiles/*/plugins; do
     [ -d "$(dirname "$pdir")" ] || continue
     mkdir -p "$pdir/$name/dashboard/dist" "$pdir/$name/desktop"
-    cp "$src/plugin.yaml" "$src/__init__.py" "$pdir/$name/"
-    cp "$src/dashboard/manifest.json" "$src/dashboard/plugin_api.py" "$pdir/$name/dashboard/"
+    cp "$src/plugin.yaml" "$pdir/$name/"
+    install -m644 "$src/__init__.py.in" "$pdir/$name/__init__.py"
+    cp "$src/dashboard/manifest.json" "$pdir/$name/dashboard/"
+    install -m644 "$src/dashboard/plugin_api.py.in" "$pdir/$name/dashboard/plugin_api.py"
     cp "$src/dashboard/dist/index.js" "$pdir/$name/dashboard/dist/index.js"
     cp "$src/desktop/plugin.js" "$pdir/$name/desktop/plugin.js"
   done

@@ -337,7 +337,7 @@ sandbox (optional, self-hostable), per-user budgets. Owner: lobby-hub + infrastr
 - **Redacted profile names in `docs/BENCHMARKS.md`** — `bench --redact` replaces selected host
   profile names with `profile-1..N` so public docs carry no machine-specific names.
 - **Public benchmark harness (new today)** — `hermes-powerkit bench` in `src/bench.rs`,
-  integration tests `tests/bench_cli.rs`, example `examples/bench.sh`, measured output in
+  integration tests `tests/bench_cli.rs`, example `examples/smoke.sh`, measured output in
   `docs/BENCHMARKS.md`. It measures binary/lobby cold start, `lobby group ask --dry-run` plan wall
   time, and a labelled heuristic token estimate; no model calls, no network, no keys.
 - **This document** — `docs/POSITIONING.md`.

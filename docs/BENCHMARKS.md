@@ -29,5 +29,5 @@ Estimate basis: chars/4 heuristic + fixed header allowance; not a tokenizer coun
 - lobby version: lobby 0.1.0
 - cold start includes process spawn; council plan is a dry run (no model calls); token figures are heuristic estimates
 
-Reproduce: `./examples/bench.sh` (or `hermes-powerkit bench --samples N --markdown`). Numbers vary by host, load and build flags; compare like-for-like.
+Reproduce: `./examples/smoke.sh` (or `hermes-powerkit bench --samples N --markdown`). Numbers vary by host, load and build flags; compare like-for-like.
 

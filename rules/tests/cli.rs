@@ -880,7 +880,7 @@ fn condense_strips_dates_paths_personal_data_and_caps_length() {
     // real-world bullet shape condenses to an imperative rule
     let c = auto::condense(
         "2026-12-18 — A repo that ships a secrets scanner must keep its own source free of the literals it bans: build the regexes from parts (`concat!(\"SEC.\", \"PERSONA\")` examples) because the scanner does not strip strings.",
-        "hunter",
+        "alice",
     )
     .unwrap();
     assert!(c.starts_with("A repo that ships"), "{c}");
@@ -894,24 +894,24 @@ fn condense_strips_dates_paths_personal_data_and_caps_length() {
 
     // not a directive
     assert_eq!(
-        auto::condense("2026-12-18 — `tool --flag` requires an argument.", "hunter").unwrap_err(),
+        auto::condense("2026-12-18 — `tool --flag` requires an argument.", "alice").unwrap_err(),
         "not-directive"
     );
     // personal data / host paths rejected
     assert_eq!(
-        auto::condense("Add this to /home/hunter/projects/x files.", "hunter").unwrap_err(),
+        auto::condense("Add this to /home/user/projects/x files.", "alice").unwrap_err(),
         "personal-path"
     );
     assert_eq!(
-        auto::condense("Run the tool on 127.0.0.1 and localhost.", "hunter").unwrap_err(),
+        auto::condense("Run the tool on 127.0.0.1 and localhost.", "alice").unwrap_err(),
         "host-specific"
     );
     assert_eq!(
-        auto::condense("Keep hunter's secrets local.", "hunter").unwrap_err(),
+        auto::condense("Keep alice's secrets local.", "alice").unwrap_err(),
         "personal-data"
     );
     assert_eq!(
-        auto::condense("Run the script at ~/projects/secret-repo.", "hunter").unwrap_err(),
+        auto::condense("Run the script at ~/projects/secret-repo.", "alice").unwrap_err(),
         "personal-path"
     );
     // long directive is truncated at a clause/word boundary within 160 chars
@@ -919,7 +919,7 @@ fn condense_strips_dates_paths_personal_data_and_caps_length() {
         "Always {}",
         "verify the lockfile and the build output ".repeat(8)
     );
-    let c = auto::condense(&long, "hunter").unwrap();
+    let c = auto::condense(&long, "alice").unwrap();
     assert!(
         c.chars().count() <= auto::MAX_RULE_CHARS,
         "{}",
@@ -927,7 +927,7 @@ fn condense_strips_dates_paths_personal_data_and_caps_length() {
     );
     assert!(c.ends_with('.'));
     // empty
-    assert_eq!(auto::condense("   ", "hunter").unwrap_err(), "empty");
+    assert_eq!(auto::condense("   ", "alice").unwrap_err(), "empty");
 }
 
 #[test]
