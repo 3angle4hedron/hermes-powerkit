@@ -2,3 +2,8 @@
 /attic
 /backups
 *.json.tmp
+.env
+.env.*
+*.pem
+*.key
+*.minisig

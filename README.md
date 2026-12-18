@@ -151,7 +151,7 @@ Team: `local-models`, `red-team`, `web-builder`, `3d-print-lab`, `game-dev`, `re
 
 ## Scanning the PC + backup drive into the knowledge base
 
-`hermes-powerkit scan` walks the backup drive (`/media/hunter/Backup`), `~/.hermes`'s home, and
+`hermes-powerkit scan` walks the backup drive (the backup drive (e.g. `/media/<user>/Backup`)), `~/.hermes`'s home, and
 every removable/mounted volume listed in `/proc/mounts` (depth 9, skipping `node_modules`,
 `target`, `.git`, caches, `attic`). It collects:
 
