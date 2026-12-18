@@ -1,0 +1,21 @@
+[package]
+name = "squeeze"
+version = "1.0.0"
+edition = "2021"
+description = "Pack a whole repository into one LLM-ready context file"
+license = "MIT"
+
+[[bin]]
+name = "squeeze"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+ignore = "0.4"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

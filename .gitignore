@@ -1,0 +1,4 @@
+/target
+/attic
+/backups
+*.json.tmp

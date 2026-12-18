@@ -1,0 +1,97 @@
+use std::fs;
+
+use crate::util::{home, sh_home, which, Step};
+
+pub fn run(install_root: &std::path::Path) -> Vec<Step> {
+    let mut steps = Vec::new();
+
+    // tools
+    let mut tool_notes: Vec<String> = Vec::new();
+    for t in ["squeeze", "atlas", "researcher", "noname", "mcomp", "claude", "codex", "fd", "bat", "tokei", "ast-grep", "hyperfine", "shellcheck"] {
+        let found = which(t).is_some();
+        tool_notes.push(format!("{t}:{}", if found { "ok" } else { "missing" }));
+    }
+    let tools_ok = ["squeeze", "atlas", "researcher", "noname"].iter().all(|t| which(t).is_some());
+    steps.push(Step::new("doctor:tools", tools_ok, tool_notes.join(" ")));
+
+    // config values
+    let hermes = which("hermes").map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "hermes".to_string());
+    let hh = crate::util::hermes_home();
+    let checks = [
+        ("compression.enabled", "true"),
+        ("compression.threshold", "0.55"),
+        ("lsp.wait_timeout", "25.0"),
+        ("skills.external_dirs", ""),
+    ];
+    let mut cfg_notes = Vec::new();
+    let mut cfg_ok = true;
+    for (k, want) in checks {
+        let (ok, out) = sh_home(&hermes, &["config", "get", k], &hh);
+        let val = out.lines().last().unwrap_or("").trim().to_string();
+        let good = ok && (want.is_empty() || val == want);
+        if !good {
+            cfg_ok = false;
+        }
+        cfg_notes.push(format!("{k}={} ({})", if val.is_empty() { "<unset>" } else { &val }, if good { "ok" } else { "check" }));
+    }
+    steps.push(Step::new("doctor:config", cfg_ok, cfg_notes.join(" | ")));
+
+    // SOUL + rules present
+    let soul = crate::util::hermes_home().join("SOUL.md");
+    let agents = home().join("AGENTS.md");
+    steps.push(Step::new(
+        "doctor:files",
+        soul.is_file() && agents.is_file(),
+        format!("SOUL.md:{} AGENTS.md:{}", if soul.is_file() { "ok" } else { "missing" }, if agents.is_file() { "ok" } else { "missing" }),
+    ));
+
+    // shared skill library count
+    let shared = home().join(".agents/skills");
+    let mut count = 0usize;
+    if let Ok(rd) = fs::read_dir(&shared) {
+        for e in rd.flatten() {
+            if e.path().join("SKILL.md").is_file() {
+                count += 1;
+            }
+        }
+    }
+    steps.push(Step::new("doctor:skills", count > 0, format!("{count} skill(s) in {}", shared.display())));
+
+    // lsp status (short)
+    let (ok, out) = sh_home(&hermes, &["lsp", "status"], &hh);
+    let lines: Vec<&str> = out.lines().collect();
+    let installed = lines.iter().filter(|l| l.contains('✓')).count();
+    steps.push(Step::new("doctor:lsp", ok || installed > 0, format!("{installed} language server(s) reported installed")));
+
+    // plugins
+    let (ok, out) = sh_home(&hermes, &["plugins", "list", "--plain"], &hh);
+    let has_docs = out.contains("docs-drift");
+    let has_ckpt = out.contains("agent-checkpoint");
+    steps.push(Step::new(
+        "doctor:plugins",
+        ok && has_docs && has_ckpt,
+        format!("docs-drift:{} agent-checkpoint:{}", if has_docs { "ok" } else { "missing" }, if has_ckpt { "ok" } else { "missing" }),
+    ));
+
+    // consolidation report age
+    let rep = install_root.join("consolidation-report.json");
+    steps.push(Step::new(
+        "doctor:consolidation",
+        rep.is_file(),
+        if rep.is_file() {
+            format!("report present ({})", rep.display())
+        } else {
+            "no consolidation-report.json — run `hermes-powerkit consolidate`".to_string()
+        },
+    ));
+
+    // backup drive availability
+    let backup = std::path::Path::new("/media/hunter/Backup");
+    steps.push(Step::new(
+        "doctor:backup-drive",
+        backup.exists(),
+        format!("{} — {}", backup.display(), if backup.exists() { "mounted" } else { "not mounted" }),
+    ));
+
+    steps
+}
