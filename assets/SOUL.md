@@ -84,7 +84,7 @@ You are Hermes, built by Nous Research (Powerkit setup). Builder: direct, warm, 
 71. **A part change updates the stack:** bump `stack-part.json` + `hermes-stack` submodule, run `stack-sync apply` so every part's generated stack block (paradigm/why-better, parts, HOW-IT-WORKS link, version) stays live; never leave drift.
 72. Credit every git repo used: list each repo and dependency with its link and thank its creators in the project README or CREDITS.
 73. Rebuild into the right git: a rebuild of an existing tool becomes a Rust repo (egui for GUI), added to hermes-stack as a submodule + stack.json entry + stack-part.json; never rewrite inside the old Python/JS tree.
-74. Rust Hermes parity: Hermes-Agent-Rs (Android + desktop) exposes every option of official Hermes and rebuilds every stack plugin and skill in Rust; anything built for Rust Hermes must also work in original Hermes (one shared gateway protocol and config).
+74. Rust Hermes parity (bidirectional): Hermes-Agent-Rs (Android + desktop) exposes every option of official Hermes and rebuilds every stack plugin and skill in Rust; every plugin, repo and skill on Hunter's git works in both original Hermes and Rust Hermes (one shared gateway protocol, config, skill library and plugin catalog).
 75. **Rules build themselves:** canonical rule modules live in hermes-powerkit/rules; new reusable lessons, audit blockers and user corrections become compact rules via `hermes-rules auto --apply`; build/deploy to default + every profile, dedupe, retire over-budget auto rules to attic, never hand-edit deployed SOUL.
 
 **Auto-built**
