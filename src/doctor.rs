@@ -73,14 +73,7 @@ pub fn run(install_root: &std::path::Path) -> Vec<Step> {
 
     // shared skill library count
     let shared = home().join(".agents/skills");
-    let mut count = 0usize;
-    if let Ok(rd) = fs::read_dir(&shared) {
-        for e in rd.flatten() {
-            if e.path().join("SKILL.md").is_file() {
-                count += 1;
-            }
-        }
-    }
+    let count = crate::profiles::find_skill_dirs(&shared).len();
     steps.push(Step::new(
         "doctor:skills",
         count > 0,

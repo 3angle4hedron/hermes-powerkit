@@ -150,13 +150,7 @@ pub fn absorb_all_in(roots: &[PathBuf], apply: bool) -> AbsorbReport {
     };
     let date = today();
     for root in roots {
-        let Ok(rd) = fs::read_dir(root) else { continue };
-        let mut dirs: Vec<PathBuf> = rd
-            .flatten()
-            .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
-            .map(|e| e.path())
-            .collect();
-        dirs.sort();
+        let dirs = crate::profiles::find_skill_dirs(root);
         for skill in dirs {
             let lessons_file = skill.join("LESSONS.md");
             let lessons = read_lessons(&lessons_file);
