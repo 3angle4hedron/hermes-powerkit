@@ -90,7 +90,9 @@ pub fn run(install_root: &Path) -> Report {
     let shared = home().join(".agents/skills");
     let _ = fs::create_dir_all(&shared);
     let ts = now_ts();
-    let dupes_dir = shared.join(".dupes").join(&ts);
+    // Outside `shared`: Hermes scans every folder under it, dot-dirs included, so an archive
+    // inside it made each turn parse thousands of archived SKILL.md files.
+    let dupes_dir = home().join(".agents/skills-archive/dupes").join(&ts);
     let hh = hermes_home();
 
     // Collect candidate skill files from every profile's skills dir + root skills dir.
