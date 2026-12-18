@@ -217,14 +217,24 @@ pub fn run(ctx: &Ctx, budget_flag: Option<usize>) -> Result<LintReport> {
                     format!("module {} has a hand-written number in its rule text", m.id),
                 );
             }
-            if t.contains("/home/") || t.contains("/Users/") || t.contains("C:\\Users") {
+            // `/home/<user>` and `/Users/<user>` are public-safe placeholders, not host paths.
+            let absolute_home = (t.contains("/home/") && !t.contains("/home/<"))
+                || (t.contains("/Users/") && !t.contains("/Users/<"))
+                || t.contains("C:\\Users");
+            if absolute_home {
                 err(
                     &mut rep,
                     "public-safe",
                     format!("module {} contains an absolute home path", m.id),
                 );
             }
-            if ctx.login_user.len() >= 3 {
+            // A test home like `.../home` is not a host user name; only real login names count.
+            const GENERIC_ROOT_WORDS: &[&str] = &[
+                "home", "user", "users", "root", "test", "tmp", "runner", "admin", "workspace",
+            ];
+            if ctx.login_user.len() >= 3
+                && !GENERIC_ROOT_WORDS.contains(&ctx.login_user.to_lowercase().as_str())
+            {
                 let needle = ctx.login_user.to_lowercase();
                 let has = t
                     .split(|c: char| !c.is_alphanumeric() && c != '_' && c != '-')

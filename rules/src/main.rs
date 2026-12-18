@@ -11,6 +11,7 @@ use hermes_rules::deploy::{self, CheckReport, DeployReport};
 use hermes_rules::lint::{self, LintReport};
 use hermes_rules::modules;
 use hermes_rules::paths::Ctx;
+use hermes_rules::route::{self, RouteOptions};
 use hermes_rules::status::{self, Status};
 
 #[derive(Parser, Debug)]
@@ -114,6 +115,36 @@ enum Cmd {
         /// SOUL char budget override
         #[arg(long)]
         budget_chars: Option<usize>,
+    },
+    /// Build the machine rule index (~/.local/share/powerkit/rules-index.json)
+    Index {
+        /// Print the index summary as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Select core + task-relevant rules for a task (core always on, top-K pool in a char cap)
+    Route {
+        /// Task text to route against (user message / intent)
+        #[arg(long)]
+        task: String,
+        /// Print the route result as JSON
+        #[arg(long)]
+        json: bool,
+        /// Load every rule (safety valve; ignores top-k and max-chars)
+        #[arg(long)]
+        full: bool,
+        /// Maximum pool rules routed for the task (default 12)
+        #[arg(long, default_value_t = route::DEFAULT_TOP_K)]
+        top_k: usize,
+        /// Hard character cap for the assembled block (default 8192)
+        #[arg(long, default_value_t = route::DEFAULT_MAX_CHARS)]
+        max_chars: usize,
+        /// Let the local LittleBit seat pick among keyword candidates (falls back on failure)
+        #[arg(long)]
+        model: bool,
+        /// Ignore the task-hash cache (still writes the fresh result)
+        #[arg(long)]
+        no_cache: bool,
     },
 }
 
@@ -406,6 +437,56 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 println!("{}", serde_json::to_string_pretty(&st)?);
             } else {
                 print_status_text(&st);
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Cmd::Index { json } => {
+            let (path, index) = route::write_index(&ctx)?;
+            let core = index.core().count();
+            if json {
+                let payload = serde_json::json!({
+                    "path": path.display().to_string(),
+                    "version": index.version,
+                    "source_sha": index.source_sha,
+                    "rules": index.rules.len(),
+                    "core": core,
+                });
+                println!("{}", serde_json::to_string_pretty(&payload)?);
+            } else {
+                println!(
+                    "index: {} rules ({} core), source {} -> {}",
+                    index.rules.len(),
+                    core,
+                    &index.source_sha[..12.min(index.source_sha.len())],
+                    path.display()
+                );
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Cmd::Route {
+            task,
+            json,
+            full,
+            top_k,
+            max_chars,
+            model,
+            no_cache,
+        } => {
+            let opts = RouteOptions {
+                full,
+                top_k,
+                max_chars,
+                model,
+                no_cache,
+                ..Default::default()
+            };
+            let rep = route::route(&ctx, &task, &opts)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&rep)?);
+            } else {
+                let (fixed, auto) = modules::load_all(&ctx)?;
+                let built = modules::render(&fixed, &auto)?;
+                print!("{}", route::render_text(&rep, &built.text));
             }
             Ok(ExitCode::SUCCESS)
         }

@@ -25,6 +25,9 @@ pub struct Rule {
     pub slug: String,
     pub text: String,
     pub module: String,
+    /// Always-on rule (marked `<!-- core -->` on the rule line or `<!-- core: true -->` in the
+    /// module header). Core rules are what the router keeps in the system prompt on every turn.
+    pub core: bool,
 }
 
 /// A parsed module file.
@@ -85,6 +88,7 @@ pub fn parse_module(path: &Path, auto_rule: bool) -> Result<Module> {
     }
     let preamble = meta_looks_like_bool(meta.get("preamble"));
     let tail = meta_looks_like_bool(meta.get("tail"));
+    let module_core = meta_looks_like_bool(meta.get("core"));
     let section = match meta.get("section") {
         Some(s) if s.eq_ignore_ascii_case("none") || s.is_empty() => None,
         Some(s) => Some(s.clone()),
@@ -128,6 +132,7 @@ pub fn parse_module(path: &Path, auto_rule: bool) -> Result<Module> {
                     i + 1
                 );
             }
+            let core = module_core || has_core_marker(body);
             let body = strip_trailing_comment(body).trim().to_string();
             if body.is_empty() {
                 bail!("{}:{}: empty rule text for {slug}", path.display(), i + 1);
@@ -136,6 +141,7 @@ pub fn parse_module(path: &Path, auto_rule: bool) -> Result<Module> {
                 slug: slug.to_string(),
                 text: body,
                 module: id.clone(),
+                core,
             });
         }
     }
@@ -164,6 +170,19 @@ fn strip_trailing_comment(s: &str) -> &str {
     match s.find("<!--") {
         Some(i) => &s[..i],
         None => s,
+    }
+}
+
+/// True when the trailing comment carries the `core` marker: `<!-- core -->` or
+/// `<!-- core: true -->` (other comments such as `<!-- src: user -->` do not match).
+fn has_core_marker(s: &str) -> bool {
+    match s.find("<!--") {
+        Some(i) => s[i..]
+            .trim_start_matches("<!--")
+            .trim_end_matches("-->")
+            .split(|c: char| c.is_whitespace() || c == ':' || c == ',')
+            .any(|w| w.eq_ignore_ascii_case("core")),
+        None => false,
     }
 }
 

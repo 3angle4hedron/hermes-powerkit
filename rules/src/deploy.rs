@@ -63,6 +63,13 @@ pub struct DeployReport {
     pub errors: Vec<String>,
     pub built_chars: usize,
     pub rule_count: usize,
+    /// Always-on core block path (`<hermes_home>/rules/core.md`).
+    pub core_path: Option<String>,
+    pub core_chars: usize,
+    pub core_rules: usize,
+    /// Machine rule index path (`~/.local/share/powerkit/rules-index.json`).
+    pub index_path: Option<String>,
+    pub index_rules: usize,
 }
 
 /// Extract the root overlay: the first top-level `## ` section after `## Environment`
@@ -340,6 +347,40 @@ pub fn deploy(ctx: &Ctx, dry_run: bool, write_backups: bool) -> Result<DeployRep
     }
     if any_change && !dry_run && write_backups && backup_dir.is_dir() {
         rep.backup_dir = Some(backup_dir.display().to_string());
+    }
+
+    // Always-on core block + machine index for the rule router. The full SOUL above stays the
+    // source of truth; the router reads these two files.
+    match crate::route::build_index(ctx) {
+        Ok(index) => {
+            let core = crate::route::core_block(&index);
+            let core_path = ctx.core_rules_path();
+            rep.core_path = Some(core_path.display().to_string());
+            rep.core_chars = core.chars().count();
+            rep.core_rules = index.core().count();
+            rep.index_path = Some(ctx.rules_index_path().display().to_string());
+            rep.index_rules = index.rules.len();
+            if !dry_run {
+                if let Err(e) = write_atomic(&core_path, &(core + "\n"), 0o644) {
+                    rep.errors
+                        .push(format!("write {}: {e}", core_path.display()));
+                }
+                let text = match serde_json::to_string_pretty(&index) {
+                    Ok(t) => t + "\n",
+                    Err(e) => {
+                        rep.errors.push(format!("serialize rules index: {e}"));
+                        String::new()
+                    }
+                };
+                if !text.is_empty() {
+                    let idx_path = ctx.rules_index_path();
+                    if let Err(e) = write_atomic(&idx_path, &text, 0o644) {
+                        rep.errors.push(format!("write {}: {e}", idx_path.display()));
+                    }
+                }
+            }
+        }
+        Err(e) => rep.errors.push(format!("rules index: {e}")),
     }
     Ok(rep)
 }

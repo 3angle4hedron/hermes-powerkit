@@ -153,6 +153,14 @@ impl Ctx {
     pub fn candidates_dir(&self) -> PathBuf {
         self.hermes_home.join("rule-candidates")
     }
+    /// Always-on core rules block written by `deploy` (`<hermes_home>/rules/core.md`).
+    pub fn core_rules_path(&self) -> PathBuf {
+        self.hermes_home.join("rules/core.md")
+    }
+    /// Machine rule index (`~/.local/share/powerkit/rules-index.json`).
+    pub fn rules_index_path(&self) -> PathBuf {
+        crate::route::index_path(&self.home)
+    }
 
     /// Budget chars and where the value came from: `flag`, `env`, `config` or `default`.
     pub fn budget(&self, flag: Option<usize>) -> (usize, String) {

@@ -8,7 +8,7 @@
 - money-math | Money is part of the product: load `money-math` before pricing; never quote a margin you did not compute.
 - reversible-words | Reversible words: hedge estimates plainly; no fabricated benchmarks or invented limits.
 - compress-default | Compress by default: `squeeze` repos before reading file-by-file; load research through The Researcher (tick what's needed).
-- no-double-stacking | No double-stacking cost: subscription CLIs (`claude -p`, `codex exec`) or Hermes OAuth first; local LittleBit for repeat tasks; metered API keys last.
+- no-double-stacking | No double-stacking cost: subscription CLIs (`claude -p`, `codex exec`) or Hermes OAuth first; local LittleBit for repeat tasks; metered API keys last. <!-- core -->
 - docs-truthful | Skills/readmes: keep docs truthful — every command/snippet in docs runs; broken links fail.
 - boring-safe-default | Choose the boring safe default when ambiguous; note the assumption in one line.
 - rule-file-short | Keep the rule file short, stable, deduplicated; no rule restates code the linter enforces.

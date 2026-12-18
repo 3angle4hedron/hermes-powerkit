@@ -896,6 +896,7 @@ fn new_auto_module(
             slug: slug.to_string(),
             text: text.to_string(),
             module: stem.to_string(),
+            core: false,
         }],
         raw: String::new(),
         meta,

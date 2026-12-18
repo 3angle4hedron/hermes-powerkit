@@ -9,6 +9,7 @@ pub mod deploy;
 pub mod lint;
 pub mod modules;
 pub mod paths;
+pub mod route;
 pub mod state;
 pub mod status;
 pub mod util;

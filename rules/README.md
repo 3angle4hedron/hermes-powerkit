@@ -56,6 +56,13 @@ paths hang off it, which also makes tests hermetic).
 | `hermes-rules check [--json]` | modules → assets → deployed root → every profile; exit 1 on drift |
 | `hermes-rules status [--json]` | modules, built asset, budget, deploy drift, auto history, timer and post-commit hook |
 
+## Guarding the guarantee
+
+`hermes-powerkit guard` wraps `build` + `deploy` + `check` with the rest of the agent-lessons
+promise (shared skills, plugins, sidebar membership, stack-sync). It runs at gateway start and
+(cheap mtime pre-check) at session start; `hermes-powerkit guard --after-lesson` is the check an
+agent calls after adding a rule, skill or plugin. `rules.guard.enabled: false` turns it off.
+
 ## auto — where candidates come from
 
 `auto` reads three sources and writes one file per accepted rule:
