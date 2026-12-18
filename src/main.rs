@@ -3,6 +3,7 @@ mod categories;
 mod consolidate;
 mod doctor;
 mod gui;
+mod hermes_patch;
 mod lessons;
 mod profiles;
 mod reset;
@@ -75,6 +76,8 @@ enum Cmd {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Rebase every profile's SOUL.md on the default SOUL (fill missing / upgrade auto-seeded templates; custom SOULs untouched)
+    SyncSouls,
     /// Create a profile: asks what the agent is for, then writes its SOUL from the default's
     NewProfile {
         /// Profile name (asked when omitted)
@@ -292,6 +295,27 @@ fn main() {
                 }
             }
             if failed {
+                std::process::exit(1);
+            }
+        }
+        Some(Cmd::SyncSouls) => {
+            let _ = save_settings(&s);
+            let rep = profiles::sync_profile_souls_at(&util::hermes_home(), &root.join("attic"));
+            println!(
+                "✓ sync-souls: {} profile(s) scanned — {} filled, {} upgraded from the default SOUL, {} custom left alone, {} error(s)",
+                rep.profiles_scanned, rep.filled, rep.upgraded, rep.kept_custom, rep.errors.len()
+            );
+            for e in &rep.errors {
+                println!("✗ {e}");
+            }
+            let st = hermes_patch::ensure_default_soul_seeding();
+            println!(
+                "{} {}: {}",
+                if st.ok { "✓" } else { "✗" },
+                st.name,
+                st.detail
+            );
+            if !rep.errors.is_empty() || !st.ok {
                 std::process::exit(1);
             }
         }

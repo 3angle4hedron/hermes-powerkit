@@ -23,6 +23,8 @@ pub struct Report {
     pub skills_categorized: usize,
     /// Loose plugins filed into their category folder this run.
     pub plugins_categorized: usize,
+    /// Profile SOUL files filled/upgraded off the default SOUL this run.
+    pub souls_upgraded: usize,
     pub errors: Vec<String>,
     pub skills: Vec<String>,
 }
@@ -227,6 +229,21 @@ pub fn run(install_root: &Path) -> Report {
         }
     }
 
+    // Keep every profile's SOUL built off the default SOUL (templates filled, custom kept).
+    let srep = crate::profiles::sync_profile_souls_at(&hh, &install_root.join("attic"));
+    rep.souls_upgraded = srep.filled + srep.upgraded;
+    for e in srep.errors {
+        if !rep.errors.contains(&e) {
+            rep.errors.push(e);
+        }
+    }
+    // Re-apply the Hermes host patch in case an update restored the stock seeding line.
+    if let Some(agent_dir) = crate::hermes_patch::hermes_agent_dir() {
+        let st = crate::hermes_patch::ensure_default_soul_seeding_at(&agent_dir);
+        if !st.ok && !rep.errors.contains(&st.detail) {
+            rep.errors.push(format!("{}: {}", st.name, st.detail));
+        }
+    }
     // Write report + knowledge index next to the install root.
     let _ = fs::create_dir_all(install_root);
     if let Ok(json) = serde_json::to_string_pretty(&rep) {

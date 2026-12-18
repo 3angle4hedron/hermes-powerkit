@@ -233,6 +233,25 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
         ),
     ));
 
+    // Every profile's SOUL is built off the default SOUL: fill missing / upgrade auto-seeded
+    // templates, keep generated roles, leave hand-written SOULs (ENI, custom agents) untouched.
+    let srep = crate::profiles::sync_profile_souls_at(&hermes_home, &attic);
+    steps.push(Step::new(
+        "souls",
+        srep.errors.is_empty(),
+        format!(
+            "{} profile(s): {} filled, {} upgraded from default, {} custom kept{}",
+            srep.profiles_scanned,
+            srep.filled,
+            srep.upgraded,
+            srep.kept_custom,
+            if srep.errors.is_empty() { String::new() } else { format!(" — {}", srep.errors.join("; ")) }
+        ),
+    ));
+
+    // Hermes's own profile creation seeds new SOULs from the default profile's SOUL too.
+    steps.push(crate::hermes_patch::ensure_default_soul_seeding());
+
     steps
 }
 

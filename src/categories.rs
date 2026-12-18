@@ -33,7 +33,7 @@ pub const CATEGORIES: &[(&str, &[&str])] = &[
     ("productivity", &["resume", "ats", "meeting", "docx", "xlsx", "pptx", "pdf", "calendar", "obsidian", "weekly review", "job search", "job-search", "cash flow"]),
     ("desktop-ops", &["desktop", "cinnamon", "x11", "wallpaper", "clipboard", "electron app", "linux session", "window manager"]),
     ("linux-desktop-apps", &["linux", "steam", "proton", "appimage", "flatpak", "desktop entry", "desktop shortcut"]),
-    ("autonomous-ai-agents", &["agent", "llm", "prompt", "claude code", "codex", "hermes", "multi-agent", "council", "skill", "mcp", "rag", "eval", "littlebit"]),
+    ("autonomous-ai-agents", &["agent", "llm", "prompt", "claude code", "codex", "hermes", "powerkit", "multi-agent", "council", "skill", "mcp", "rag", "eval", "littlebit"]),
     ("creative", &["design", "illustration", "art", "writing", "humanizer", "song", "music", "infographic", "poster", "story", "prose", "video", "manim", "p5.js", "ascii", "remotion"]),
     ("software-development", &["rust", "python", "typescript", "api", "code review", "code-review", "test", "debug", "bug", "git", "refactor", "tdd", "ci ", "docker", "kubernetes", "sql", "postgres", "sqlite", "performance", "migration", "compiler", "browser", "repro", "pull request", "split-pr", "verification"]),
 ];

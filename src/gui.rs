@@ -138,6 +138,34 @@ impl eframe::App for App {
                             self.log.push(format!("error: {e}"));
                         }
                     }
+                    if ui.button("Organize skills + plugins by category").clicked() {
+                        let shared = crate::util::home().join(".agents/skills");
+                        let hh = crate::util::hermes_home();
+                        let reports = crate::categories::organize_everything(&shared, &hh, true);
+                        self.log.push("── organize skills + plugins ──".to_string());
+                        for (label, rep) in reports {
+                            self.log.push(format!(
+                                "{label}: {} item(s), {} moved, {} refiled, {} duplicate(s) archived, {} error(s)",
+                                rep.skills_total, rep.moved, rep.refiled, rep.dupes_archived, rep.errors.len()
+                            ));
+                            for e in rep.errors.iter().take(3) {
+                                self.log.push(format!("error: {e}"));
+                            }
+                        }
+                    }
+                    if ui.button("Sync SOULs from default").clicked() {
+                        let rep = crate::profiles::sync_profile_souls_at(
+                            &crate::util::hermes_home(),
+                            &std::path::Path::new(&self.install_root).join("attic"),
+                        );
+                        self.log.push("── sync souls ──".to_string());
+                        self.log.push(format!(
+                            "{} profile(s): {} filled, {} upgraded, {} custom kept, {} error(s)",
+                            rep.profiles_scanned, rep.filled, rep.upgraded, rep.kept_custom, rep.errors.len()
+                        ));
+                        let st = crate::hermes_patch::ensure_default_soul_seeding();
+                        self.log.push(format!("{} {}: {}", if st.ok { "✓" } else { "✗" }, st.name, st.detail));
+                    }
                     if ui.button("Doctor").clicked() {
                         let steps = crate::doctor::run(std::path::Path::new(&self.install_root));
                         self.push_steps("doctor", steps);

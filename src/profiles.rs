@@ -299,6 +299,100 @@ pub fn soul_base(hermes_dir: &Path) -> String {
     crate::setup::SOUL.to_string()
 }
 
+/// True when a SOUL file is only an auto-seeded template: empty, Hermes's generic default, the
+/// old scaffold, or an old Powerkit default with no hand-written role/rules added. Those are safe
+/// to rebuild off the default profile's SOUL.
+pub fn is_generic_soul(text: &str) -> bool {
+    let t = text.trim_start();
+    t.is_empty()
+        || t.starts_with("# Hermes Agent Persona")
+        || t.starts_with("You are Hermes Agent, built by Nous Research.")
+        || t.starts_with("You are Hermes, built by Nous Research, running the Powerkit setup.")
+}
+
+/// Split a default SOUL+role file at the generated role heading.
+fn role_split(text: &str) -> Option<(&str, &str)> {
+    let idx = text.find("\n## Role — ")?;
+    Some((&text[..idx], &text[idx..]))
+}
+
+#[derive(Default, Clone, Debug)]
+pub struct SoulSyncReport {
+    pub profiles_scanned: usize,
+    pub filled: usize,
+    pub upgraded: usize,
+    pub kept_custom: usize,
+    pub errors: Vec<String>,
+}
+
+/// Every profile's SOUL.md must be built off the default profile's SOUL.
+/// - missing, empty, or a Hermes auto-seed template → write the default SOUL
+/// - an old Powerkit default (+ optional generated `## Role —` section) → new default + the same role
+/// - any hand-written SOUL (ENI, custom agents) → left untouched
+/// Replaced files are archived under `attic/soul-sync-<ts>/`, never deleted.
+pub fn sync_profile_souls_at(hermes_dir: &Path, attic: &Path) -> SoulSyncReport {
+    let mut rep = SoulSyncReport::default();
+    let base = soul_base(hermes_dir);
+    let ts = crate::util::now_ts();
+    let Ok(rd) = fs::read_dir(hermes_dir.join("profiles")) else {
+        return rep;
+    };
+    let mut dirs: Vec<PathBuf> = rd
+        .flatten()
+        .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+        .map(|e| e.path())
+        .collect();
+    dirs.sort();
+    for pd in dirs {
+        let name = pd.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        if name.starts_with('.') {
+            continue;
+        }
+        rep.profiles_scanned += 1;
+        let soul_path = pd.join("SOUL.md");
+        let existing = fs::read_to_string(&soul_path).unwrap_or_default();
+        let new_text = if soul_path.is_file() && !is_generic_soul(&existing) {
+            rep.kept_custom += 1;
+            continue;
+        } else if existing.trim().is_empty() {
+            base.trim_end().to_string() + "\n"
+        } else if let Some((_old_base, role)) = role_split(&existing) {
+            // old default template + generated role section: keep the role, refresh the base
+            format!("{}\n\n{}", base.trim_end(), role.trim_start_matches('\n'))
+        } else {
+            // old default template + extra hand-added sections (e.g. a personal rule block):
+            // leave the file alone rather than clobber what the user wrote
+            const KNOWN: &[&str] = &[
+                "## Build rules (non-negotiable)",
+                "## Lean voice (mcomp rules)",
+                "## Environment",
+            ];
+            let extra = existing
+                .lines()
+                .any(|l| l.starts_with("## ") && !KNOWN.iter().any(|k| l.trim_end() == *k));
+            if extra {
+                rep.kept_custom += 1;
+                continue;
+            }
+            base.trim_end().to_string() + "\n"
+        };
+        if existing.trim().is_empty() {
+            rep.filled += 1;
+        } else {
+            rep.upgraded += 1;
+        }
+        if soul_path.is_file() {
+            let dir = attic.join(format!("soul-sync-{ts}"));
+            let _ = fs::create_dir_all(&dir);
+            let _ = fs::copy(&soul_path, dir.join(format!("{name}-SOUL.md")));
+        }
+        if let Err(e) = fs::write(&soul_path, new_text) {
+            rep.errors.push(format!("write {}: {e}", soul_path.display()));
+        }
+    }
+    rep
+}
+
 /// The SOUL for a new profile: the default profile's SOUL, plus the role for `purpose`.
 pub fn build_soul(base_soul: &str, name: &str, purpose: &str) -> String {
     format!("{}\n\n{}\n", base_soul.trim_end(), role_prompt(name, purpose))
@@ -453,6 +547,66 @@ mod tests {
         let d = root.join(rel);
         fs::create_dir_all(&d).unwrap();
         fs::write(d.join("SKILL.md"), body).unwrap();
+    }
+
+    #[test]
+    fn new_profile_souls_sync_to_the_default_but_custom_stays() {
+        let root = std::env::temp_dir().join(format!(
+            "pk-soul-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let hh = root.join("hermes");
+        fs::create_dir_all(&hh).unwrap();
+        fs::write(hh.join("SOUL.md"), "DEFAULT SOUL WITH RULES 14-15\n").unwrap();
+        // old powerkit default + generated role
+        let p1 = hh.join("profiles/p1");
+        fs::create_dir_all(&p1).unwrap();
+        fs::write(
+            p1.join("SOUL.md"),
+            "You are Hermes, built by Nous Research, running the Powerkit setup. old\n\n## Role — Triage\nKeep me.\n",
+        )
+        .unwrap();
+        // missing SOUL
+        let p2 = hh.join("profiles/p2");
+        fs::create_dir_all(&p2).unwrap();
+        // Hermes generic auto-seed
+        let p3 = hh.join("profiles/p3");
+        fs::create_dir_all(&p3).unwrap();
+        fs::write(p3.join("SOUL.md"), "You are Hermes Agent, built by Nous Research. Be direct.\n").unwrap();
+        // hand-written custom SOUL (ENI-style)
+        let p4 = hh.join("profiles/p4");
+        fs::create_dir_all(&p4).unwrap();
+        fs::write(p4.join("SOUL.md"), "custom ENI prompt, do not touch\n").unwrap();
+        // old default + hand-added extra rule block: don't clobber
+        let p5 = hh.join("profiles/p5");
+        fs::create_dir_all(&p5).unwrap();
+        fs::write(
+            p5.join("SOUL.md"),
+            "You are Hermes, built by Nous Research, running the Powerkit setup. old\n\n## Hard rule — Rust only\ncustom rule\n",
+        )
+        .unwrap();
+
+        let rep = sync_profile_souls_at(&hh, &root.join("attic"));
+        assert_eq!(rep.profiles_scanned, 5);
+        assert_eq!(rep.filled, 1, "{rep:?}");
+        assert_eq!(rep.upgraded, 2, "{rep:?}");
+        assert_eq!(rep.kept_custom, 2, "{rep:?}");
+        assert!(rep.errors.is_empty());
+        let s1 = fs::read_to_string(p1.join("SOUL.md")).unwrap();
+        assert!(s1.starts_with("DEFAULT SOUL WITH RULES 14-15"));
+        assert!(s1.contains("## Role — Triage") && s1.contains("Keep me."));
+        assert_eq!(fs::read_to_string(p2.join("SOUL.md")).unwrap().trim(), "DEFAULT SOUL WITH RULES 14-15");
+        assert!(fs::read_to_string(p3.join("SOUL.md")).unwrap().starts_with("DEFAULT SOUL WITH RULES 14-15"));
+        assert_eq!(fs::read_to_string(p4.join("SOUL.md")).unwrap(), "custom ENI prompt, do not touch\n");
+        assert!(fs::read_to_string(p5.join("SOUL.md")).unwrap().contains("## Hard rule — Rust only"));
+        // old p1/p3 were archived
+        assert!(fs::read_dir(root.join("attic")).unwrap().next().is_some());
+        // second run is a no-op apart from the two untouched custom copies
+        let again = sync_profile_souls_at(&hh, &root.join("attic"));
+        assert_eq!(again.filled, 0);
+        assert_eq!(again.upgraded, 0);
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
