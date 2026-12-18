@@ -7,3 +7,4 @@
 - license-hygiene | License hygiene: MIT/default permissive deps only; no AGPL/unknown code copied into MIT repos; credit inspiration; pin lockfile; run audit/deny.
 - generated-ai-rules | Generated-AI rules: never present AI/procedural output as real measurement; label estimates and samples.
 - secure-everything-builds-loopback | Secure everything it builds, always: loopback or tailnet bind + token on every service, sandbox untrusted code, least privilege, no plaintext secrets, validated input; check security posture before calling work done. <!-- src: user -->
+- data-yours-send-hunter | Data is yours: never send Hunter's personal data, files, prompts, paths, profiles or telemetry to Nous or any cloud provider; telemetry off, no hidden network calls, every outbound call is only the model provider he configured. <!-- src: user -->
