@@ -683,7 +683,7 @@ Also used through the stack: [LudaLunizz/the-researcher](https://github.com/Luda
 - **RTK** ([rtk-ai/rtk](https://github.com/rtk-ai/rtk), Apache-2.0) — command-output proxy; pinned release v0.49.0 installed checksum-verified.
 - **hermes-rtk-rewrite** ([kerrz2020/hermes-rtk-rewrite](https://github.com/kerrz2020/hermes-rtk-rewrite), Apache-2.0) — community Hermes plugin mirroring RTK's own `hooks/hermes/rtk-rewrite`; not affiliated with rtk-ai.
 
-**AI-assisted:** Anthropic Claude via the Claude Code CLI (`claude -p`), OpenAI Codex CLI (`codex exec`), and DeepSeek (`deepseek/deepseek-v4.1-flash-1214` via OpenRouter) for delegated parts — run under the ENI/Hermes Agent profile and Hermes Powerkit tooling. Thank you to Anthropic, OpenAI, DeepSeek and Nous Research.
+**AI-assisted:** Anthropic Claude via the Claude Code CLI (`claude -p`), OpenAI Codex CLI (`codex exec`), and DeepSeek (`deepseek/deepseek-v4.1-flash-1214` via OpenRouter) for delegated parts — run under the Hermes Agent profile and Hermes Powerkit tooling. Thank you to Anthropic, OpenAI, DeepSeek and Nous Research.
 
 People and roles: [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
