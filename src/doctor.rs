@@ -115,7 +115,8 @@ pub fn run(install_root: &std::path::Path) -> Vec<Step> {
     ));
 
     // backup drive availability
-    let backup = std::path::Path::new("/media/hunter/Backup");
+    let backup = crate::util::backup_root();
+    let backup = backup.as_path();
     steps.push(Step::new(
         "doctor:backup-drive",
         backup.exists(),

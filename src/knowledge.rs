@@ -412,14 +412,25 @@ pub fn default_roots(backup_root: &Path) -> Vec<PathBuf> {
     } else if lib.is_dir() {
         roots.push(lib);
     }
-    for rel in [
-        "01 Projects/AI/Compression & Knowledge Bases",
-        "01 Projects/AI/ENI Compression",
-    ] {
-        let p = backup_root.join(rel);
-        if p.is_dir() {
-            roots.push(p);
-        }
+    let kb = backup_root.join("01 Projects/AI/Compression & Knowledge Bases");
+    if kb.is_dir() {
+        roots.push(kb);
+    }
+    // Any per-agent compression folder under AI/ is picked up without naming it.
+    let ai = backup_root.join("01 Projects/AI");
+    if let Ok(rd) = std::fs::read_dir(&ai) {
+        let mut extra: Vec<PathBuf> = rd
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                p.is_dir()
+                    && p.file_name()
+                        .map(|n| n.to_string_lossy().ends_with(" Compression"))
+                        .unwrap_or(false)
+            })
+            .collect();
+        extra.sort();
+        roots.extend(extra);
     }
     roots
 }

@@ -5,7 +5,7 @@
 - `~/.hermes` (config.yaml keys via `hermes config set`, SOUL.md, plugins, profiles' `SOUL.md`/`plugins`/`skills`)
 - `~/.agents/skills`, `~/AGENTS.md`, `~/.local/bin`
 - `~/.config/researcher` (staged knowledge-base docs)
-- the backups directory chosen with `--backup-root` (default `/media/hunter/Backup`)
+- the backups directory chosen with `--backup-root` (default derived from the login user as `/media/<user>/Backup`, or `$HOME`-relative when set)
 
 It never stores API keys, never writes `.env`/`auth.json`, and never makes outbound requests except to install `researcher`/`noname` from their GitHub releases and run `hermes` subcommands.
 

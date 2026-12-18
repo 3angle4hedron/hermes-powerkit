@@ -1632,6 +1632,73 @@ pub struct SetupOutcome {
     pub message: String,
 }
 
+/// Split a login command string into argv tokens without invoking a shell.
+///
+/// Whitespace separates tokens; single quotes keep their contents literal; double quotes keep
+/// spaces and support backslash escapes for `"` and `\`. Empty tokens are rejected so a
+/// malformed config fails cleanly instead of running the wrong binary.
+fn split_command_args(input: &str) -> Result<Vec<String>, String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut in_token = false;
+    let mut quote: Option<char> = None;
+    let mut chars = input.chars().peekable();
+    while let Some(ch) = chars.next() {
+        match quote {
+            Some(q) => {
+                if ch == q {
+                    quote = None;
+                } else if q == '"' && ch == '\\' {
+                    if let Some(next) = chars.next() {
+                        cur.push(next);
+                    } else {
+                        return Err("dangling backslash in login command".to_string());
+                    }
+                } else {
+                    cur.push(ch);
+                }
+            }
+            None => match ch {
+                '\'' | '"' => {
+                    quote = Some(ch);
+                    in_token = true;
+                }
+                '\\' => {
+                    if let Some(next) = chars.next() {
+                        cur.push(next);
+                        in_token = true;
+                    } else {
+                        return Err("dangling backslash in login command".to_string());
+                    }
+                }
+                c if c.is_whitespace() => {
+                    if in_token {
+                        out.push(std::mem::take(&mut cur));
+                        in_token = false;
+                    }
+                }
+                c => {
+                    cur.push(c);
+                    in_token = true;
+                }
+            },
+        }
+    }
+    if quote.is_some() {
+        return Err("unterminated quote in login command".to_string());
+    }
+    if in_token {
+        out.push(cur);
+    }
+    if out.is_empty() {
+        return Err("empty login command".to_string());
+    }
+    if let Some(bad) = out.iter().find(|a| a.contains('\0')) {
+        return Err(format!("invalid NUL byte in login command: {bad:?}"));
+    }
+    Ok(out)
+}
+
 /// Print or run (`--run`) a CLI's interactive login command.
 pub fn setup_cli(id: &str, run: bool) -> Result<SetupOutcome, String> {
     let disc = discover();
@@ -1679,9 +1746,12 @@ pub fn setup_cli(id: &str, run: bool) -> Result<SetupOutcome, String> {
             message,
         });
     }
-    let status = Command::new("sh")
-        .arg("-c")
-        .arg(login)
+    let argv = split_command_args(login)?;
+    let program = argv
+        .first()
+        .ok_or_else(|| format!("empty login command for {}", view.id))?;
+    let status = Command::new(program)
+        .args(&argv[1..])
         .stdin(Stdio::inherit())
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit())
@@ -2129,6 +2199,25 @@ mod tests {
         assert!(!is_cli_like_name("ffmpeg"));
         assert!(!is_cli_like_name("pdflatex"));
         assert!(!is_cli_like_name("a"));
+    }
+
+    #[test]
+    fn split_command_args_handles_quotes_and_rejects_empty() {
+        assert_eq!(
+            split_command_args("claude auth login").unwrap(),
+            vec!["claude", "auth", "login"]
+        );
+        assert_eq!(
+            split_command_args("  tool --name \"two words\" 'a b'  ").unwrap(),
+            vec!["tool", "--name", "two words", "a b"]
+        );
+        assert_eq!(
+            split_command_args("tool \"say \\\"hi\\\"\"").unwrap(),
+            vec!["tool", "say \"hi\""]
+        );
+        assert!(split_command_args("   ").is_err());
+        assert!(split_command_args("tool 'unterminated").is_err());
+        assert!(split_command_args("tool trailing\\").is_err());
     }
 
     #[test]

@@ -6,6 +6,11 @@ All notable changes to `hermes-powerkit`.
 
 ### Added
 
+- `themes install [--profile NAME|--all] [--dry-run] [--json]`: copies the bundled black-purple
+  skin and dashboard theme into each profile home (`skins/hermes-purple.yaml`,
+  `dashboard-themes/hermes-purple.yaml`) and sets `display.skin` + `dashboard.theme` to
+  `hermes-purple` only when the current value is unset, empty or `default`; a user's chosen theme
+  is never overridden. `setup` runs it for all profiles; assets live in `assets/themes/`.
 - `littlebit-wire [--profile NAME|--all] [--dry-run] [--json]`: sets `model.aliases.littlebit`
   (model `littlebit`, provider `custom`, base_url `http://127.0.0.1:8081/v1`, api_key `local`)
   on the default profile, every profile or one profile via `hermes config set` (pinned
@@ -148,7 +153,7 @@ All notable changes to `hermes-powerkit`.
   `config.yaml` `skills.external_dirs`, and a description. Archives every existing profile SOUL
   into `~/.hermes/attic/profiles-souls-<ts>/<name>/SOUL.md`, then retires the old profiles
   (`hermes profile delete --yes`, fallback move to `~/.hermes/attic/profiles-removed-<ts>/`),
-  keeping `eni` intact. Verifies every profile after apply.
+  keeping the default profile intact. Verifies every profile after apply.
 - Hermes host patch #2 (`hermes_cli/profile_provision.py`): app/CLI-created profiles with a
   `description` and no explicit `soul` get SOUL = root default SOUL + the Powerkit role/scope-lock
   section; `keep_skills` (or a description-matched subset) are copied into the profile's own
@@ -205,8 +210,8 @@ All notable changes to `hermes-powerkit`.
 - `build-agents --apply` on this box: 12 team profiles built from `assets/team.json` (779 focused
   skills total); every profile verified (SOUL starts with the default SOUL, `## Role —` + refusal
   line, own skills > 0 with no duplicate names, no shared external_dirs, description set); old
-  profiles `4hedron-scary`, `gemeni`, `sable-true-jailbreak`, `where-is-my-soul` archived to
-  `~/.hermes/attic/profiles-souls-1797578499/` and removed; `eni` left intact.
+  older profiles archived to `~/.hermes/attic/profiles-souls-<ts>/` and retired; the default
+  profile left intact.
 - Host patch #2 exercised on a throwaway `HERMES_HOME` (role SOUL from description, `keep_skills`
   copied locally, shared external_dirs stripped, empty description falls back to default SOUL,
   `keep_skills=("*",)` keeps the shared library).

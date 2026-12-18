@@ -15,6 +15,7 @@ hermes-powerkit default-skills # merge every skill from every profile into the s
 hermes-powerkit organize-skills [--dry-run]  # file every loose skill/plugin into its category folder (security/, website-builder/, …)
 hermes-powerkit littlebit-packs [--force]  # verified LittleBit pack per kept profile + default (local models)
 hermes-powerkit littlebit-wire [--profile NAME|--all] [--dry-run] [--json]  # model.aliases.littlebit + Local seat SOUL section for profiles
+hermes-powerkit themes install [--profile NAME|--all] [--dry-run] [--json]  # bundled black-purple skin + dashboard theme (never overrides a chosen theme)
 hermes-powerkit tiny status [--json]       # compound packs + multi-seat runtime + pack verify summary
 hermes-powerkit tiny compound --name SLUG --packs a,b,c [--force]  # build a compound pack
 hermes-powerkit tiny seats start --seat name=path[:port] ...  # start seats (littlebit multi start)
@@ -46,6 +47,7 @@ hermes-powerkit gui            # egui window with checkboxes for every step
 - Skills: `powerkit-build-rules`, `powerkit-setup`, `prior-art-lookup`, `repo-context-packing`, `verified-build-loop`, plus The Researcher's `/researcher`, `/load-context`, `/mark`, `/topic` skills.
 - Tools: `squeeze`, `atlas`, `researcher` (LudaLunizz/the-researcher), `noname` (noname-tools/noname).
 - Hermes config: bigger read/tool-output windows, compaction at 0.55 → 0.2, LSP wait 25 s, shared skill dir, plugin auto-apply.
+- Stock black-purple theme: `themes install --all` copies `skins/hermes-purple.yaml` + `dashboard-themes/hermes-purple.yaml` into each profile home and sets `display.skin` / `dashboard.theme` only when unset, empty or `default`.
 - LSP servers, context7 MCP; `docs-drift` + `agent-checkpoint` installed from the Hermes plugin catalog when missing (`hermes plugins install <name> --yes`, fallback without `--yes`) and enabled — no plugin Python sources ship in this repo.
 - Runs consolidation automatically at the end.
 

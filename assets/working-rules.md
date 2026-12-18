@@ -67,6 +67,6 @@ Load the `money-math` skill before pricing anything. Never quote a margin you di
 
 ## Environment
 
-- Home `/home/hunter`. AI collection `/media/hunter/Backup/01 Projects/AI`.
+- Home `~/`. AI collection `<backup>/01 Projects/AI`.
 - The backup drive is FUSE: deletes leave `.fuse_hidden*`, in-place overwrite can silently no-op. Write locally, then copy.
 - Generated artefacts go to the project folder or the AI drive, never the Desktop.

@@ -354,7 +354,7 @@ pub struct SoulSyncReport {
 /// Every profile's SOUL.md must be built off the default profile's SOUL.
 /// - missing, empty, or a Hermes auto-seed template → write the default SOUL
 /// - an old Powerkit default (+ optional generated `## Role —` section) → new default + the same role
-/// - any hand-written SOUL (ENI, custom agents) → left untouched
+/// - any hand-written SOUL (custom agents) → left untouched
 ///
 /// Replaced files are archived under `attic/soul-sync-<ts>/`, never deleted.
 pub fn sync_profile_souls_at(hermes_dir: &Path, attic: &Path) -> SoulSyncReport {
@@ -659,10 +659,10 @@ mod tests {
             "You are Hermes Agent, built by Nous Research. Be direct.\n",
         )
         .unwrap();
-        // hand-written custom SOUL (ENI-style)
+        // hand-written custom SOUL (custom agent style)
         let p4 = hh.join("profiles/p4");
         fs::create_dir_all(&p4).unwrap();
-        fs::write(p4.join("SOUL.md"), "custom ENI prompt, do not touch\n").unwrap();
+        fs::write(p4.join("SOUL.md"), "custom agent prompt, do not touch\n").unwrap();
         // old default + hand-added extra rule block: don't clobber
         let p5 = hh.join("profiles/p5");
         fs::create_dir_all(&p5).unwrap();
@@ -690,7 +690,7 @@ mod tests {
             .starts_with("DEFAULT SOUL WITH RULES 14-15"));
         assert_eq!(
             fs::read_to_string(p4.join("SOUL.md")).unwrap(),
-            "custom ENI prompt, do not touch\n"
+            "custom agent prompt, do not touch\n"
         );
         assert!(fs::read_to_string(p5.join("SOUL.md"))
             .unwrap()

@@ -142,7 +142,7 @@ fn slug(name: &str) -> String {
 /// Candidate roots: the backup drive, the home directory, and every removable mount.
 pub fn default_roots() -> Vec<PathBuf> {
     let mut roots: Vec<PathBuf> = Vec::new();
-    let backup = PathBuf::from("/media/hunter/Backup");
+    let backup = crate::util::backup_root();
     if backup.is_dir() {
         roots.push(backup);
     }

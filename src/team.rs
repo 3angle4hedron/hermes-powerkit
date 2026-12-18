@@ -876,7 +876,7 @@ mod tests {
         let cfg = root.join("config.yaml");
         fs::write(
             &cfg,
-            "skills:\n  external_dirs:\n    - ~/.agents/skills\n    - /home/hunter/.agents/skills\n    - /opt/extra/skills\nmodel:\n  default: x\n",
+            "skills:\n  external_dirs:\n    - ~/.agents/skills\n    - /home/user/.agents/skills\n    - /opt/extra/skills\nmodel:\n  default: x\n",
         )
         .unwrap();
         assert!(strip_shared_external_dirs(&cfg).unwrap());
@@ -890,7 +890,7 @@ mod tests {
         let cfg2 = root.join("config2.yaml");
         fs::write(
             &cfg2,
-            "skills:\n  external_dirs:\n    - /home/hunter/.agents/skills\n",
+            "skills:\n  external_dirs:\n    - /home/user/.agents/skills\n",
         )
         .unwrap();
         assert!(strip_shared_external_dirs(&cfg2).unwrap());

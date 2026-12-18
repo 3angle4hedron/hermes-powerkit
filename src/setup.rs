@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use crate::util::{copy_dir_all, which, Step};
 
 pub const SOUL: &str = include_str!("../assets/SOUL.md");
-pub const AGENTS: &str = include_str!("../assets/AGENTS.md");
+pub const AGENTS: &str = include_str!("../assets/working-rules.md");
 
 pub const SKILLS: &[(&str, &str)] = &[
     (
@@ -254,6 +254,19 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
         steps.push(Step::new("plugins", true, notes.join("; ")));
     }
 
+    // Bundled stock theme: copy skin + dashboard, set keys only when unset/empty/default.
+    {
+        let trep = crate::themes::run(
+            &hermes_home,
+            &crate::themes::ThemeOpts {
+                profile: None,
+                all: true,
+                dry_run: false,
+            },
+        );
+        steps.push(crate::themes::setup_step(&trep));
+    }
+
     // 5. Tools
     steps.push(install_tools(opts));
 
@@ -327,7 +340,7 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
     }
 
     // Every profile's SOUL is built off the default SOUL: fill missing / upgrade auto-seeded
-    // templates, keep generated roles, leave hand-written SOULs (ENI, custom agents) untouched.
+    // templates, keep generated roles, leave hand-written SOULs (custom agents) untouched.
     let srep = crate::profiles::sync_profile_souls_at(&hermes_home, &attic);
     steps.push(Step::new(
         "souls",

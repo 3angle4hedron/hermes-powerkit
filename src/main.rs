@@ -18,6 +18,7 @@ mod setup;
 mod stack;
 mod subscriptions;
 mod team;
+mod themes;
 mod tokens;
 mod usage;
 mod util;
@@ -37,7 +38,7 @@ struct Cli {
     /// Where the Powerkit lives / where generated files go. Asked interactively when omitted.
     #[arg(long, global = true)]
     dest: Option<PathBuf>,
-    /// Backup drive root (default /media/hunter/Backup)
+    /// Backup drive root (default `/media/<user>/Backup`, derived from the login user)
     #[arg(long, global = true)]
     backup_root: Option<PathBuf>,
     /// Don't ask questions; use defaults
@@ -140,6 +141,11 @@ enum Cmd {
         #[command(subcommand)]
         action: TinyCmd,
     },
+    /// Install the bundled black-purple theme (skin + dashboard) without overriding a chosen theme
+    Themes {
+        #[command(subcommand)]
+        action: ThemesCmd,
+    },
     /// Whole-stack status: binaries, services, hubs, profiles, LittleBit packs
     StackStatus {
         /// Print the status as JSON
@@ -202,6 +208,25 @@ enum Cmd {
     Tokens {
         #[command(subcommand)]
         action: TokensCmd,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum ThemesCmd {
+    /// Copy skin + dashboard theme into each home and set display.skin/dashboard.theme when unset/default
+    Install {
+        /// One profile name (`default` for the root profile)
+        #[arg(long, conflicts_with = "all")]
+        profile: Option<String>,
+        /// Every profile, including the default profile
+        #[arg(long)]
+        all: bool,
+        /// Show what would change, write nothing
+        #[arg(long)]
+        dry_run: bool,
+        /// Print the per-profile report as JSON
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -644,6 +669,40 @@ fn main() {
             }
             if !rep.ok() {
                 std::process::exit(1);
+            }
+        }
+        Some(Cmd::Themes { action }) => {
+            let _ = save_settings(&s);
+            match action {
+                ThemesCmd::Install {
+                    profile,
+                    all,
+                    dry_run,
+                    json,
+                } => {
+                    let rep = themes::run(
+                        &util::hermes_home(),
+                        &themes::ThemeOpts {
+                            profile,
+                            all,
+                            dry_run,
+                        },
+                    );
+                    if json {
+                        match serde_json::to_string_pretty(&rep) {
+                            Ok(text) => println!("{text}"),
+                            Err(e) => {
+                                eprintln!("✗ themes json: {e}");
+                                std::process::exit(1);
+                            }
+                        }
+                    } else {
+                        println!("{}", themes::format_report(&rep));
+                    }
+                    if !rep.ok() {
+                        std::process::exit(1);
+                    }
+                }
             }
         }
         Some(Cmd::Tiny { action }) => {

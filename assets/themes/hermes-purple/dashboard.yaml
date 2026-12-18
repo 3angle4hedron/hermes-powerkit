@@ -1,0 +1,32 @@
+name: hermes-purple
+label: Hermes Purple
+description: Black and purple — stock Hermes theme
+
+palette:
+  background: "#05020a"
+  midground: "#c4a6ff"
+  foreground:
+    hex: "#f5e9ff"
+    alpha: 1.0
+  warmGlow: "rgba(139, 92, 246, 0.28)"
+  noiseOpacity: 0.55
+
+colorOverrides:
+  card: "#0d0718"
+  cardForeground: "#f3e8ff"
+  popover: "#120a20"
+  popoverForeground: "#f3e8ff"
+  primary: "#9d5cff"
+  primaryForeground: "#ffffff"
+  secondary: "#1c102e"
+  secondaryForeground: "#e9d5ff"
+  muted: "#1a0f2b"
+  mutedForeground: "#a78bfa"
+  accent: "#a855f7"
+  accentForeground: "#ffffff"
+  border: "#2e1b4d"
+  input: "#1c102e"
+  ring: "#a855f7"
+  destructive: "#ef4444"
+  success: "#4ade80"
+  warning: "#fbbf24"

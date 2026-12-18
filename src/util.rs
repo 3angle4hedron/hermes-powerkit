@@ -19,8 +19,28 @@ pub struct Settings {
 fn default_install_root() -> String {
     env!("CARGO_MANIFEST_DIR").to_string()
 }
+
+/// Login user name used to derive machine paths without hardcoding a person.
+pub fn login_user() -> String {
+    env::var("USER")
+        .or_else(|_| env::var("LOGNAME"))
+        .ok()
+        .filter(|s| !s.trim().is_empty() && !s.contains('/'))
+        .unwrap_or_else(|| "user".to_string())
+}
+
+/// Default backup drive root for a user name: `/media/<user>/Backup`.
+pub fn backup_root_for_user(user: &str) -> PathBuf {
+    PathBuf::from(format!("/media/{user}/Backup"))
+}
+
+/// Default backup drive root: `/media/<login-user>/Backup`.
+pub fn backup_root() -> PathBuf {
+    backup_root_for_user(&login_user())
+}
+
 fn default_backup_root() -> String {
-    "/media/hunter/Backup".to_string()
+    backup_root().to_string_lossy().to_string()
 }
 
 impl Default for Settings {
@@ -260,5 +280,26 @@ pub fn archive_path(
             }
             Ok(Some(dest))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn backup_root_derives_from_login_user() {
+        assert_eq!(
+            backup_root_for_user("alice"),
+            PathBuf::from("/media/alice/Backup")
+        );
+        let root = backup_root();
+        assert_eq!(root.file_name().and_then(|n| n.to_str()), Some("Backup"));
+        assert_eq!(
+            root.parent()
+                .and_then(|p| p.parent())
+                .and_then(|p| p.to_str()),
+            Some("/media")
+        );
     }
 }

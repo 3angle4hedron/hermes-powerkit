@@ -77,6 +77,7 @@ where everything lands before writing a single file.
 | `knowledge ingest` / `search` | Gzip and index local knowledge bases; search cards and token savings |
 | `usage` | Per-day token and cost table from Hermes state DBs and The Researcher |
 | `verify-models` | Audit gate: `littlebit packs verify` plus every per-profile pack |
+| `themes install` | Bundled black-purple skin + dashboard theme; never overrides a chosen theme |
 | `gui` | egui window over the same operations |
 
 ## Get the whole stack
@@ -197,6 +198,7 @@ non-zero when any pack is not ok.
 | `scan [--roots a,b] [--dry-run]` | Scan the backup drive, home and mounted volumes for skills, Hermes/AI builds, prompt files and knowledge bases; import missing skills into `~/.agents/skills`; stage knowledge-base docs into The Researcher's library as `powerkit/<slug>` sets (combined knowledge base) and run `researcher --sync`; write `scan-report.json` + `knowledge-base.md` |
 | `verify-models [--root DIR]` | Local-model audit gate (SOUL rule 26): runs `littlebit --root <root> packs verify`, lists every per-profile pack (`packs list`), and exits non-zero when any pack is not ok. Run it before using any local model; appends a `tiny` summary (compound packs, seats, packs) |
 | `littlebit-wire [--profile NAME \| --all] [--dry-run] [--json]` | Set the LittleBit seat alias `model.aliases.littlebit` (model `littlebit`, provider `custom`, base_url `http://127.0.0.1:8081/v1`, api_key `local`) on the default profile, every profile (`--all`) or one (`--profile NAME`) via `hermes config set` with a direct YAML fallback. Appends the `## Local seat — LittleBit` section to each `SOUL.md` when its marker is absent (idempotent; existing section text untouched). `setup` runs it for all profiles |
+| `themes install [--profile NAME \| --all] [--dry-run] [--json]` | Copy the bundled black-purple skin (`skins/hermes-purple.yaml`) and dashboard theme (`dashboard-themes/hermes-purple.yaml`) into the default profile, every profile (`--all`) or one profile (`--profile NAME`). Sets `display.skin` and `dashboard.theme` to `hermes-purple` only when the current value is unset, empty or `default`; a user's chosen theme is never overridden. `setup` runs it for all profiles |
 | `tiny status [--json]` | Best-effort status from `littlebit compound list --json` + `littlebit multi status --json` + `littlebit packs verify`: compound pack list (sources/counts/review), seat table (name/status/port/pid/url/model), pack verify summary |
 | `tiny compound --name SLUG --packs a,b,c [--force]` | Build a compound pack from 2+ verified pack ids via `littlebit compound build` (timeout-bounded argv wrapper) |
 | `tiny seats start --seat NAME=MODEL[:PORT] ...`, `stop [--name NAME]`, `plan --seat ...` | Multi-seat runtime wrappers over `littlebit multi start/stop/plan`; validates seat specs, enforces timeouts, clear error when `littlebit` is missing or llama-server fails (use `plan` for the dry-run plan) |
@@ -224,6 +226,7 @@ Global flags: `--dest <dir>` (asked interactively when omitted — never places 
 - **Skills** (`~/.agents/skills`, shared by every agent CLI): `powerkit-build-rules`, `powerkit-setup`, `prior-art-lookup`, `repo-context-packing`, `verified-build-loop`, plus The Researcher's `/researcher`, `/load-context`, `/mark`, `/topic`.
 - **Tools**: `squeeze` (Rust repo packer), `atlas` (prior-art indexer) built from bundled crates; `researcher` (The Researcher) and `noname` downloaded from their latest Linux releases.
 - **Hermes config** (all through `hermes config set`): larger tool-output/file-read windows, compaction threshold `0.55` → target ratio `0.2`, `protect_last_n 20`, LSP wait `25s`, shared skill dir in `skills.external_dirs`, plugin auto-apply, `auth.adopt_external_logins`.
+- **Stock theme**: `skins/hermes-purple.yaml` and `dashboard-themes/hermes-purple.yaml` copied into every profile home; `display.skin` / `dashboard.theme` set to `hermes-purple` only when unset, empty or `default`.
 - **Plugins**: `docs-drift`, `agent-checkpoint` — installed from the Hermes plugin catalog (`hermes plugins install <name> --yes`, fallback without `--yes`) when missing and enabled; the repo ships no Python plugin sources.
 - **MCP**: `context7` via `hermes mcp install context7`.
 - **LSP**: `hermes lsp install-all` + `rustup component add rust-analyzer`.
@@ -449,7 +452,8 @@ hermes-powerkit knowledge cat <id-or-prefix>
 
 - **Roots** default to The Researcher's staged `powerkit/` library (or its library folder when
   nothing is staged) plus the backup drive's `01 Projects/AI/Compression & Knowledge Bases` and
-  `ENI Compression` folders when present. `--roots` overrides them; nothing in the roots is modified.
+  `* Compression` folders under `01 Projects/AI` when present. `--roots` overrides them;
+  nothing in the roots is modified.
 - **Documents**: `.md`, `.txt` and `.html`/`.htm` (HTML is reduced to plain text; `<title>` or
   the first markdown heading is the card title). `.pdf` is counted and skipped with a note.
   Files over 5 MB are ignored.
