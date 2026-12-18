@@ -130,5 +130,12 @@ pub fn run(install_root: &std::path::Path) -> Vec<Step> {
         ),
     ));
 
+    // tiny-model status summary (compound packs, seats, pack verify)
+    steps.push(crate::littlebit::status_step("doctor:tiny"));
+
+    // whole-stack status (binaries, services, hubs, profiles, packs)
+    let st = crate::stack::collect_default();
+    steps.push(Step::new("doctor:stack", st.ok, st.summary()));
+
     steps
 }

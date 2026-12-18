@@ -99,14 +99,20 @@ Add-ons:
 | `hermes-tui-rs` | Terminal front-end for the Hermes stack — landing shortly (not published yet). |
 | `researcher-loop-rs` | Free research cron that feeds findings into LittleBit — landing shortly (not published yet). |
 
-One command installs the three core tools that ship together (powerkit, lobby, littlebit):
+One command installs the whole stack from latest `main` of the four core repos (powerkit, lobby,
+littlebit, free-council), plus the add-ons when available:
 
 ```sh
 git clone https://github.com/hunterlaidlawwork/hermes-powerkit ~/projects/hermes-powerkit
 cd ~/projects/hermes-powerkit
-./install-stack.sh          # builds powerkit, then setup builds lobby + littlebit and wires skills
-hermes-powerkit setup       # SOUL, rules, skills, config, plugins, LSP — asks where files go
+./install-stack.sh --dir ~/projects/hermes-powerkit
+hermes-powerkit stack-status    # binaries, services, hubs, profiles, packs
 ```
+
+`install-stack.sh` builds every core tool into `~/.local/bin`, runs `hermes-powerkit setup`,
+wires the LittleBit seat alias into every profile (`littlebit-wire --all`), restarts existing
+user systemd units (`powerkit-hub`, `lobby-hub`, `free-council-serve`), and prints a
+verification summary. Onboarding a fresh machine: **[docs/ONBOARD.md](docs/ONBOARD.md)**.
 
 Or install each repo by hand, then wire them with `hermes-powerkit setup`:
 
@@ -189,7 +195,12 @@ non-zero when any pack is not ok.
 | `build-agents [--apply] [--dry-run] [--keep-old]` | Build the specialized agent team from `assets/team.json`: 12 role profiles (local-models, red-team, web-builder, 3d-print-lab, game-dev, repo-engineer, researcher, arena-storefront, career, writer, sysadmin, orchestrator), each with default SOUL + role, focused skills copied into its own `skills/` folder (shared `~/.agents/skills` removed from its `external_dirs`), description set; archives every profile's SOUL to `~/.hermes/attic/profiles-souls-<ts>/`, then retires the old profiles listed in the manifest (entries in `keep_profiles` are never touched). Dry run unless `--apply`; `--keep-old` skips retirement. New profiles get their verified local-model pack after their focused skills are scoped in |
 | `build-private-profiles [--apply] [--dry-run] [--force] [--manifest PATH] [--json]` | Rebuild local private profiles from a gitignored local manifest (default `~/.hermes/powerkit-private/profiles.json`): validate names, archive existing SOUL/config/.env under `<install-root>/attic/private-<name>-<ts>/`, write SOUL = default SOUL + role + `## Local build overlay` + overlay markdown (one heading, idempotent), copy the shared skill library (`skills: "all"`) or a focused list or keep cloned defaults, lock dir 700 and SOUL/config/.env 600, rebuild + verify the LittleBit pack with `--force`. Dry run unless `--apply`; never retires other profiles and never touches team-managed profiles; `setup` and the GUI run it when the manifest exists |
 | `scan [--roots a,b] [--dry-run]` | Scan the backup drive, home and mounted volumes for skills, Hermes/AI builds, prompt files and knowledge bases; import missing skills into `~/.agents/skills`; stage knowledge-base docs into The Researcher's library as `powerkit/<slug>` sets (combined knowledge base) and run `researcher --sync`; write `scan-report.json` + `knowledge-base.md` |
-| `verify-models [--root DIR]` | Local-model audit gate (SOUL rule 26): runs `littlebit --root <root> packs verify`, lists every per-profile pack (`packs list`), and exits non-zero when any pack is not ok. Run it before using any local model |
+| `verify-models [--root DIR]` | Local-model audit gate (SOUL rule 26): runs `littlebit --root <root> packs verify`, lists every per-profile pack (`packs list`), and exits non-zero when any pack is not ok. Run it before using any local model; appends a `tiny` summary (compound packs, seats, packs) |
+| `littlebit-wire [--profile NAME \| --all] [--dry-run] [--json]` | Set the LittleBit seat alias `model.aliases.littlebit` (model `littlebit`, provider `custom`, base_url `http://127.0.0.1:8081/v1`, api_key `local`) on the default profile, every profile (`--all`) or one (`--profile NAME`) via `hermes config set` with a direct YAML fallback. Appends the `## Local seat — LittleBit` section to each `SOUL.md` when its marker is absent (idempotent; existing section text untouched). `setup` runs it for all profiles |
+| `tiny status [--json]` | Best-effort status from `littlebit compound list --json` + `littlebit multi status --json` + `littlebit packs verify`: compound pack list (sources/counts/review), seat table (name/status/port/pid/url/model), pack verify summary |
+| `tiny compound --name SLUG --packs a,b,c [--force]` | Build a compound pack from 2+ verified pack ids via `littlebit compound build` (timeout-bounded argv wrapper) |
+| `tiny seats start --seat NAME=MODEL[:PORT] ...`, `stop [--name NAME]`, `plan --seat ...` | Multi-seat runtime wrappers over `littlebit multi start/stop/plan`; validates seat specs, enforces timeouts, clear error when `littlebit` is missing or llama-server fails (use `plan` for the dry-run plan) |
+| `stack-status [--json]` | Whole-stack health: core binaries (`hermes-powerkit`, `littlebit`, `lobby`, `free-council`) + optional add-ons, user systemd units (`powerkit-hub`, `lobby-hub`, `free-council-serve`, only when a unit file exists), hub health (`/health` 200 on :8788/:8790, :37905 reachable), profile count, LittleBit packs. Used by `doctor` and `setup` summary |
 | `knowledge ingest [--roots a,b] [--max-docs N]` | Compress local knowledge bases with gzip into `~/.local/share/powerkit/knowledge/docs/<sha256>.gz` + `index.json` (title, source, bytes, ratio, est. tokens, summary, tags); dedupes by content hash, idempotent, PDFs skipped with a note; defaults to The Researcher's staged `powerkit/` library + the backup-drive compression KB folders |
 | `knowledge list`, `knowledge search <query>`, `knowledge stats`, `knowledge cat <id>` | List cards, case-insensitive search over title/summary/tags/source, original-vs-compressed totals and est. token savings, or decompress one document to stdout |
 | `usage` | Collect local token/cost data (Hermes `state.db` session tables + The Researcher `usage.jsonl`), compute per-day totals for the last 14 days and knowledge savings, write `~/.local/share/powerkit/usage-report.json`, print a compact table. Reports zeros with a note when no source exists |
@@ -201,7 +212,7 @@ non-zero when any pack is not ok.
 | `tokens off [--profile NAME] [--mode local\|off]` | Stop metered API calls: back up the model section to the attic, write `~/.hermes/token-switch.json`, switch to the local seat or a dead loopback endpoint, clear fallback and secondary provider pins |
 | `tokens on [--profile NAME]` | Restore the backed-up model/fallback/delegation/auxiliary sections exactly |
 | `backup-home` | Classify home folders (builds vs games / 3D / reinstallable) and copy builds to the backup drive; `--apply` copies, dry run by default |
-| `doctor` | Check tools, config values, LSP, plugins, consolidation report, backup drive |
+| `doctor` | Check tools, config values, LSP, plugins, consolidation report, backup drive, tiny models and stack status |
 | `gui` | egui front end (default with no subcommand) |
 
 Global flags: `--dest <dir>` (asked interactively when omitted — never places files in a random folder), `--backup-root <dir>`, `--yes`.

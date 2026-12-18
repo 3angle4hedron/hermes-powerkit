@@ -6,13 +6,16 @@ mod gui;
 mod hermes_patch;
 mod knowledge;
 mod lessons;
+mod littlebit;
 mod littlebit_packs;
+mod littlebit_wire;
 mod private_profiles;
 mod profiles;
 mod reset;
 mod sandbox;
 mod scan;
 mod setup;
+mod stack;
 mod subscriptions;
 mod team;
 mod tokens;
@@ -117,6 +120,32 @@ enum Cmd {
         #[arg(long)]
         root: Option<PathBuf>,
     },
+    /// Wire the LittleBit seat alias (model.aliases.littlebit) + local-seat SOUL section into profiles
+    LittlebitWire {
+        /// One profile name (`default` for the root profile)
+        #[arg(long, conflicts_with = "all")]
+        profile: Option<String>,
+        /// Every profile, including the default profile
+        #[arg(long)]
+        all: bool,
+        /// Show what would change, write nothing
+        #[arg(long)]
+        dry_run: bool,
+        /// Print the per-profile report as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Tiny models: compound packs, multi-seat runtime, status (LittleBit)
+    Tiny {
+        #[command(subcommand)]
+        action: TinyCmd,
+    },
+    /// Whole-stack status: binaries, services, hubs, profiles, LittleBit packs
+    StackStatus {
+        /// Print the status as JSON
+        #[arg(long)]
+        json: bool,
+    },
     /// Compressed local knowledge base: ingest / list / search / stats / cat
     Knowledge {
         #[command(subcommand)]
@@ -173,6 +202,51 @@ enum Cmd {
     Tokens {
         #[command(subcommand)]
         action: TokensCmd,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum TinyCmd {
+    /// Compound packs, recorded seats and pack-verify status
+    Status {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Build one compound pack from 2+ verified source packs
+    Compound {
+        /// Output compound pack slug
+        #[arg(long)]
+        name: String,
+        /// Comma separated source pack ids (at least two)
+        #[arg(long, value_delimiter = ',')]
+        packs: Vec<String>,
+        /// Archive an existing compound pack before rebuilding
+        #[arg(long)]
+        force: bool,
+    },
+    /// Multi-seat tiny-model runtime (thin wrapper over `littlebit multi`)
+    Seats {
+        #[command(subcommand)]
+        action: SeatsCmd,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum SeatsCmd {
+    /// Start seats on auto-free ports: `--seat NAME=MODEL[:PORT]` (repeat)
+    Start {
+        #[arg(long = "seat", required = true)]
+        seat: Vec<String>,
+    },
+    /// Stop one seat (--name) or all recorded seats
+    Stop {
+        #[arg(long)]
+        name: Option<String>,
+    },
+    /// Show the port/memory plan without spawning anything
+    Plan {
+        #[arg(long = "seat", required = true)]
+        seat: Vec<String>,
     },
 }
 
@@ -538,6 +612,108 @@ fn main() {
                 st.name,
                 st.detail
             );
+            if !st.ok {
+                std::process::exit(1);
+            }
+        }
+        Some(Cmd::LittlebitWire {
+            profile,
+            all,
+            dry_run,
+            json,
+        }) => {
+            let _ = save_settings(&s);
+            let rep = littlebit_wire::run(
+                &util::hermes_home(),
+                &littlebit_wire::WireOpts {
+                    profile,
+                    all,
+                    dry_run,
+                },
+            );
+            if json {
+                match serde_json::to_string_pretty(&rep) {
+                    Ok(text) => println!("{text}"),
+                    Err(e) => {
+                        eprintln!("✗ littlebit-wire json: {e}");
+                        std::process::exit(1);
+                    }
+                }
+            } else {
+                println!("{}", littlebit_wire::format_report(&rep));
+            }
+            if !rep.ok() {
+                std::process::exit(1);
+            }
+        }
+        Some(Cmd::Tiny { action }) => {
+            let _ = save_settings(&s);
+            match action {
+                TinyCmd::Status { json } => {
+                    let st = littlebit::collect_status();
+                    if json {
+                        match serde_json::to_string_pretty(&littlebit::status_json(&st)) {
+                            Ok(text) => println!("{text}"),
+                            Err(e) => {
+                                eprintln!("✗ tiny status json: {e}");
+                                std::process::exit(1);
+                            }
+                        }
+                    } else {
+                        println!("{}", littlebit::format_status_table(&st));
+                    }
+                    if !st.errors.is_empty() {
+                        std::process::exit(1);
+                    }
+                }
+                TinyCmd::Compound { name, packs, force } => {
+                    match littlebit::compound_build(&name, &packs, force) {
+                        Ok(out) => println!("{out}"),
+                        Err(e) => {
+                            eprintln!("✗ {e}");
+                            std::process::exit(1);
+                        }
+                    }
+                }
+                TinyCmd::Seats { action } => match action {
+                    SeatsCmd::Start { seat } => match littlebit::seats_start(&seat) {
+                        Ok(out) => println!("{out}"),
+                        Err(e) => {
+                            eprintln!("✗ {e}");
+                            std::process::exit(1);
+                        }
+                    },
+                    SeatsCmd::Stop { name } => match littlebit::seats_stop(name.as_deref()) {
+                        Ok(out) => println!("{out}"),
+                        Err(e) => {
+                            eprintln!("✗ {e}");
+                            std::process::exit(1);
+                        }
+                    },
+                    SeatsCmd::Plan { seat } => match littlebit::seats_plan(&seat) {
+                        Ok(out) => println!("{out}"),
+                        Err(e) => {
+                            eprintln!("✗ {e}");
+                            std::process::exit(1);
+                        }
+                    },
+                },
+            }
+        }
+        Some(Cmd::StackStatus { json }) => {
+            let _ = save_settings(&s);
+            let st = stack::collect_default();
+            if json {
+                match serde_json::to_string_pretty(&st) {
+                    Ok(text) => println!("{text}"),
+                    Err(e) => {
+                        eprintln!("✗ stack-status json: {e}");
+                        std::process::exit(1);
+                    }
+                }
+            } else {
+                println!("{}", st.table());
+            }
             if !st.ok {
                 std::process::exit(1);
             }

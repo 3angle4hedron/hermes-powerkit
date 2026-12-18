@@ -298,13 +298,14 @@ pub fn verify_models(root: &Path) -> Step {
     let list_str = format_pack_listing(list.as_ref(), &verify);
     let all_ok = ok_cmd && verify_report_ok(&verify);
     let count = verify.pack_count.max(verify.reports.len());
+    let tiny_s = crate::littlebit::summary_line(&crate::littlebit::collect_status());
     if all_ok {
         if count == 0 {
             return Step::new(
                 "verify-models",
                 true,
                 format!(
-                    "0 pack(s) under {} — run `hermes-powerkit littlebit-packs` to build them",
+                    "0 pack(s) under {} — run `hermes-powerkit littlebit-packs` to build them · {tiny_s}",
                     root.display()
                 ),
             );
@@ -313,7 +314,7 @@ pub fn verify_models(root: &Path) -> Step {
             "verify-models",
             true,
             format!(
-                "{count} pack(s) verified under {}: {list_str}",
+                "{count} pack(s) verified under {}: {list_str} · {tiny_s}",
                 root.display()
             ),
         );
@@ -341,7 +342,7 @@ pub fn verify_models(root: &Path) -> Step {
     Step::new(
         "verify-models",
         false,
-        format!("{why} — under {}", root.display()),
+        format!("{why} — under {} · {tiny_s}", root.display()),
     )
 }
 

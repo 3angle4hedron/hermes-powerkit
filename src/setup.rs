@@ -357,6 +357,21 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
         steps.extend(crate::private_profiles::run(&popts));
     }
 
+    // Every profile gets the LittleBit seat alias + local-seat SOUL section (idempotent).
+    let wire = crate::littlebit_wire::run(
+        &hermes_home,
+        &crate::littlebit_wire::WireOpts {
+            profile: None,
+            all: true,
+            dry_run: false,
+        },
+    );
+    steps.push(crate::littlebit_wire::report_step(&wire));
+
+    // Whole-stack snapshot (informational here; `doctor` and `stack-status` enforce it).
+    let stack = crate::stack::collect_default();
+    steps.push(Step::new("stack", true, stack.summary()));
+
     steps
 }
 

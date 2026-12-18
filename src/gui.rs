@@ -16,6 +16,11 @@ pub struct App {
     kb_stats: crate::knowledge::KbStats,
     subs: Vec<crate::subscriptions::SubscriptionView>,
     token_status: Option<crate::tokens::TokenStatus>,
+    tiny: crate::littlebit::TinyStatus,
+    compound_name: String,
+    compound_packs: String,
+    seat_specs: String,
+    seat_stop_name: String,
 }
 
 impl Default for App {
@@ -34,6 +39,11 @@ impl Default for App {
             kb_stats: crate::knowledge::stats(),
             subs: crate::subscriptions::discover().entries,
             token_status: crate::tokens::status(None).ok(),
+            tiny: crate::littlebit::collect_status(),
+            compound_name: String::new(),
+            compound_packs: String::new(),
+            seat_specs: String::new(),
+            seat_stop_name: String::new(),
         }
     }
 }
@@ -277,6 +287,178 @@ impl eframe::App for App {
                     self.subs = crate::subscriptions::discover().entries;
                     self.token_status = crate::tokens::status(None).ok();
                 }
+                ui.separator();
+
+                // Tiny models panel: compound packs + multi-seat runtime via LittleBit.
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(egui::RichText::new("Tiny models").strong());
+                    if ui.button("Refresh").clicked() {
+                        self.tiny = crate::littlebit::collect_status();
+                    }
+                    if self.tiny.littlebit {
+                        ui.label(crate::littlebit::summary_line(&self.tiny));
+                    } else {
+                        ui.label("littlebit not installed — run stack-install.sh");
+                    }
+                });
+                ui.label(format!(
+                    "Compound packs ({}){}",
+                    self.tiny.compounds.len(),
+                    if self.tiny.packs_dir.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" in {}", self.tiny.packs_dir)
+                    }
+                ));
+                if self.tiny.compounds.is_empty() {
+                    ui.label("  none");
+                } else {
+                    for c in &self.tiny.compounds {
+                        ui.monospace(format!(
+                            "  {}  sources={}  skills={}  examples={}  review={}",
+                            c.pack_id,
+                            if c.sources.is_empty() {
+                                "-".to_string()
+                            } else {
+                                c.sources.join(",")
+                            },
+                            c.skill_count,
+                            c.example_count,
+                            c.review_status
+                        ));
+                    }
+                }
+                ui.horizontal(|ui| {
+                    ui.label("Compound name:");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.compound_name)
+                            .desired_width(140.0)
+                            .hint_text("slug"),
+                    );
+                    ui.label("Packs:");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.compound_packs)
+                            .desired_width(220.0)
+                            .hint_text("a,b,c"),
+                    );
+                    if ui.button("Build compound").clicked() {
+                        let packs: Vec<String> = self
+                            .compound_packs
+                            .split(',')
+                            .map(|p| p.trim().to_string())
+                            .filter(|p| !p.is_empty())
+                            .collect();
+                        self.log.push("── compound build ──".to_string());
+                        match crate::littlebit::compound_build(
+                            &self.compound_name,
+                            &packs,
+                            false,
+                        ) {
+                            Ok(out) => self.log.push(out),
+                            Err(e) => self.log.push(format!("compound failed: {e}")),
+                        }
+                        self.tiny = crate::littlebit::collect_status();
+                    }
+                });
+                ui.label(format!(
+                    "Seats ({} recorded, {} up){}",
+                    self.tiny.count,
+                    self.tiny.up_count,
+                    if self.tiny.state_file.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" — {}", self.tiny.state_file)
+                    }
+                ));
+                if self.tiny.seats.is_empty() {
+                    ui.label("  none");
+                } else {
+                    ui.monospace("  SEAT            STATUS  PORT   PID     URL");
+                    for s in &self.tiny.seats {
+                        ui.monospace(format!(
+                            "  {:<14} {:<6} {:<6} {:<7} {}",
+                            if s.name.is_empty() { "-" } else { &s.name },
+                            if s.status.is_empty() {
+                                if s.up {
+                                    "up"
+                                } else {
+                                    "down"
+                                }
+                            } else {
+                                &s.status
+                            },
+                            s.port,
+                            s.pid
+                                .map(|p| p.to_string())
+                                .unwrap_or_else(|| "-".to_string()),
+                            if s.url.is_empty() { "-" } else { &s.url }
+                        ));
+                    }
+                }
+                ui.label("Seat specs (one per line, NAME=MODEL[:PORT]):");
+                ui.add(
+                    egui::TextEdit::multiline(&mut self.seat_specs)
+                        .desired_rows(2)
+                        .desired_width(560.0)
+                        .hint_text("coder=/models/coder.gguf:8081\nwriter=/models/writer.gguf:8082"),
+                );
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button("Start seats").clicked() {
+                        let specs: Vec<String> = self
+                            .seat_specs
+                            .lines()
+                            .map(|l| l.trim().to_string())
+                            .filter(|l| !l.is_empty())
+                            .collect();
+                        self.log.push("── start seats ──".to_string());
+                        match crate::littlebit::seats_start(&specs) {
+                            Ok(out) => self.log.push(out),
+                            Err(e) => {
+                                self.log.push(format!("start seats failed: {e}"));
+                                // Missing llama-server: still show the dry-run plan.
+                                match crate::littlebit::seats_plan(&specs) {
+                                    Ok(plan) => self.log.push(format!("plan (dry run):\n{plan}")),
+                                    Err(pe) => self
+                                        .log
+                                        .push(format!("plan unavailable: {pe}")),
+                                }
+                            }
+                        }
+                        self.tiny = crate::littlebit::collect_status();
+                    }
+                    if ui.button("Plan seats").clicked() {
+                        let specs: Vec<String> = self
+                            .seat_specs
+                            .lines()
+                            .map(|l| l.trim().to_string())
+                            .filter(|l| !l.is_empty())
+                            .collect();
+                        self.log.push("── seat plan (dry run) ──".to_string());
+                        match crate::littlebit::seats_plan(&specs) {
+                            Ok(plan) => self.log.push(plan),
+                            Err(e) => self.log.push(format!("plan unavailable: {e}")),
+                        }
+                    }
+                    ui.label("Stop name:");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.seat_stop_name)
+                            .desired_width(120.0)
+                            .hint_text("blank = all"),
+                    );
+                    if ui.button("Stop seats").clicked() {
+                        let name = self.seat_stop_name.trim().to_string();
+                        self.log.push("── stop seats ──".to_string());
+                        match crate::littlebit::seats_stop(if name.is_empty() {
+                            None
+                        } else {
+                            Some(name.as_str())
+                        }) {
+                            Ok(out) => self.log.push(out),
+                            Err(e) => self.log.push(format!("stop seats failed: {e}")),
+                        }
+                        self.tiny = crate::littlebit::collect_status();
+                    }
+                });
                 ui.separator();
 
                 ui.horizontal(|ui| {

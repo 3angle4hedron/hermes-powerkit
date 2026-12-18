@@ -14,6 +14,13 @@ hermes-powerkit consolidate    # merge skill libraries, give default every skill
 hermes-powerkit default-skills # merge every skill from every profile into the shared library default reads
 hermes-powerkit organize-skills [--dry-run]  # file every loose skill/plugin into its category folder (security/, website-builder/, …)
 hermes-powerkit littlebit-packs [--force]  # verified LittleBit pack per kept profile + default (local models)
+hermes-powerkit littlebit-wire [--profile NAME|--all] [--dry-run] [--json]  # model.aliases.littlebit + Local seat SOUL section for profiles
+hermes-powerkit tiny status [--json]       # compound packs + multi-seat runtime + pack verify summary
+hermes-powerkit tiny compound --name SLUG --packs a,b,c [--force]  # build a compound pack
+hermes-powerkit tiny seats start --seat name=path[:port] ...  # start seats (littlebit multi start)
+hermes-powerkit tiny seats stop [--name NAME]  # stop one seat or all
+hermes-powerkit tiny seats plan --seat name=path[:port] ...  # dry-run port/memory plan
+hermes-powerkit stack-status [--json]      # binaries, services, hubs /health, profiles, packs
 hermes-powerkit verify-models [--root DIR] # local-model audit gate: packs verify + per-profile list, fails on any not-ok
 hermes-powerkit knowledge ingest [--roots a,b] [--max-docs N]  # gzip local KB docs into ~/.local/share/powerkit/knowledge + index.json
 hermes-powerkit knowledge list|search <query>|stats|cat <id>  # cards, search, compression savings, decompress one doc

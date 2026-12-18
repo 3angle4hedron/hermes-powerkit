@@ -6,6 +6,39 @@ All notable changes to `hermes-powerkit`.
 
 ### Added
 
+- `littlebit-wire [--profile NAME|--all] [--dry-run] [--json]`: sets `model.aliases.littlebit`
+  (model `littlebit`, provider `custom`, base_url `http://127.0.0.1:8081/v1`, api_key `local`)
+  on the default profile, every profile or one profile via `hermes config set` (pinned
+  `HERMES_HOME`), falling back to a direct YAML write that preserves other keys. Appends the
+  public-safe `## Local seat — LittleBit` section to each `SOUL.md` when its marker is absent
+  (idempotent; existing section text untouched). `setup` runs it for all profiles after SOUL
+  sync; report is per-profile human text or JSON.
+- `tiny` command family: `tiny status [--json]` (best-effort `littlebit compound list --json`,
+  `littlebit multi status --json`, `littlebit packs verify`), `tiny compound --name SLUG --packs
+  a,b,c [--force]`, `tiny seats start --seat NAME=MODEL[:PORT] ...`, `tiny seats stop [--name]`,
+  `tiny seats plan --seat ...`. Thin timeout-bounded argv wrappers with seat-spec validation and
+  clear missing-binary errors. `verify-models` appends a tiny summary; `doctor` adds
+  `doctor:tiny` + `doctor:stack` steps.
+- egui GUI **Tiny models** panel: compound pack list, seat table (name/status/port/pid/url),
+  Refresh, Build compound (name + comma packs), Start seats / Plan seats / Stop seats (path
+  text fields). Start failure (missing llama-server) logs the error and still shows the dry-run
+  `littlebit multi plan` output.
+- `stack-status [--json]`: core binaries (`hermes-powerkit`, `littlebit`, `lobby`,
+  `free-council`) + optional add-ons, user systemd units active (only when a unit file exists),
+  hub health (`/health` 200 on powerkit-hub :8788 and lobby-hub :8790, free-council :37905
+  reachable), profile count, LittleBit pack verify. Used by `doctor` and setup summary.
+- `install-stack.sh` now builds the four core repos from latest `main` plus add-ons when present
+  into `~/.local/bin`, runs setup + `littlebit-wire --all`, restarts existing user systemd units
+  (`powerkit-hub`, `lobby-hub`, `free-council-serve`), and prints the verification summary
+  (doctor, verify-models, stack-status, hub health).
+- `docs/ONBOARD.md`: onboarding another user onto the stack — prerequisites, one-command install,
+  Hermes Desktop auto-loaded plugins, dashboard `plugins.enabled` + restart cache note, phone
+  hub/Tailscale URLs + APK build/install, Hermes mobile per-agent Plugins screen, free-council
+  token page from `~/.hermes/free-council/serve-token`.
+- Tests: LittleBit compound/seat JSON parsers, seat spec validation, argv builders, mock CLI
+  wrapper (success, error payload, missing binary, timeout path), `littlebit-wire` YAML helper,
+  SOUL append idempotence, all/default/single profile wiring, stack status rendering and loopback
+  HTTP probe.
 - `build-private-profiles [--apply] [--dry-run] [--force] [--manifest PATH] [--json]`: rebuilds
   local private profiles declared in an optional gitignored manifest at
   `~/.hermes/powerkit-private/profiles.json` (`name`, `purpose`, relative `overlay` markdown,
