@@ -310,6 +310,22 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
         ),
     ));
 
+    // LittleBit packs for default + every kept profile (local models from their focused skills).
+    if crate::util::which("littlebit").is_some() {
+        steps.push(crate::littlebit_packs::run(
+            &hermes_home,
+            &crate::littlebit_packs::default_root(),
+            true,
+            false,
+        ));
+    } else {
+        steps.push(Step::new(
+            "littlebit-packs",
+            true,
+            "skipped (littlebit not installed)",
+        ));
+    }
+
     // Every profile's SOUL is built off the default SOUL: fill missing / upgrade auto-seeded
     // templates, keep generated roles, leave hand-written SOULs (ENI, custom agents) untouched.
     let srep = crate::profiles::sync_profile_souls_at(&hermes_home, &attic);

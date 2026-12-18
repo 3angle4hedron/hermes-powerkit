@@ -5,6 +5,7 @@ mod doctor;
 mod gui;
 mod hermes_patch;
 mod lessons;
+mod littlebit_packs;
 mod profiles;
 mod reset;
 mod scan;
@@ -83,6 +84,15 @@ enum Cmd {
     },
     /// Rebase every profile's SOUL.md on the default SOUL (fill missing / upgrade auto-seeded templates; custom SOULs untouched)
     SyncSouls,
+    /// Build a LittleBit local-model pack for the default profile and every profile kept (under ~/.local/share/littlebit/packs)
+    LittlebitPacks {
+        /// Rebuild existing packs (littlebit archives the old one under attic/)
+        #[arg(long)]
+        force: bool,
+        /// Show what would be built, change nothing
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Create a profile: asks what the agent is for, then writes its SOUL from the default's
     NewProfile {
         /// Profile name (asked when omitted)
@@ -333,6 +343,24 @@ fn main() {
                 }
             }
             if failed {
+                std::process::exit(1);
+            }
+        }
+        Some(Cmd::LittlebitPacks { force, dry_run }) => {
+            let _ = save_settings(&s);
+            let st = littlebit_packs::run(
+                &util::hermes_home(),
+                &littlebit_packs::default_root(),
+                !dry_run,
+                force,
+            );
+            println!(
+                "{} {}: {}",
+                if st.ok { "✓" } else { "✗" },
+                st.name,
+                st.detail
+            );
+            if !st.ok {
                 std::process::exit(1);
             }
         }

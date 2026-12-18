@@ -10,6 +10,7 @@ omitted), `--backup-root <dir>` (default `/media/hunter/Backup`) and `--yes` (no
 | `consolidate` | Merge all profile skills into `~/.agents/skills`, categorize, dedupe, fold `LESSONS.md`, sync souls, patch Hermes, write report |
 | `default-skills` | Copy any skill missing from `~/.agents/skills` out of every profile + `~/.hermes/skills`; ensure `skills.external_dirs` lists the library |
 | `organize-skills [--dry-run]` | Categorize skills + plugins across the shared library and every profile; re-file misfiled items; dedupe across categories; archive collisions to `.dupes/<ts>/` |
+| `littlebit-packs [--force] [--dry-run]` | Build a verified LittleBit pack for `default` + every kept profile under `~/.local/share/littlebit/packs` (also run by `setup`); existing packs kept unless `--force` |
 | `sync-souls` | Rebase every profile's `SOUL.md` on the default SOUL (fill missing, upgrade templates, keep roles, leave custom), archive old copies, re-apply the Hermes patch |
 | `new-profile [NAME] [--purpose "..."]` | Create a profile cloned from default; write `SOUL.md` = default SOUL + role section; set description |
 | `build-agents [--apply] [--dry-run] [--keep-old]` | Build the 12-profile specialized team from `assets/team.json`: default SOUL + role, focused skills in each profile's own `skills/`, shared external_dirs stripped, description set; archive every profile SOUL to `~/.hermes/attic/profiles-souls-<ts>/`, retire old profiles (never `eni`), verify each profile |

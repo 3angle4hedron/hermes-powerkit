@@ -13,6 +13,7 @@ hermes-powerkit reset          # backup, keep keys/providers, rebuild everything
 hermes-powerkit consolidate    # merge skill libraries, give default every skill, file by category, fold LESSONS.md, write report
 hermes-powerkit default-skills # merge every skill from every profile into the shared library default reads
 hermes-powerkit organize-skills [--dry-run]  # file every loose skill/plugin into its category folder (security/, website-builder/, …)
+hermes-powerkit littlebit-packs [--force]  # verified LittleBit pack per kept profile + default (local models)
 hermes-powerkit sync-souls      # rebase every profile's SOUL.md on the default SOUL; re-apply the Hermes new-SOUL seeding patch
 hermes-powerkit new-profile    # ask what the agent is for, create the profile + its SOUL
 hermes-powerkit build-agents [--apply] [--dry-run] [--keep-old]  # build the 12-profile specialized team from assets/team.json

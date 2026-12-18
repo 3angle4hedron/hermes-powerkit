@@ -39,6 +39,7 @@ All notable changes to `hermes-powerkit`.
   `install-stack.sh` does the whole stack in one command. Lobby workers take `--profile <name>`
   (a Powerkit profile); `littlebit packs from-profile <name>` turns a profile's focused skills into a
   local-model pack.
+- `littlebit-packs`: builds one verified LittleBit pack per kept profile (default + every named profile) under `~/.local/share/littlebit/packs`; `setup` runs it when `littlebit` is installed; docs describe the pack → install → distill → runtime flow.
 - Default SOUL rule 25: shipped skills/templates/assets are public-safe — no user name, private
   paths, private projects, personal prompt text or machine-specific detail. `assets/team.json` and
   `team.rs` carry no hardcoded personal profile names; `keep_profiles` is user-edited.

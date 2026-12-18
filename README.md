@@ -22,6 +22,30 @@ cd ~/projects/hermes-powerkit
 ./install-stack.sh            # builds powerkit, then setup builds lobby + littlebit and wires skills
 ```
 
+### Local models per profile (LittleBit)
+
+`hermes-powerkit littlebit-packs` (run automatically by `setup`) turns every kept profile — the
+`default` profile plus each focused profile — into a verified LittleBit pack under
+`~/.local/share/littlebit/packs/` (`<slug>.json` + `<slug>/skills/`). Packs are deterministic:
+existing ones are kept unless `--force` (LittleBit archives the old pack to `attic/`).
+
+The best way to use them:
+
+```bash
+hermes-powerkit littlebit-packs                 # packs for default + every kept profile
+littlebit --root ~/.local/share/littlebit packs verify
+littlebit --root ~/.local/share/littlebit packs install <slug>   # stage examples in the ledger
+# teach / collect examples, then build a dataset and serve a local model:
+littlebit --root ~/.local/share/littlebit reflex teach ...
+littlebit --root ~/.local/share/littlebit distill build --out dataset.jsonl --packs <slug>
+littlebit --root ~/.local/share/littlebit runtime start <model.gguf>
+littlebit --root ~/.local/share/littlebit serve
+```
+
+One pack per profile gives each local model one job's skills and an ABSTAIN boundary, so the
+local model stays small and says "not my job" instead of guessing. The `local-models` profile
+owns training and serving; lobby workers run as those profiles (`lobby … --profile <name>`).
+
 ## Quick start
 
 ```bash
