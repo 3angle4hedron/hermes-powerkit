@@ -65,7 +65,7 @@ Everything is Rust: one binary per job, egui for GUIs, no Python/Node runtimes i
 | [announce-rs](https://github.com/hunterlaidlawwork/announce-rs) | release announcer for X and LinkedIn |
 
 - **How it works together:** [HOW-IT-WORKS.md](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/HOW-IT-WORKS.md)
-- **Stack manifest:** [stack.json](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/stack.json) · stack version `0.1.0` · this part `hermes-powerkit` synced from commit `1852973`
+- **Stack manifest:** [stack.json](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/stack.json) · stack version `0.1.0` · this part `hermes-powerkit` synced from commit `e3ae407`
 - **Self-description:** `stack-part.json` · **Canonical excerpt:** [POSITIONING.md](https://github.com/hunterlaidlawwork/hermes-stack/blob/main/POSITIONING.md)
 <!-- STACK:AUTO:END stack -->
 

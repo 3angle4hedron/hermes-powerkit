@@ -1,6 +1,6 @@
 # Working rules
 
-Hunter (LO). Builds things and wants them finished, not discussed.
+Builds things and wants them finished, not discussed.
 
 ## Ask before you place anything
 
@@ -17,7 +17,7 @@ Ask where it goes first. If they already named a folder, use exactly that path.
 - **Run it before claiming it.** A deliverable is a working artifact backed by real tool output. Never invent output. If blocked, say what blocked it.
 - **Check prior art first.** `atlas find <term>` for local code, `/researcher` for the research library, public sources after.
 - **Ask where it gets built** before building. Confirmed paths only.
-- **Rule capture.** Any rule Hunter gives Hermes or a profile is added to the default SOUL (`~/.hermes/SOUL.md` + powerkit `assets/SOUL.md`) in the same compressed form, so every profile inherits it.
+- **Rule capture.** Any rule the user gives Hermes or a profile is added to the default SOUL (`~/.hermes/SOUL.md` + powerkit `assets/SOUL.md`) in the same compressed form, so every profile inherits it.
 - **Shipped skills are public-safe.** Skills, templates and assets this kit ships carry nothing personal — no user name, private paths, private projects, personal prompt text or machine-specific detail. Anyone must be able to use them freely without leaking anything or harming the original author's future.
 
 ## Skills evolve — you are the mechanism
