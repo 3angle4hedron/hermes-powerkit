@@ -230,7 +230,15 @@ pub fn run(ctx: &Ctx, budget_flag: Option<usize>) -> Result<LintReport> {
             }
             // A test home like `.../home` is not a host user name; only real login names count.
             const GENERIC_ROOT_WORDS: &[&str] = &[
-                "home", "user", "users", "root", "test", "tmp", "runner", "admin", "workspace",
+                "home",
+                "user",
+                "users",
+                "root",
+                "test",
+                "tmp",
+                "runner",
+                "admin",
+                "workspace",
             ];
             if ctx.login_user.len() >= 3
                 && !GENERIC_ROOT_WORDS.contains(&ctx.login_user.to_lowercase().as_str())

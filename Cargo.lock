@@ -1618,6 +1618,7 @@ dependencies = [
  "eframe",
  "egui",
  "flate2",
+ "hermes-rules",
  "rusqlite",
  "serde",
  "serde_json",

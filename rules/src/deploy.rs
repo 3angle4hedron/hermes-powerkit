@@ -375,7 +375,8 @@ pub fn deploy(ctx: &Ctx, dry_run: bool, write_backups: bool) -> Result<DeployRep
                 if !text.is_empty() {
                     let idx_path = ctx.rules_index_path();
                     if let Err(e) = write_atomic(&idx_path, &text, 0o644) {
-                        rep.errors.push(format!("write {}: {e}", idx_path.display()));
+                        rep.errors
+                            .push(format!("write {}: {e}", idx_path.display()));
                     }
                 }
             }

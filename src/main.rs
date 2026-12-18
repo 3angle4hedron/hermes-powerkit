@@ -249,6 +249,48 @@ enum Cmd {
         #[command(subcommand)]
         action: TokensCmd,
     },
+    /// Rule router: core rules always on + top-K task-relevant pool rules (LittleBit logic)
+    Rules {
+        #[command(subcommand)]
+        action: RulesCmd,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum RulesCmd {
+    /// Build the machine rule index (~/.local/share/powerkit/rules-index.json)
+    Index {
+        /// Print the index summary as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Select core + task-relevant rules for a task and print the assembled prompt block
+    Route {
+        /// Task text to route against (user message / intent)
+        #[arg(long)]
+        task: String,
+        /// Print the route result as JSON
+        #[arg(long)]
+        json: bool,
+        /// Load every rule (safety valve; ignores top-k and max-chars)
+        #[arg(long)]
+        full: bool,
+        /// Maximum pool rules routed for the task (default 12)
+        #[arg(long, default_value_t = hermes_rules::route::DEFAULT_TOP_K)]
+        top_k: usize,
+        /// Hard character cap for the assembled block (default 8192)
+        #[arg(long, default_value_t = hermes_rules::route::DEFAULT_MAX_CHARS)]
+        max_chars: usize,
+        /// Let the local LittleBit seat pick among keyword candidates (falls back on failure)
+        #[arg(long)]
+        model: bool,
+        /// Ignore the task-hash cache (still writes the fresh result)
+        #[arg(long)]
+        no_cache: bool,
+        /// Rule repo root override (default: Powerkit root when it has rules/modules)
+        #[arg(long)]
+        repo: Option<PathBuf>,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -1112,6 +1154,101 @@ fn main() {
                         }
                     } else {
                         println!("{}", subscriptions::format_providers(&list));
+                    }
+                }
+            }
+        }
+        Some(Cmd::Rules { action }) => {
+            let _ = save_settings(&s);
+            let explicit = match &action {
+                RulesCmd::Index { .. } => None,
+                RulesCmd::Route { repo, .. } => repo.clone(),
+            };
+            let repo_arg =
+                explicit.or_else(|| root.join("rules/modules").is_dir().then(|| root.clone()));
+            let rctx = match hermes_rules::paths::Ctx::resolve(repo_arg.as_deref(), None) {
+                Ok(c) => c,
+                Err(e) => {
+                    eprintln!("✗ rules: {e:#}");
+                    std::process::exit(1);
+                }
+            };
+            match action {
+                RulesCmd::Index { json } => match hermes_rules::route::write_index(&rctx) {
+                    Ok((path, index)) => {
+                        if json {
+                            let payload = serde_json::json!({
+                                "path": path.display().to_string(),
+                                "version": index.version,
+                                "source_sha": index.source_sha,
+                                "rules": index.rules.len(),
+                                "core": index.core().count(),
+                            });
+                            println!(
+                                "{}",
+                                serde_json::to_string_pretty(&payload)
+                                    .unwrap_or_else(|_| "{}".to_string())
+                            );
+                        } else {
+                            println!(
+                                "index: {} rules ({} core), source {} -> {}",
+                                index.rules.len(),
+                                index.core().count(),
+                                &index.source_sha[..12.min(index.source_sha.len())],
+                                path.display()
+                            );
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!("✗ rules index: {e:#}");
+                        std::process::exit(1);
+                    }
+                },
+                RulesCmd::Route {
+                    task,
+                    json,
+                    full,
+                    top_k,
+                    max_chars,
+                    model,
+                    no_cache,
+                    ..
+                } => {
+                    let opts = hermes_rules::route::RouteOptions {
+                        full,
+                        top_k,
+                        max_chars,
+                        model,
+                        no_cache,
+                        ..Default::default()
+                    };
+                    match hermes_rules::route::route(&rctx, &task, &opts) {
+                        Ok(rep) => {
+                            if json {
+                                println!(
+                                    "{}",
+                                    serde_json::to_string_pretty(&rep)
+                                        .unwrap_or_else(|_| "{}".to_string())
+                                );
+                            } else {
+                                match hermes_rules::modules::load_all(&rctx)
+                                    .and_then(|(f, a)| hermes_rules::modules::render(&f, &a))
+                                {
+                                    Ok(built) => print!(
+                                        "{}",
+                                        hermes_rules::route::render_text(&rep, &built.text)
+                                    ),
+                                    Err(e) => {
+                                        eprintln!("✗ rules route: {e:#}");
+                                        std::process::exit(1);
+                                    }
+                                }
+                            }
+                        }
+                        Err(e) => {
+                            eprintln!("✗ rules route: {e:#}");
+                            std::process::exit(1);
+                        }
                     }
                 }
             }

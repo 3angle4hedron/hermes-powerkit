@@ -93,32 +93,62 @@ const CUE_MODULES: &[(&[&str], &[&str], i64)] = &[
         60,
     ),
     (
-        &["crash", "panic", "bug", "error", "failing", "reproduce", "fix", "broken"],
+        &[
+            "crash",
+            "panic",
+            "bug",
+            "error",
+            "failing",
+            "reproduce",
+            "fix",
+            "broken",
+        ],
         &["20-process"],
         50,
     ),
     (
-        &["profile", "profiles", "persona", "avatar", "agent", "agents", "team", "council"],
+        &[
+            "profile", "profiles", "persona", "avatar", "agent", "agents", "team", "council",
+        ],
         &["40-agents-cost", "80-rules-system"],
         50,
     ),
     (
-        &["plugin", "plugins", "skill", "skills", "app", "apps", "mcp", "tool", "tools", "sidebar"],
+        &[
+            "plugin", "plugins", "skill", "skills", "app", "apps", "mcp", "tool", "tools",
+            "sidebar",
+        ],
         &["70-stack-parts", "10-stack"],
         40,
     ),
     (
-        &["secret", "secrets", "key", "keys", "token", "tokens", "leak", "privacy", "security", "sandbox", "password"],
+        &[
+            "secret", "secrets", "key", "keys", "token", "tokens", "leak", "privacy", "security",
+            "sandbox", "password",
+        ],
         &["30-security"],
         120,
     ),
     (
-        &["price", "pricing", "cost", "money", "margin", "revenue", "bill", "budget"],
+        &[
+            "price", "pricing", "cost", "money", "margin", "revenue", "bill", "budget",
+        ],
         &["50-output", "40-agents-cost"],
         50,
     ),
     (
-        &["commit", "push", "git", "release", "version", "pr", "repo", "stack", "submodule", "stack-sync"],
+        &[
+            "commit",
+            "push",
+            "git",
+            "release",
+            "version",
+            "pr",
+            "repo",
+            "stack",
+            "submodule",
+            "stack-sync",
+        ],
         &["70-stack-parts"],
         50,
     ),
@@ -230,10 +260,8 @@ fn salient_keywords(slug: &str, text: &str) -> Vec<String> {
         let e = freq.entry(t.as_str()).or_insert((0, i));
         e.0 += 1;
     }
-    let mut ranked: Vec<(&str, usize, usize)> = freq
-        .iter()
-        .map(|(w, (f, pos))| (*w, *f, *pos))
-        .collect();
+    let mut ranked: Vec<(&str, usize, usize)> =
+        freq.iter().map(|(w, (f, pos))| (*w, *f, *pos)).collect();
     ranked.sort_by(|a, b| b.1.cmp(&a.1).then(a.2.cmp(&b.2)).then(a.0.cmp(b.0)));
     for (w, _, _) in ranked.into_iter().take(16) {
         if !out.iter().any(|x| x == w) {
@@ -245,7 +273,12 @@ fn salient_keywords(slug: &str, text: &str) -> Vec<String> {
 
 fn make_rule(id: usize, rule: &modules::Rule, section: &str) -> IndexRule {
     let toks = tokenize(&rule.text);
-    let mut distinct: Vec<String> = toks.iter().cloned().collect::<BTreeSet<_>>().into_iter().collect();
+    let mut distinct: Vec<String> = toks
+        .iter()
+        .cloned()
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
     distinct.truncate(64);
     IndexRule {
         id,
@@ -593,14 +626,29 @@ fn routed_rule(rule: &IndexRule, score: i64) -> RoutedRule {
     }
 }
 
-fn assemble(index: &RuleIndex, result: &mut RouteResult, core_ids: &[usize], pool_ids: &[usize], scores: &BTreeMap<usize, i64>) {
+fn assemble(
+    index: &RuleIndex,
+    result: &mut RouteResult,
+    core_ids: &[usize],
+    pool_ids: &[usize],
+    scores: &BTreeMap<usize, i64>,
+) {
     let mut all: Vec<usize> = core_ids.iter().chain(pool_ids.iter()).copied().collect();
     all.sort_unstable();
     all.dedup();
     result.selected = all
         .iter()
         .filter_map(|id| {
-            index.by_id(*id).map(|r| routed_rule(r, if r.core { 0 } else { *scores.get(id).unwrap_or(&0) }))
+            index.by_id(*id).map(|r| {
+                routed_rule(
+                    r,
+                    if r.core {
+                        0
+                    } else {
+                        *scores.get(id).unwrap_or(&0)
+                    },
+                )
+            })
         })
         .collect();
     result.core_count = result.selected.iter().filter(|r| r.core).count();
@@ -768,7 +816,9 @@ fn http_post_json(url: &str, body: &str, timeout_ms: u64) -> Option<String> {
     let mut buf = [0u8; 4096];
     loop {
         let remaining = deadline.checked_duration_since(Instant::now())?;
-        stream.set_read_timeout(Some(remaining.max(Duration::from_millis(1)))).ok()?;
+        stream
+            .set_read_timeout(Some(remaining.max(Duration::from_millis(1))))
+            .ok()?;
         match stream.read(&mut buf) {
             Ok(0) => break,
             Ok(n) => {
@@ -791,7 +841,10 @@ fn http_post_json(url: &str, body: &str, timeout_ms: u64) -> Option<String> {
                     }
                 }
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock || e.kind() == std::io::ErrorKind::TimedOut => {
+            Err(e)
+                if e.kind() == std::io::ErrorKind::WouldBlock
+                    || e.kind() == std::io::ErrorKind::TimedOut =>
+            {
                 return None
             }
             Err(_) => return None,
@@ -825,9 +878,7 @@ fn extract_ids(content: &str) -> Option<Vec<usize>> {
                         let n = item
                             .as_u64()
                             .map(|x| x as usize)
-                            .or_else(|| {
-                                item.as_str().and_then(|s| s.trim().parse::<usize>().ok())
-                            });
+                            .or_else(|| item.as_str().and_then(|s| s.trim().parse::<usize>().ok()));
                         if let Some(n) = n {
                             out.push(n);
                         }
@@ -914,7 +965,12 @@ pub fn route(ctx: &Ctx, task: &str, opts: &RouteOptions) -> Result<RouteResult> 
 }
 
 /// Route against an explicit index (tests pass a custom index / home).
-pub fn route_index(ctx: &Ctx, index: &RuleIndex, task: &str, opts: &RouteOptions) -> Result<RouteResult> {
+pub fn route_index(
+    ctx: &Ctx,
+    index: &RuleIndex,
+    task: &str,
+    opts: &RouteOptions,
+) -> Result<RouteResult> {
     let started = Instant::now();
     let key = cache_key(index, task, opts);
     let cache_file = cache_path(&ctx.home);
@@ -1166,7 +1222,11 @@ mod tests {
             text: text.into(),
             core,
             chars: text.chars().count(),
-            tokens: tokenize(text).into_iter().collect::<BTreeSet<_>>().into_iter().collect(),
+            tokens: tokenize(text)
+                .into_iter()
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect(),
             keywords: salient_keywords(slug, text),
         }
     }
@@ -1176,15 +1236,69 @@ mod tests {
             version: INDEX_VERSION,
             source_sha: "test".into(),
             rules: vec![
-                rule(1, "rust-only", "Rust only: tools, CLIs and services use cargo; GUI egui.", true, "10-stack"),
-                rule(2, "never-delete", "Never delete: pruned material moves to attic.", true, "20-process"),
-                rule(3, "secrets-never-touched", "Secrets never touched: never read or print keys or tokens.", true, "30-security"),
-                rule(4, "ask-where", "Ask where it goes before creating a project in an unnamed folder.", true, "20-process"),
-                rule(5, "plugin-sidebar", "Any installed plugin appears in the sidebar automatically.", false, "70-stack-parts"),
-                rule(6, "profile-avatars", "Every Hermes profile gets a procedural avatar; run bot-avatars install.", false, "20-process"),
-                rule(7, "commit-author", "Commit with the GitHub-linked email so commits link to the account.", false, "20-process"),
-                rule(8, "money-math", "Load money-math before pricing; never quote a margin you did not compute.", false, "50-output"),
-                rule(9, "sandbox-profile", "Profiles stay in the docker sandbox and reach the host over the bridge.", false, "30-security"),
+                rule(
+                    1,
+                    "rust-only",
+                    "Rust only: tools, CLIs and services use cargo; GUI egui.",
+                    true,
+                    "10-stack",
+                ),
+                rule(
+                    2,
+                    "never-delete",
+                    "Never delete: pruned material moves to attic.",
+                    true,
+                    "20-process",
+                ),
+                rule(
+                    3,
+                    "secrets-never-touched",
+                    "Secrets never touched: never read or print keys or tokens.",
+                    true,
+                    "30-security",
+                ),
+                rule(
+                    4,
+                    "ask-where",
+                    "Ask where it goes before creating a project in an unnamed folder.",
+                    true,
+                    "20-process",
+                ),
+                rule(
+                    5,
+                    "plugin-sidebar",
+                    "Any installed plugin appears in the sidebar automatically.",
+                    false,
+                    "70-stack-parts",
+                ),
+                rule(
+                    6,
+                    "profile-avatars",
+                    "Every Hermes profile gets a procedural avatar; run bot-avatars install.",
+                    false,
+                    "20-process",
+                ),
+                rule(
+                    7,
+                    "commit-author",
+                    "Commit with the GitHub-linked email so commits link to the account.",
+                    false,
+                    "20-process",
+                ),
+                rule(
+                    8,
+                    "money-math",
+                    "Load money-math before pricing; never quote a margin you did not compute.",
+                    false,
+                    "50-output",
+                ),
+                rule(
+                    9,
+                    "sandbox-profile",
+                    "Profiles stay in the docker sandbox and reach the host over the bridge.",
+                    false,
+                    "30-security",
+                ),
             ],
         }
     }
@@ -1192,11 +1306,20 @@ mod tests {
     #[test]
     fn scoring_prefers_slug_and_keyword_hits() {
         let idx = sample_index();
-        let opts = RouteOptions { top_k: 3, ..Default::default() };
+        let opts = RouteOptions {
+            top_k: 3,
+            ..Default::default()
+        };
         let r = route_keyword(&idx, "add a plugin to the sidebar", &opts);
-        assert!(r.selected.iter().any(|x| x.slug == "plugin-sidebar" && x.score > 0));
+        assert!(r
+            .selected
+            .iter()
+            .any(|x| x.slug == "plugin-sidebar" && x.score > 0));
         assert!(r.core_count == 4, "all core rules stay");
-        assert_eq!(r.block, route_keyword(&idx, "add a plugin to the sidebar", &opts).block);
+        assert_eq!(
+            r.block,
+            route_keyword(&idx, "add a plugin to the sidebar", &opts).block
+        );
     }
 
     #[test]
@@ -1214,10 +1337,18 @@ mod tests {
     #[test]
     fn top_k_caps_pool_and_budget_is_hard() {
         let idx = sample_index();
-        let opts = RouteOptions { top_k: 1, max_chars: 100_000, ..Default::default() };
+        let opts = RouteOptions {
+            top_k: 1,
+            max_chars: 100_000,
+            ..Default::default()
+        };
         let r = route_keyword(&idx, "plugin sidebar profile commit money pricing", &opts);
         assert_eq!(r.routed_count, 1);
-        let tight = RouteOptions { top_k: 5, max_chars: r.chars, ..Default::default() };
+        let tight = RouteOptions {
+            top_k: 5,
+            max_chars: r.chars,
+            ..Default::default()
+        };
         let r2 = route_keyword(&idx, "plugin sidebar profile commit money pricing", &tight);
         assert!(r2.chars <= r.chars);
     }
@@ -1225,7 +1356,10 @@ mod tests {
     #[test]
     fn full_includes_every_rule() {
         let idx = sample_index();
-        let opts = RouteOptions { full: true, ..Default::default() };
+        let opts = RouteOptions {
+            full: true,
+            ..Default::default()
+        };
         let r = route_keyword(&idx, "anything", &opts);
         assert_eq!(r.selected.len(), idx.rules.len());
         assert_eq!(r.mode, "full");
@@ -1246,7 +1380,10 @@ mod tests {
     #[test]
     fn model_ids_parse_from_json_and_prose() {
         assert_eq!(extract_ids("{\"ids\":[5,3]}"), Some(vec![5, 3]));
-        assert_eq!(extract_ids("```json\n{\"ids\": [\"8\"]}\n```"), Some(vec![8]));
+        assert_eq!(
+            extract_ids("```json\n{\"ids\": [\"8\"]}\n```"),
+            Some(vec![8])
+        );
         assert_eq!(extract_ids("rules 2 and 7 apply"), Some(vec![2, 7]));
         assert_eq!(extract_ids("no idea"), None);
     }

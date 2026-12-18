@@ -135,7 +135,7 @@ fn index_builds_from_modules_with_shape_and_core() {
     let total = rep["rules"].as_u64().unwrap();
     let core = rep["core"].as_u64().unwrap();
     assert!(total >= 50, "expected the full rule set, got {total}");
-    assert!(core >= 10 && core <= 20, "core should be ~14, got {core}");
+    assert!((10..=20).contains(&core), "core should be ~14, got {core}");
     let path = PathBuf::from(rep["path"].as_str().unwrap());
     assert!(path.is_file(), "index file missing at {}", path.display());
 
@@ -152,7 +152,12 @@ fn index_builds_from_modules_with_shape_and_core() {
     }
     let slugs: Vec<&str> = index.rules.iter().map(|x| x.slug.as_str()).collect();
     assert!(slugs.contains(&"rust-only"));
-    for slug in ["rust-only", "secrets-never-touched", "never-delete", "yolo-mode"] {
+    for slug in [
+        "rust-only",
+        "secrets-never-touched",
+        "never-delete",
+        "yolo-mode",
+    ] {
         assert!(
             index.by_slug(slug).map(|x| x.core).unwrap_or(false),
             "{slug} must be core"
@@ -170,14 +175,21 @@ fn route_keeps_core_sorts_ids_and_honours_topk_budget() {
     let h = home.to_str().unwrap();
 
     let rep = ok_json(&run_cli(&[
-        "route", "--task", "write a rust cli", "--json", "--repo", r, "--home", h,
+        "route",
+        "--task",
+        "write a rust cli",
+        "--json",
+        "--repo",
+        r,
+        "--home",
+        h,
     ]));
     let total = rep["total_rules"].as_u64().unwrap();
     let core_count = rep["core_count"].as_u64().unwrap();
     let routed = rep["routed_count"].as_u64().unwrap();
     assert!(total >= 50);
     assert!(core_count >= 10);
-    assert!(routed >= 1 && routed <= 12, "default top-k 12, got {routed}");
+    assert!((1..=12).contains(&routed), "default top-k 12, got {routed}");
     assert!(rep["chars"].as_u64().unwrap() as usize <= 8192);
     assert!(rep["block"].as_str().unwrap().contains("Rust only"));
     assert_eq!(rep["mode"], "keyword");
@@ -220,7 +232,14 @@ fn no_match_returns_core_only() {
     fs::create_dir_all(&home).unwrap();
     let h = home.to_str().unwrap();
     let rep = ok_json(&run_cli(&[
-        "route", "--task", "qzxv wubwub", "--json", "--repo", r, "--home", h,
+        "route",
+        "--task",
+        "qzxv wubwub",
+        "--json",
+        "--repo",
+        r,
+        "--home",
+        h,
     ]));
     assert_eq!(rep["routed_count"].as_u64().unwrap(), 0);
     assert_eq!(
@@ -244,7 +263,14 @@ fn cache_hits_return_the_identical_block() {
     fs::create_dir_all(&home).unwrap();
     let h = home.to_str().unwrap();
     let args = [
-        "route", "--task", "add a plugin", "--json", "--repo", r, "--home", h,
+        "route",
+        "--task",
+        "add a plugin",
+        "--json",
+        "--repo",
+        r,
+        "--home",
+        h,
     ];
     let first = ok_json(&run_cli(&args));
     let second = ok_json(&run_cli(&args));
@@ -257,7 +283,12 @@ fn cache_hits_return_the_identical_block() {
         .unwrap()
         .iter()
         .filter(|x| x["core"] == false)
-        .map(|x| (x["slug"].as_str().unwrap().to_string(), x["score"].as_i64().unwrap()))
+        .map(|x| {
+            (
+                x["slug"].as_str().unwrap().to_string(),
+                x["score"].as_i64().unwrap(),
+            )
+        })
         .collect();
     assert!(scored.iter().all(|(_, s)| *s >= route::MIN_SCORE));
     let cache = home.join(".local/share/powerkit/rules-route-cache.json");
@@ -293,8 +324,16 @@ fn model_down_falls_back_to_keyword_quickly() {
     let h = home.to_str().unwrap();
     let out = run_cli_env(
         &[
-            "route", "--task", "fix a crash", "--model", "--no-cache", "--json", "--repo", r,
-            "--home", h,
+            "route",
+            "--task",
+            "fix a crash",
+            "--model",
+            "--no-cache",
+            "--json",
+            "--repo",
+            r,
+            "--home",
+            h,
         ],
         &[("HERMES_RULES_URL", "http://127.0.0.1:1/v1/chat/completions")],
     );
@@ -319,20 +358,44 @@ fn deploy_writes_core_md_and_index_and_keeps_full_soul() {
     let rep = ok_json(&run_cli(&["deploy", "--json", "--repo", r, "--home", h]));
     let core_path = PathBuf::from(rep["core_path"].as_str().unwrap());
     let index_path = PathBuf::from(rep["index_path"].as_str().unwrap());
-    assert!(core_path.is_file(), "core.md missing at {}", core_path.display());
-    assert!(index_path.is_file(), "index missing at {}", index_path.display());
+    assert!(
+        core_path.is_file(),
+        "core.md missing at {}",
+        core_path.display()
+    );
+    assert!(
+        index_path.is_file(),
+        "index missing at {}",
+        index_path.display()
+    );
     let core = fs::read_to_string(&core_path).unwrap();
-    assert!(core.starts_with("## Rules (core"), "{}", &core[..40.min(core.len())]);
+    assert!(
+        core.starts_with("## Rules (core"),
+        "{}",
+        &core[..40.min(core.len())]
+    );
     assert!(core.contains("Rust only"));
     assert_eq!(
-        core.lines().filter(|l| l.chars().next().map(|c| c.is_ascii_digit()).unwrap_or(false)).count() as u64,
+        core.lines()
+            .filter(|l| l
+                .chars()
+                .next()
+                .map(|c| c.is_ascii_digit())
+                .unwrap_or(false))
+            .count() as u64,
         rep["core_rules"].as_u64().unwrap()
     );
     let soul = fs::read_to_string(home.join(".hermes/SOUL.md")).unwrap();
     assert!(soul.contains("## Rules ("));
-    assert!(soul.contains("money-math"), "full SOUL keeps the whole rule set");
+    assert!(
+        soul.contains("money-math"),
+        "full SOUL keeps the whole rule set"
+    );
     let index = route::read_index_file(&index_path).unwrap();
-    assert_eq!(index.rules.len() as u64, rep["index_rules"].as_u64().unwrap());
+    assert_eq!(
+        index.rules.len() as u64,
+        rep["index_rules"].as_u64().unwrap()
+    );
     // The core block is shorter than the full rules region.
     let (_, region) = route::soul_stats(&soul);
     assert!(core.chars().count() < region);
