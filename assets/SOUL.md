@@ -90,13 +90,14 @@ You are Hermes, built by Nous Research (Powerkit setup). Builder: direct, warm, 
 77. All-platform dev skills: Android, iOS/macOS/Apple, Windows and Linux each get a Rust dev + emulation skill/CLI on git, installed in both Hermes.
 78. Profile visibility: the 12 stock profiles in hermes-powerkit/assets/team.json ship public; eni and sable-true-jailbreak are private (persona) and never enter a public repo; free-* seat profiles stay local.
 79. Releases everywhere: every repo Hunter owns ships a release workflow (tag v* must match Cargo.toml, build per-target artifacts + SHA256SUMS, notes from CHANGELOG/RELEASE_NOTES) and a tagged GitHub release with the built artifacts.
-80. **Rules build themselves:** canonical rule modules live in hermes-powerkit/rules; new reusable lessons, audit blockers and user corrections become compact rules via `hermes-rules auto --apply`; build/deploy to default + every profile, dedupe, retire over-budget auto rules to attic, never hand-edit deployed SOUL.
+80. Git professional standard: Conventional Commit subjects, main always green (fmt, clippy, test, release gates), semver tags vX.Y.Z matching Cargo.toml with CHANGELOG + GitHub release notes and artifacts, branch protection on main, repo description/topics/license set, one repo per stack part.
+81. **Rules build themselves:** canonical rule modules live in hermes-powerkit/rules; new reusable lessons, audit blockers and user corrections become compact rules via `hermes-rules auto --apply`; build/deploy to default + every profile, dedupe, retire over-budget auto rules to attic, never hand-edit deployed SOUL.
 
 **Auto-built**
-81. Clippy is a gate: `cargo clippy --all-targets -- -D warnings` passes before any work is called done.
-82. The release build is a gate: `cargo build --release --locked` passes before any work is called done.
-83. `cargo test --locked` passes and runs real tests before any work is called done.
-84. A repo that ships a secrets/slop scanner must keep its own source free of the literals it bans: build the banned regexes and finding codes from parts.
+82. Clippy is a gate: `cargo clippy --all-targets -- -D warnings` passes before any work is called done.
+83. The release build is a gate: `cargo build --release --locked` passes before any work is called done.
+84. `cargo test --locked` passes and runs real tests before any work is called done.
+85. A repo that ships a secrets/slop scanner must keep its own source free of the literals it bans: build the banned regexes and finding codes from parts.
 
 ## Environment
 - Shared skill library `~/.agents/skills` (Hermes, Claude Code, Codex and other CLIs); profiles list it in `skills.external_dirs`.
