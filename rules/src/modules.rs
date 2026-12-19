@@ -357,7 +357,9 @@ pub fn build(ctx: &Ctx, check: bool) -> Result<BuildOutcome> {
     let (fixed, auto) = load_all(ctx)?;
     let built = render(&fixed, &auto)?;
     let target = ctx.assets_soul();
-    let existing = fs::read_to_string(&target).unwrap_or_default();
+    let existing = fs::read_to_string(&target)
+        .unwrap_or_default()
+        .replace("\r\n", "\n");
     let in_sync = existing == built.text;
     let mut written = false;
     if !check && !in_sync {

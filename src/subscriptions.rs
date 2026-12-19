@@ -432,6 +432,52 @@ fn expand_home(p: &str, home_dir: &Path) -> PathBuf {
     }
 }
 
+#[cfg(windows)]
+fn windows_exe_exts() -> Vec<String> {
+    std::env::var("PATHEXT")
+        .unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string())
+        .split(';')
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| s.trim().trim_start_matches('.').to_ascii_lowercase())
+        .collect()
+}
+
+/// Resolve a bare binary name inside one directory, probing PATHEXT on Windows.
+fn resolve_in_dir(dir: &Path, cand: &str) -> Option<PathBuf> {
+    let p = dir.join(cand);
+    if p.is_file() {
+        return Some(p);
+    }
+    #[cfg(windows)]
+    {
+        if Path::new(cand).extension().is_none() {
+            for ext in windows_exe_exts() {
+                let q = dir.join(format!("{cand}.{ext}"));
+                if q.is_file() {
+                    return Some(q);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Strip a Windows executable extension (`.cmd`, `.exe`, ...) so discovery names
+/// match the candidate binary name used by the catalog and PATH lookup.
+fn strip_exe_ext(name: &str) -> String {
+    #[cfg(windows)]
+    {
+        let lower = name.to_ascii_lowercase();
+        for ext in windows_exe_exts() {
+            let suffix = format!(".{ext}");
+            if lower.ends_with(&suffix) && name.len() > suffix.len() {
+                return name[..name.len() - suffix.len()].to_string();
+            }
+        }
+    }
+    name.to_string()
+}
+
 fn find_bin(
     candidates: &[String],
     path_env: Option<&OsStr>,
@@ -451,15 +497,13 @@ fn find_bin(
         }
         if let Some(paths) = path_env {
             for dir in env::split_paths(paths) {
-                let p = dir.join(cand);
-                if p.is_file() {
+                if let Some(p) = resolve_in_dir(&dir, cand) {
                     return Some(p);
                 }
             }
         }
         for dir in extra_dirs {
-            let p = dir.join(cand);
-            if p.is_file() {
+            if let Some(p) = resolve_in_dir(dir, cand) {
                 return Some(p);
             }
         }
@@ -716,9 +760,10 @@ fn scan_local_bin(
     let mut paths: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
     paths.sort();
     for p in paths {
-        let Some(name) = p.file_name().map(|n| n.to_string_lossy().to_string()) else {
+        let Some(raw_name) = p.file_name().map(|n| n.to_string_lossy().to_string()) else {
             continue;
         };
+        let name = strip_exe_ext(&raw_name);
         if name.starts_with('.') || !is_executable(&p) {
             continue;
         }
@@ -864,7 +909,20 @@ fn run_capture_timeout(program: &str, args: &[&str], timeout_ms: u64) -> Option<
 /// Version string from `<bin> --version` with a short timeout.
 pub fn version_of(bin: &Path) -> Option<String> {
     let s = bin.to_string_lossy();
-    let (ok, out) = run_capture_timeout(&s, &["--version"], 1200)?;
+    #[cfg(windows)]
+    let res = {
+        let ext = bin
+            .extension()
+            .map(|e| e.to_string_lossy().to_ascii_lowercase());
+        if matches!(ext.as_deref(), Some("cmd") | Some("bat")) {
+            run_capture_timeout("cmd", &["/C", s.as_ref(), "--version"], 1200)
+        } else {
+            run_capture_timeout(s.as_ref(), &["--version"], 1200)
+        }
+    };
+    #[cfg(not(windows))]
+    let res = run_capture_timeout(s.as_ref(), &["--version"], 1200);
+    let (ok, out) = res?;
     if out.is_empty() || (!ok && out.to_lowercase().contains("error")) {
         None
     } else {
@@ -2051,6 +2109,28 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    /// Write a fake CLI for tests: an executable shell script on unix, a `.cmd`
+    /// script on Windows (which `find_bin` resolves through PATHEXT).
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn write_fake_cli(dir: &Path, name: &str, unix_body: &str, win_body: &str) -> PathBuf {
+        #[cfg(unix)]
+        {
+            let _ = win_body;
+            use std::os::unix::fs::PermissionsExt;
+            let p = dir.join(name);
+            fs::write(&p, unix_body).unwrap();
+            fs::set_permissions(&p, fs::Permissions::from_mode(0o755)).unwrap();
+            p
+        }
+        #[cfg(windows)]
+        {
+            let _ = unix_body;
+            let p = dir.join(format!("{name}.cmd"));
+            fs::write(&p, win_body).unwrap();
+            p
+        }
+    }
+
     #[test]
     fn discovers_user_entry_and_local_bin_cli_with_fake_home() {
         let root = std::env::temp_dir().join(format!(
@@ -2076,19 +2156,24 @@ mod tests {
             r#"{"subscriptions":[{"id":"mycli","name":"My CLI","bin":"mycli","auth_paths":["~/.mycli/auth.json"],"login_cmd":"mycli login","wiring":"delegate","delegate_cmd":"mycli run"}]}"#,
         )
         .unwrap();
-        let mycli = local_bin.join("mycli");
-        fs::write(&mycli, "#!/bin/sh\necho mycli 1.0\n").unwrap();
-        let mystery = local_bin.join("mystery-agent");
-        fs::write(&mystery, "#!/bin/sh\necho 2.0\n").unwrap();
-        let not_cli = local_bin.join("ffmpeg");
-        fs::write(&not_cli, "#!/bin/sh\n").unwrap();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            for p in [&mycli, &mystery, &not_cli] {
-                fs::set_permissions(p, fs::Permissions::from_mode(0o755)).unwrap();
-            }
-        }
+        let _mycli = write_fake_cli(
+            &local_bin,
+            "mycli",
+            "#!/bin/sh\necho mycli 1.0\n",
+            "@echo off\r\necho mycli 1.0\r\n",
+        );
+        let _mystery = write_fake_cli(
+            &local_bin,
+            "mystery-agent",
+            "#!/bin/sh\necho 2.0\n",
+            "@echo off\r\necho 2.0\r\n",
+        );
+        let _not_cli = write_fake_cli(
+            &local_bin,
+            "ffmpeg",
+            "#!/bin/sh\n",
+            "@echo off\r\n",
+        );
         let auth_file = home_dir.join(".mycli/auth.json");
         fs::create_dir_all(auth_file.parent().unwrap()).unwrap();
         fs::write(&auth_file, "{\"token\":\"do-not-read\"}").unwrap();
@@ -2100,13 +2185,12 @@ mod tests {
             "name: demo-plugin\ncli: demo-cli\n",
         )
         .unwrap();
-        let demo_cli = local_bin.join("demo-cli");
-        fs::write(&demo_cli, "#!/bin/sh\n").unwrap();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(&demo_cli, fs::Permissions::from_mode(0o755)).unwrap();
-        }
+        let _demo_cli = write_fake_cli(
+            &local_bin,
+            "demo-cli",
+            "#!/bin/sh\n",
+            "@echo off\r\n",
+        );
 
         let env = DiscoverEnv {
             hermes_root: hermes_root.clone(),
