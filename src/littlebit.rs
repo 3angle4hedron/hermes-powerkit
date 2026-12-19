@@ -627,7 +627,7 @@ pub fn status_step(name: &str) -> Step {
     Step::new(name, st.littlebit && st.packs_ok, detail)
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))] // mock_bin writes a chmod +x /bin/sh stub; Windows has no such stub
 mod tests {
     use super::*;
     use std::fs;
