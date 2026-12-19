@@ -73,7 +73,7 @@ Everything is Rust: one binary per job, egui for GUIs, no Python/Node runtimes i
 | [errfix-rs](https://github.com/Hermes-cli-rs/errfix-rs) | report errors and fix them |
 
 - **How it works together:** [HOW-IT-WORKS.md](https://github.com/Hermes-cli-rs/hermes-stack/blob/main/HOW-IT-WORKS.md)
-- **Stack manifest:** [stack.json](https://github.com/Hermes-cli-rs/hermes-stack/blob/main/stack.json) · stack version `0.4.0` · this part `hermes-powerkit` synced from commit `c47af81`
+- **Stack manifest:** [stack.json](https://github.com/Hermes-cli-rs/hermes-stack/blob/main/stack.json) · stack version `0.4.0` · this part `hermes-powerkit` synced from commit `6b936a1`
 - **Self-description:** `stack-part.json` · **Canonical excerpt:** [POSITIONING.md](https://github.com/Hermes-cli-rs/hermes-stack/blob/main/POSITIONING.md)
 <!-- STACK:AUTO:END stack -->
 
