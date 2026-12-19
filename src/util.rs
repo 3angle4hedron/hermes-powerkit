@@ -77,9 +77,14 @@ pub fn save_settings(s: &Settings) -> anyhow::Result<()> {
 }
 
 pub fn home() -> PathBuf {
-    env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
+    if let Some(h) = env::var_os("HOME").filter(|v| !v.is_empty()) {
+        return PathBuf::from(h);
+    }
+    #[cfg(windows)]
+    if let Some(h) = env::var_os("USERPROFILE").filter(|v| !v.is_empty()) {
+        return PathBuf::from(h);
+    }
+    PathBuf::from(".")
 }
 
 pub fn now_ts() -> String {
@@ -104,6 +109,13 @@ pub fn hermes_home() -> PathBuf {
             }
         }
         return p;
+    }
+    #[cfg(windows)]
+    if let Some(la) = env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()) {
+        let win_hermes = PathBuf::from(la).join("hermes");
+        if win_hermes.join("config.yaml").is_file() || win_hermes.join("hermes-agent").is_dir() {
+            return win_hermes;
+        }
     }
     home().join(".hermes")
 }

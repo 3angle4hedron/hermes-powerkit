@@ -188,7 +188,8 @@ pub fn run_setup(opts: &SetupOpts) -> Vec<Step> {
             }
         }
         let shared = crate::util::home().join(".agents/skills");
-        let shared_str = format!("[\"{}\"]", shared.display());
+        let shared_str = serde_json::to_string(&[shared.to_string_lossy().as_ref()])
+            .unwrap_or_else(|_| format!("[\"{}\"]", shared.display()));
         let (ok, _) = crate::util::sh_home(
             &hermes,
             &["config", "set", "skills.external_dirs", &shared_str],

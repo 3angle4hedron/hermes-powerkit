@@ -139,25 +139,37 @@ pub fn unit_exists(unit: &str) -> bool {
 }
 
 fn service_check(unit: &str) -> Check {
-    if !unit_exists(unit) {
+    #[cfg(windows)]
+    {
         return Check {
             name: unit.to_string(),
             ok: true,
             required: false,
-            detail: "unit absent (optional)".to_string(),
+            detail: "windows (no systemd — hub probed directly)".to_string(),
         };
     }
-    let (ok_cmd, out) = crate::util::sh("systemctl", &["--user", "is-active", unit]);
-    let active = ok_cmd && is_unit_active_output(&out);
-    Check {
-        name: unit.to_string(),
-        ok: active,
-        required: true,
-        detail: if active {
-            "active".to_string()
-        } else {
-            format!("inactive ({})", out.trim())
-        },
+    #[cfg(not(windows))]
+    {
+        if !unit_exists(unit) {
+            return Check {
+                name: unit.to_string(),
+                ok: true,
+                required: false,
+                detail: "unit absent (optional)".to_string(),
+            };
+        }
+        let (ok_cmd, out) = crate::util::sh("systemctl", &["--user", "is-active", unit]);
+        let active = ok_cmd && is_unit_active_output(&out);
+        Check {
+            name: unit.to_string(),
+            ok: active,
+            required: true,
+            detail: if active {
+                "active".to_string()
+            } else {
+                format!("inactive ({})", out.trim())
+            },
+        }
     }
 }
 

@@ -13,6 +13,10 @@ categories = ["command-line-utilities", "development-tools"]
 members = [
     "rules",
 ]
+exclude = [
+    "crates/atlas",
+    "crates/squeeze",
+]
 
 [dependencies]
 anyhow = "1.0"

@@ -587,6 +587,18 @@ pub fn organize_root(root: &Path, opts: &OrganizeOpts, is_plugin: bool) -> Organ
             .file_name()
             .map(|n| n.to_string_lossy().to_string())
             .unwrap_or_default();
+        // Desktop reconcile (desktop-plugins-root.ts) only scans top-level `plugins/<name>/desktop/plugin.js`
+        // and prunes materialized desktop halves whenever that top-level path disappears; `sidebar` is also
+        // checked at `plugins/sidebar/plugin.yaml`. Keep those flat at top level.
+        if is_plugin
+            && (name == "sidebar"
+                || d.join("desktop/plugin.js").is_file()
+                || d.join("plugin.js").is_file()
+                || d.join("dashboard/manifest.json").is_file())
+        {
+            rep.already_filed += 1;
+            continue;
+        }
         let text = item_text(&d, is_plugin);
         let cat = if opts.classify_plugins {
             classify_plugin(&name, &text)

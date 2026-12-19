@@ -255,6 +255,7 @@ pub fn hermes_agent_dir() -> Option<PathBuf> {
         }
     }
     let candidates = [
+        crate::util::hermes_home().join("hermes-agent"),
         home().join(".hermes/hermes-agent"),
         PathBuf::from("/opt/hermes/hermes-agent"),
         PathBuf::from("/usr/local/lib/hermes-agent"),

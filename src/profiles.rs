@@ -154,7 +154,8 @@ pub fn ensure_default_sees_shared() -> Step {
         }
     }
     if let Some(hermes) = which("hermes") {
-        let arr = format!("[\"{shared_s}\"]");
+        let arr = serde_json::to_string(&[shared_s.as_str()])
+            .unwrap_or_else(|_| format!("[\"{shared_s}\"]"));
         let (ok, out) = crate::util::sh_home(
             &hermes.to_string_lossy(),
             &["config", "set", "skills.external_dirs", &arr],
