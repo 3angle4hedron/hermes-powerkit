@@ -875,6 +875,27 @@ mod tests {
         }
     }
 
+    fn set_mtime(path: &Path, epoch_secs: u64) {
+        let t = UNIX_EPOCH + std::time::Duration::from_secs(epoch_secs);
+        fs::OpenOptions::new()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_modified(t)
+            .unwrap();
+    }
+
+    fn set_tree_mtime(dir: &Path, epoch_secs: u64) {
+        for e in fs::read_dir(dir).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                set_tree_mtime(&p, epoch_secs);
+            } else if p.extension().map(|x| x == "md").unwrap_or(false) {
+                set_mtime(&p, epoch_secs);
+            }
+        }
+    }
+
     fn fixture(tag: &str) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
         let root = tmp(tag);
         let home = root.join("home");
@@ -919,6 +940,14 @@ mod tests {
         let ctx = Ctx::resolve(Some(&repo), Some(&home)).unwrap();
         let _ = modules::build(&ctx, false).unwrap();
         let _ = deploy::deploy(&ctx, false, true).unwrap();
+        // Normalize mtimes so the fixture is in sync on filesystems whose copy
+        // preserves source mtimes (macOS fcopyfile): rules oldest, then assets,
+        // then the deployed root and profile SOULs.
+        set_tree_mtime(&repo.join("rules/modules"), 1_700_000_000);
+        set_tree_mtime(&repo.join("rules/auto"), 1_700_000_000);
+        set_mtime(&repo.join("assets/SOUL.md"), 1_700_000_010);
+        set_mtime(&hermes.join("SOUL.md"), 1_700_000_020);
+        set_mtime(&hermes.join("profiles/alpha/SOUL.md"), 1_700_000_020);
         (root, home, hermes, repo)
     }
 
