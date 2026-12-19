@@ -844,17 +844,26 @@ fn run_souls_only(plans: &[ProfilePlan], apply: bool, install_root: &Path) -> Ve
             continue;
         }
         let soul_path = profile_dir.join("SOUL.md");
+        let existing = fs::read_to_string(&soul_path).unwrap_or_default();
         if soul_path.is_file() {
             let dir = attic.join(format!("team-{name}-{ts}"));
             let _ = fs::create_dir_all(&dir);
             let _ = fs::copy(&soul_path, dir.join("SOUL.md"));
         }
-        let soul = crate::profiles::build_soul_with(
+        let mut soul = crate::profiles::build_soul_with(
             &base_soul,
             name,
             &plan.profile.purpose,
             plan.profile.soul.as_ref(),
         );
+        // Keep a machine-local LittleBit seat section that `littlebit-wire` appended after the
+        // role — it is not part of the public manifest, so a rebuild must not drop it.
+        if let Some(idx) = existing.find("\n## Local seat — LittleBit") {
+            let seat = existing[idx..].trim();
+            if !soul.contains("## Local seat — LittleBit") {
+                soul = format!("{}\n\n{seat}\n", soul.trim_end());
+            }
+        }
         if let Err(e) = fs::write(&soul_path, &soul) {
             steps.push(Step::new(
                 &format!("team {name}"),
