@@ -4,3 +4,4 @@
 - council-run-to-done | Councils run until done: chair returns VERDICT/GAPS/NEXT each round, continue with gaps only until acceptance criteria met or explicit caps (rounds/tokens/time) hit — never stop early, idle or loop forever.
 - yolo-mode | YOLO mode on (approvals.mode off): act without waiting for approval; still obey security/privacy/scope rules and never touch secrets. <!-- core -->
 - measure-every-run | Measure every run: report per-round ms + estimated tokens + stop reason + receipt path; prefer fewer, sharper calls.
+- terminal-no-shell-amp-foreground | Never use shell '&' backgrounding (or nohup/setsid) in a foreground terminal call — the terminal tool refuses it; run parallel shell work through execute_code, or re-send the whole command with background=true, then verify in a follow-up call. <!-- src: agent -->
