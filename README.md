@@ -7,6 +7,7 @@
 [![Rust](https://img.shields.io/badge/rust-2021-orange?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![CI](https://img.shields.io/github/actions/workflow/status/Hermes-cli-rs/hermes-powerkit/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Hermes-cli-rs/hermes-powerkit/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=flat-square)](#license)
+[![release](https://img.shields.io/github/v/release/Hermes-cli-rs/hermes-powerkit?style=flat-square&label=release)](https://github.com/Hermes-cli-rs/hermes-powerkit/releases)
 [![egui](https://img.shields.io/badge/GUI-egui-5c6bc0?style=flat-square)](https://github.com/emilk/egui)
 [![Hermes](https://img.shields.io/badge/for-Hermes%20Agent-8a5cf6?style=flat-square)](https://hermes-agent.nousresearch.com/docs)
 [![LittleBit](https://img.shields.io/badge/local%20models-LittleBit-2ea043?style=flat-square)](https://github.com/Hermes-cli-rs/littlebit-hermes-rs)
