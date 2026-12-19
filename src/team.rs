@@ -52,6 +52,10 @@ pub struct TeamProfile {
     pub skills: Vec<SkillRule>,
     #[serde(default)]
     pub plugins: Vec<String>,
+    /// Rich role SOUL sections (identity, triggers, procedure, skill shortlist, output,
+    /// hand-off, guardrails, voice, examples). Optional so older manifests still load.
+    #[serde(default)]
+    pub soul: Option<crate::profiles::RoleSoul>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -158,6 +162,35 @@ pub fn resolve_profile_skills(profile: &TeamProfile, shared: &Path) -> Vec<Resol
     out
 }
 
+/// Structural checks for the rich role SOUL of one team profile. Every section must be present
+/// and substantial enough to change behaviour; skill names are checked against the resolved
+/// skills separately in `plan_team`.
+fn validate_role_soul(p: &TeamProfile) -> Result<(), String> {
+    let Some(s) = &p.soul else {
+        return Ok(());
+    };
+    let name = &p.name;
+    if s.identity.trim().is_empty() {
+        return Err(format!("{name}: soul.identity is empty"));
+    }
+    for (field, items, min) in [
+        ("when", &s.when, 3usize),
+        ("procedure", &s.procedure, 4),
+        ("load", &s.load, 5),
+        ("output", &s.output, 2),
+        ("guardrails", &s.guardrails, 3),
+        ("examples", &s.examples, 3),
+    ] {
+        let filled = items.iter().filter(|x| !x.trim().is_empty()).count();
+        if filled < min {
+            return Err(format!(
+                "{name}: soul.{field} has {filled} item(s), needs at least {min}"
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Manifest sanity: unique valid names, non-empty purposes, protected profiles never retired.
 pub fn validate_manifest(m: &TeamManifest) -> Result<(), String> {
     if m.profiles.len() < 12 {
@@ -178,6 +211,7 @@ pub fn validate_manifest(m: &TeamManifest) -> Result<(), String> {
         if p.skills.is_empty() {
             return Err(format!("{}: no skill rules", p.name));
         }
+        validate_role_soul(p)?;
         let mut seen_plugins = HashSet::new();
         for plugin in &p.plugins {
             if plugin.trim().is_empty() {
@@ -737,6 +771,17 @@ pub fn plan_team(m: &TeamManifest, shared: &Path) -> Result<Vec<ProfilePlan>, St
                 MAX_SKILLS
             ));
         }
+        if let Some(soul) = &p.soul {
+            for needed in &soul.load {
+                let needed = needed.trim();
+                if !skills.iter().any(|s| s.name == needed) {
+                    return Err(format!(
+                        "{}: soul.load names '{needed}', which is not in this profile's skills",
+                        p.name
+                    ));
+                }
+            }
+        }
         plans.push(ProfilePlan {
             profile: p.clone(),
             skills,
@@ -745,8 +790,121 @@ pub fn plan_team(m: &TeamManifest, shared: &Path) -> Result<Vec<ProfilePlan>, St
     Ok(plans)
 }
 
+/// Refresh only the team profiles' SOUL + description (`build-agents --souls-only`). Leaves each
+/// profile's skills and plugins exactly as they are, archiving the old SOUL under
+/// `<install_root>/attic/team-<name>-<ts>/` first.
+fn run_souls_only(plans: &[ProfilePlan], apply: bool, install_root: &Path) -> Vec<Step> {
+    let mut steps = Vec::new();
+    let hh = hermes_home();
+    let base_soul = crate::profiles::soul_base_profile(&hh);
+    let hermes = which("hermes");
+    let ts = now_ts();
+    let attic = install_root.join("attic");
+    if !apply {
+        steps.push(Step::new(
+            "build-agents",
+            true,
+            format!(
+                "dry run (--souls-only): refresh {} team profile SOUL(s) + description from assets/team.json; skills and plugins untouched",
+                plans.len()
+            ),
+        ));
+        for p in plans {
+            let soul = crate::profiles::build_soul_with(
+                &base_soul,
+                &p.profile.name,
+                &p.profile.purpose,
+                p.profile.soul.as_ref(),
+            );
+            steps.push(Step::new(
+                &p.profile.name,
+                true,
+                format!(
+                    "SOUL {} chars · rich role: {}",
+                    soul.trim_end().chars().count(),
+                    if p.profile.soul.is_some() {
+                        "yes"
+                    } else {
+                        "no"
+                    }
+                ),
+            ));
+        }
+        return steps;
+    }
+    for plan in plans {
+        let name = &plan.profile.name;
+        let profile_dir = hh.join("profiles").join(name);
+        if !profile_dir.is_dir() {
+            steps.push(Step::new(
+                &format!("team {name}"),
+                false,
+                "profile dir missing — run build-agents --apply to create it",
+            ));
+            continue;
+        }
+        let soul_path = profile_dir.join("SOUL.md");
+        if soul_path.is_file() {
+            let dir = attic.join(format!("team-{name}-{ts}"));
+            let _ = fs::create_dir_all(&dir);
+            let _ = fs::copy(&soul_path, dir.join("SOUL.md"));
+        }
+        let soul = crate::profiles::build_soul_with(
+            &base_soul,
+            name,
+            &plan.profile.purpose,
+            plan.profile.soul.as_ref(),
+        );
+        if let Err(e) = fs::write(&soul_path, &soul) {
+            steps.push(Step::new(
+                &format!("team {name}"),
+                false,
+                format!("write SOUL: {e}"),
+            ));
+            continue;
+        }
+        let desc = crate::profiles::description_for(name, &plan.profile.purpose);
+        let desc_ok = match &hermes {
+            Some(h) => {
+                let (ok, _) = sh_home(
+                    &h.to_string_lossy(),
+                    &["profile", "describe", name, "--text", &desc],
+                    &hh,
+                );
+                ok
+            }
+            None => false,
+        };
+        let written = fs::read_to_string(&soul_path).unwrap_or_default();
+        let ok = written.starts_with(base_soul.trim_end())
+            && written.contains("## Role —")
+            && written.contains(REFUSAL_LINE)
+            && desc_ok;
+        steps.push(Step::new(
+            &format!("team {name}"),
+            ok,
+            format!(
+                "SOUL refreshed ({} chars, {} role sections) · skills and plugins untouched · description {}",
+                written.trim_end().chars().count(),
+                if plan.profile.soul.is_some() {
+                    "rich"
+                } else {
+                    "base"
+                },
+                if desc_ok { "set" } else { "NOT set" }
+            ),
+        ));
+    }
+    steps
+}
+
 /// Build/refresh the specialized agent team. Dry run (apply=false) prints the plan only.
-pub fn run_build_agents(apply: bool, keep_old: bool, install_root: &Path) -> Vec<Step> {
+pub fn run_build_agents(
+    apply: bool,
+    keep_old: bool,
+    souls_only: bool,
+    install_root: &Path,
+) -> Vec<Step> {
     let mut steps = Vec::new();
     let m = match manifest() {
         Ok(m) => m,
@@ -766,13 +924,6 @@ pub fn run_build_agents(apply: bool, keep_old: bool, install_root: &Path) -> Vec
         ));
         return steps;
     }
-    // In apply mode collect every profile/default skill into the shared library first so newly
-    // installed marketplace skills are visible to the plan rules without a separate sync step.
-    let early_sync = if apply {
-        Some(crate::profiles::sync_default_skills_at(&home_dir, &hh))
-    } else {
-        None
-    };
     let plans = match plan_team(&m, &shared) {
         Ok(p) => p,
         Err(e) => {
@@ -780,7 +931,17 @@ pub fn run_build_agents(apply: bool, keep_old: bool, install_root: &Path) -> Vec
             return steps;
         }
     };
+    if souls_only {
+        return run_souls_only(&plans, apply, install_root);
+    }
     let total_skills: usize = plans.iter().map(|p| p.skills.len()).sum();
+    // In apply mode collect every profile/default skill into the shared library first so newly
+    // installed marketplace skills are visible to the plan rules without a separate sync step.
+    let early_sync = if apply {
+        Some(crate::profiles::sync_default_skills_at(&home_dir, &hh))
+    } else {
+        None
+    };
 
     if !apply {
         steps.push(Step::new(
@@ -880,7 +1041,7 @@ pub fn run_build_agents(apply: bool, keep_old: bool, install_root: &Path) -> Vec
     // 4. Build / refresh each team profile (create + SOUL + description). Skill scoping runs in
     // a second pass after a short settle: Hermes's gateway seeds its bundled skill set into a
     // newly created profile asynchronously (~10s), and those generic skills must not stick.
-    let base_soul = crate::profiles::soul_base(&hh);
+    let base_soul = crate::profiles::soul_base_profile(&hh);
     let attic = install_root.join("attic");
     let hermes = which("hermes");
     let mut failures: Vec<String> = Vec::new();
@@ -898,7 +1059,12 @@ pub fn run_build_agents(apply: bool, keep_old: bool, install_root: &Path) -> Vec
                 let _ = fs::create_dir_all(&dir);
                 let _ = fs::copy(&soul_path, dir.join("SOUL.md"));
             }
-            let soul = crate::profiles::build_soul(&base_soul, name, &plan.profile.purpose);
+            let soul = crate::profiles::build_soul_with(
+                &base_soul,
+                name,
+                &plan.profile.purpose,
+                plan.profile.soul.as_ref(),
+            );
             if let Err(e) = fs::write(profile_dir.join("SOUL.md"), soul) {
                 let msg = format!("{name}: write SOUL: {e}");
                 failures.push(msg.clone());
@@ -909,6 +1075,19 @@ pub fn run_build_agents(apply: bool, keep_old: bool, install_root: &Path) -> Vec
             let csteps = crate::profiles::create_profile(name, &plan.profile.purpose, install_root);
             if let Some(bad) = csteps.iter().find(|s| !s.ok) {
                 let msg = format!("{name}: {}: {}", bad.name, bad.detail);
+                failures.push(msg.clone());
+                steps.push(Step::new(&format!("team {name}"), false, msg));
+                continue;
+            }
+            // The clone carries the short generated role; replace it with the rich role SOUL.
+            let soul = crate::profiles::build_soul_with(
+                &base_soul,
+                name,
+                &plan.profile.purpose,
+                plan.profile.soul.as_ref(),
+            );
+            if let Err(e) = fs::write(profile_dir.join("SOUL.md"), soul) {
+                let msg = format!("{name}: write rich SOUL: {e}");
                 failures.push(msg.clone());
                 steps.push(Step::new(&format!("team {name}"), false, msg));
                 continue;
@@ -1084,6 +1263,7 @@ mod tests {
                 },
             ],
             plugins: vec![],
+            soul: None,
         };
         let got = resolve_profile_skills(&p, &shared);
         let names: Vec<&str> = got.iter().map(|s| s.name.as_str()).collect();
@@ -1158,6 +1338,7 @@ mod tests {
                     ..Default::default()
                 }],
                 plugins: vec![],
+                soul: None,
             },
             &shared,
         );
@@ -1226,6 +1407,7 @@ mod tests {
                         ..Default::default()
                     }],
                     plugins: vec![],
+                    soul: None,
                 })
                 .collect(),
         };
@@ -1291,6 +1473,75 @@ mod tests {
             .filter_map(|x| x.as_str())
             .collect();
         assert_eq!(entries.iter().filter(|e| **e == "demo-plugin").count(), 1);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    fn rich_soul() -> crate::profiles::RoleSoul {
+        crate::profiles::RoleSoul {
+            identity: "The demo agent: proves the point.".into(),
+            when: vec!["a".into(), "b".into(), "c".into()],
+            procedure: vec!["1".into(), "2".into(), "3".into(), "4".into()],
+            load: vec!["alpha".into()],
+            output: vec!["o1".into(), "o2".into()],
+            handoff: vec!["h".into()],
+            guardrails: vec!["g1".into(), "g2".into(), "g3".into()],
+            voice: vec!["v".into()],
+            examples: vec!["e1".into(), "e2".into(), "e3".into()],
+        }
+    }
+
+    fn team_manifest_with(load: &str) -> TeamManifest {
+        TeamManifest {
+            version: 1,
+            retire: vec![],
+            keep_profiles: vec![],
+            profiles: (0..12)
+                .map(|i| {
+                    let mut s = rich_soul();
+                    s.load = vec![load.to_string(); 5];
+                    TeamProfile {
+                        name: format!("prof-{i}"),
+                        purpose: "Demo job. Second sentence.".into(),
+                        skills: vec![SkillRule {
+                            category: "cat".into(),
+                            ..Default::default()
+                        }],
+                        plugins: vec![],
+                        soul: Some(s),
+                    }
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn manifest_profiles_carry_rich_role_souls() {
+        let m = manifest().expect("assets/team.json parses");
+        validate_manifest(&m).expect("manifest valid");
+        for p in &m.profiles {
+            let s = p
+                .soul
+                .as_ref()
+                .unwrap_or_else(|| panic!("{} has no soul", p.name));
+            assert!(!s.identity.trim().is_empty(), "{} identity", p.name);
+            assert!(s.load.len() >= 5, "{} load", p.name);
+            assert!(s.examples.len() >= 3, "{} examples", p.name);
+        }
+    }
+
+    #[test]
+    fn plan_team_rejects_a_load_skill_the_profile_does_not_have() {
+        let root = tmp("loadcheck");
+        let shared = root.join("skills");
+        for i in 0..20 {
+            skill(&shared, &format!("cat/alpha-{i}"));
+        }
+        let ok = plan_team(&team_manifest_with("alpha-1"), &shared);
+        // 12 profiles all select the same 20 skills → valid
+        assert!(ok.is_ok(), "{}", ok.err().unwrap_or_default());
+        let bad = plan_team(&team_manifest_with("not-installed"), &shared);
+        let err = bad.err().expect("unknown load skill must fail");
+        assert!(err.contains("not-installed"), "{err}");
         let _ = fs::remove_dir_all(&root);
     }
 }

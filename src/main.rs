@@ -226,6 +226,10 @@ enum Cmd {
         /// Keep old profiles in place (skip the retire step)
         #[arg(long)]
         keep_old: bool,
+        /// Refresh only the team profiles' SOUL + description from assets/team.json; leave each
+        /// profile's skills and plugins untouched (safe when other processes sync skills in)
+        #[arg(long)]
+        souls_only: bool,
     },
     /// Rebuild local private profiles from the gitignored manifest (~/.hermes/powerkit-private/profiles.json)
     BuildPrivateProfiles {
@@ -1146,9 +1150,10 @@ fn main() {
             apply,
             dry_run,
             keep_old,
+            souls_only,
         }) => {
             let _ = save_settings(&s);
-            let steps = team::run_build_agents(apply && !dry_run, keep_old, &root);
+            let steps = team::run_build_agents(apply && !dry_run, keep_old, souls_only, &root);
             print_steps(&steps);
             if steps.iter().any(|x| !x.ok) {
                 std::process::exit(1);

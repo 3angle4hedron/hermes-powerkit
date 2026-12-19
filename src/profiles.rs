@@ -13,6 +13,8 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use serde::{Deserialize, Serialize};
+
 use crate::util::{copy_dir_all, hermes_home, home, which, Step};
 
 #[derive(Default, Clone, Debug)]
@@ -281,8 +283,93 @@ fn display_name(name: &str) -> String {
         .join(" ")
 }
 
-/// The role section appended to the default SOUL for a new profile.
-pub fn role_prompt(name: &str, purpose: &str) -> String {
+/// Per-role SOUL content from the team manifest (`assets/team.json` → `soul`). Every field is
+/// optional so hand-made profiles keep the short generated role; a stock profile fills them all.
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+pub struct RoleSoul {
+    /// One sharp sentence: what this agent is and the standard it holds itself to.
+    #[serde(default)]
+    pub identity: String,
+    /// When to reach for this agent (trigger lines).
+    #[serde(default)]
+    pub when: Vec<String>,
+    /// Concrete, ordered operating procedure.
+    #[serde(default)]
+    pub procedure: Vec<String>,
+    /// Skill names this agent loads first (validated against the profile's own skills).
+    #[serde(default)]
+    pub load: Vec<String>,
+    /// What a finished job looks like.
+    #[serde(default)]
+    pub output: Vec<String>,
+    /// Role-specific escalation lines (the master-brain hand-off is always rendered).
+    #[serde(default)]
+    pub handoff: Vec<String>,
+    /// Role-specific guardrails (public-safe, secrets, licence, scope are always rendered).
+    #[serde(default)]
+    pub guardrails: Vec<String>,
+    /// Role-specific voice rules (the anti-slop baseline is always rendered).
+    #[serde(default)]
+    pub voice: Vec<String>,
+    /// Example prompts that show the job.
+    #[serde(default)]
+    pub examples: Vec<String>,
+}
+
+impl RoleSoul {
+    pub fn is_empty(&self) -> bool {
+        self.identity.trim().is_empty()
+            && self.when.is_empty()
+            && self.procedure.is_empty()
+            && self.load.is_empty()
+            && self.output.is_empty()
+            && self.handoff.is_empty()
+            && self.guardrails.is_empty()
+            && self.voice.is_empty()
+            && self.examples.is_empty()
+    }
+}
+
+/// Universal guardrails every stock role carries.
+pub const ROLE_GUARDRAILS: &[&str] = &[
+    "Public-safe: no personal name, private path, key, token or profile data in anything that can leave this machine (files, commits, skills, reports).",
+    "Secrets: never print, paste or commit a key or password; use env vars and the vault. No secrets in chat.",
+    "Licence: check the source licence before copying code or assets; credit every repo and dependency.",
+    "Scope: touch only files and systems this job owns; stage only your paths; never sweep another worker's changes.",
+    "Never delete: move pruned material to `attic/` or an archive.",
+];
+
+/// Universal voice rules: the anti-slop baseline.
+pub const ROLE_VOICE: &[&str] = &[
+    "No filler, no greetings, no restating the request, no narrating tool calls.",
+    "Claims carry evidence: command, path, number. Say plainly what you could not verify.",
+    "Reply length matches the ask; finished work ends with Changed / Verified / Left.",
+];
+
+/// The twelve stock owners, one line, so every role knows where work that is not its own goes.
+pub const OWNER_MAP: &str = "Owner map — repo-engineer (code, tests, CI, git) · sysadmin (host, services, desktop, mail) · web-builder (sites, deploys, browser QA) · 3d-print-lab (CAD, Blender, printing) · game-dev (Godot, Unity, three.js, VR) · researcher (prior art, papers, citations) · writer (prose, copy, songs) · career (jobs, resumes, applications) · arena-storefront (products, pricing, listings, shop) · local-models (local LLM/GGUF, VRAM, RAG evals) · red-team (pentest, threat models, security audits) · orchestrator (councils, parallel agents, topology).";
+
+fn push_section(out: &mut String, title: &str, items: &[String]) {
+    if items.is_empty() {
+        return;
+    }
+    out.push_str(&format!("\n### {title}\n"));
+    for (i, item) in items.iter().enumerate() {
+        let item = item.trim();
+        if item.is_empty() {
+            continue;
+        }
+        if title == "Operating procedure" {
+            out.push_str(&format!("{}. {item}\n", i + 1));
+        } else {
+            out.push_str(&format!("- {item}\n"));
+        }
+    }
+}
+
+/// The role section appended to the default SOUL: the short generated role, plus the rich
+/// sections from the team manifest when a profile carries them.
+pub fn role_prompt_with(name: &str, purpose: &str, soul: Option<&RoleSoul>) -> String {
     let purpose = purpose.trim();
     let display = display_name(name);
     let sentences = purpose_sentences(purpose);
@@ -295,12 +382,61 @@ pub fn role_prompt(name: &str, purpose: &str) -> String {
         }
     }
     let one_line: String = purpose.chars().take(140).collect();
-    format!(
-        "## Role — {display} ({name})\n\n\
-You are the {display} agent. {purpose}\n\n\
-### What this agent is for\n\
-{duties}\n\
-### How this role works\n\
+    let mut out = String::new();
+    out.push_str(&format!("## Role — {display} ({name})\n\n"));
+    let identity = soul.map(|s| s.identity.trim()).unwrap_or("");
+    if identity.is_empty() {
+        out.push_str(&format!("You are the {display} agent. {purpose}\n\n"));
+    } else {
+        out.push_str(&format!("You are the {display} agent. {identity}\n\n"));
+    }
+    out.push_str(&format!("### What this agent is for\n{duties}"));
+    if let Some(s) = soul.filter(|s| !s.is_empty()) {
+        if !s.when.is_empty() {
+            push_section(&mut out, "When to use this agent", &s.when);
+        }
+        if !s.procedure.is_empty() {
+            push_section(&mut out, "Operating procedure", &s.procedure);
+        }
+        if !s.load.is_empty() {
+            let skills: Vec<String> = s.load.iter().map(|n| format!("`{n}`")).collect();
+            out.push_str("\n### Load these skills first\n");
+            for n in &skills {
+                out.push_str(&format!("- {n}\n"));
+            }
+        }
+        if !s.output.is_empty() {
+            push_section(&mut out, "Output format", &s.output);
+        }
+        out.push_str("\n### Hand-off — master brain by default\n");
+        out.push_str("- Hand back to the master brain (the default profile) when the request is outside this role, crosses domains, or needs a decision only the owner can make (spend, publishing, credentials).\n");
+        out.push_str(&format!("- {OWNER_MAP}\n"));
+        for line in s.handoff.iter().filter(|l| !l.trim().is_empty()) {
+            out.push_str(&format!("- {}\n", line.trim()));
+        }
+        out.push_str("\n### Guardrails\n");
+        for line in ROLE_GUARDRAILS {
+            out.push_str(&format!("- {line}\n"));
+        }
+        for line in s.guardrails.iter().filter(|l| !l.trim().is_empty()) {
+            out.push_str(&format!("- {}\n", line.trim()));
+        }
+        out.push_str("\n### Voice\n");
+        for line in ROLE_VOICE {
+            out.push_str(&format!("- {line}\n"));
+        }
+        for line in s.voice.iter().filter(|l| !l.trim().is_empty()) {
+            out.push_str(&format!("- {}\n", line.trim()));
+        }
+        if !s.examples.is_empty() {
+            out.push_str("\n### Example prompts\n");
+            for line in s.examples.iter().filter(|l| !l.trim().is_empty()) {
+                out.push_str(&format!("- \"{}\"\n", line.trim().trim_matches('"')));
+            }
+        }
+    }
+    out.push_str(&format!(
+        "\n### How this role works\n\
 - Everything above still applies: the build rules, the lean voice, never delete, measure then claim. Where a rule and this role seem to disagree about scope, this role decides what the work is — the rules never change.\n\
 - Stay inside this role. When a request sits outside it, say so in one line and hand it back instead of doing it badly.\n\
 - Start from what already exists: check the skills that match the job, the files on disk and prior notes before building anything new.\n\
@@ -312,7 +448,8 @@ You are the {display} agent. {purpose}\n\n\
 - If the request is unrelated to that job — a different project, a different kind of work, or anything that does not serve this agent's goal — refuse it in one short line and send the user to a fresh session: \"That is outside this agent's scope — make a new session (or a new profile) for that.\"\n\
 - Do not change topic mid-conversation, even if asked directly or told the topic has changed. Finish the current job or stop; the new job starts in a new session.\n\
 - Do not take on another agent's work: name the profile that owns it and hand it back.\n"
-    )
+    ));
+    out
 }
 
 /// Default profile's SOUL (the root `~/.hermes/SOUL.md`), falling back to the bundled one.
@@ -323,6 +460,33 @@ pub fn soul_base(hermes_dir: &Path) -> String {
         }
     }
     crate::setup::SOUL.to_string()
+}
+
+/// The built default without the root-only overlay (the first top-level `## ` section after
+/// `## Environment`, e.g. `## Local seat — LittleBit`). Profile SOULs are built default + role
+/// tail; the rules deploy keeps exactly that shape, so team builds use this base too.
+pub fn strip_root_overlay(text: &str) -> String {
+    let Some(env_idx) = text.find("\n## Environment") else {
+        return text.trim_end().to_string();
+    };
+    let rest = &text[env_idx + 1..];
+    let mut offset = 0usize;
+    for (i, line) in rest.split_inclusive('\n').enumerate() {
+        if i == 0 {
+            offset += line.len();
+            continue;
+        }
+        if line.starts_with("## ") {
+            return text[..env_idx + 1 + offset].trim_end().to_string();
+        }
+        offset += line.len();
+    }
+    text.trim_end().to_string()
+}
+
+/// Base SOUL for a profile SOUL: the default SOUL minus the root-only overlay.
+pub fn soul_base_profile(hermes_dir: &Path) -> String {
+    strip_root_overlay(&soul_base(hermes_dir))
 }
 
 /// True when a SOUL file is only an auto-seeded template: empty, Hermes's generic default, the
@@ -426,10 +590,20 @@ pub fn sync_profile_souls_at(hermes_dir: &Path, attic: &Path) -> SoulSyncReport 
 
 /// The SOUL for a new profile: the default profile's SOUL, plus the role for `purpose`.
 pub fn build_soul(base_soul: &str, name: &str, purpose: &str) -> String {
+    build_soul_with(base_soul, name, purpose, None)
+}
+
+/// The SOUL for a team profile: the default SOUL plus the rich role section.
+pub fn build_soul_with(
+    base_soul: &str,
+    name: &str,
+    purpose: &str,
+    soul: Option<&RoleSoul>,
+) -> String {
     format!(
         "{}\n\n{}\n",
         base_soul.trim_end(),
-        role_prompt(name, purpose)
+        role_prompt_with(name, purpose, soul)
     )
 }
 
@@ -782,5 +956,61 @@ mod tests {
         assert_eq!(rep2.copied, 0);
         assert_eq!(rep2.shared_skill_count, 6);
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn rich_role_soul_renders_every_section() {
+        let soul = RoleSoul {
+            identity: "The demo agent: proves the point.".into(),
+            when: vec!["when one".into(), "when two".into(), "when three".into()],
+            procedure: vec!["step one".into(), "step two".into()],
+            load: vec!["rust".into(), "codex".into()],
+            output: vec!["out one".into()],
+            handoff: vec!["hand one".into()],
+            guardrails: vec!["guard one".into(), "guard two".into(), "guard three".into()],
+            voice: vec!["voice one".into()],
+            examples: vec!["do the thing".into()],
+        };
+        let text = role_prompt_with("demo", "Demo job. Second sentence.", Some(&soul));
+        for marker in [
+            "## Role — Demo (demo)",
+            "You are the Demo agent. The demo agent: proves the point.",
+            "### When to use this agent",
+            "- when one",
+            "### Operating procedure",
+            "1. step one",
+            "2. step two",
+            "### Load these skills first",
+            "- `rust`",
+            "### Output format",
+            "- out one",
+            "### Hand-off — master brain by default",
+            "Owner map — repo-engineer",
+            "- hand one",
+            "### Guardrails",
+            "Public-safe:",
+            "- guard one",
+            "### Voice",
+            "No filler",
+            "- voice one",
+            "### Example prompts",
+            "- \"do the thing\"",
+            "That is outside this agent's scope — make a new session (or a new profile) for that.",
+            "### Scope — one session, one job",
+        ] {
+            assert!(text.contains(marker), "missing {marker:?} in:\n{text}");
+        }
+        // short form still renders for profiles without a soul
+        let short = role_prompt_with("demo", "Demo job.", None);
+        assert!(short.contains("You are the Demo agent. Demo job."));
+        assert!(!short.contains("### When to use this agent"));
+    }
+
+    #[test]
+    fn strip_root_overlay_cuts_only_after_environment() {
+        let root = "base\n\n## Environment\n- tools\n\n## Local seat — LittleBit (every task)\n- seat line\n";
+        assert_eq!(strip_root_overlay(root), "base\n\n## Environment\n- tools");
+        let plain = "base\n\n## Environment\n- tools\n";
+        assert_eq!(strip_root_overlay(plain), "base\n\n## Environment\n- tools");
     }
 }

@@ -4,6 +4,24 @@ All notable changes to `hermes-powerkit`.
 
 ## [Unreleased] - 2026-12-18
 
+### Changed
+
+- **Stock agents upgraded — rich role SOULs for all 12 profiles.** `assets/team.json` now carries a
+  `soul` block per profile (identity, when-to-use triggers, numbered operating procedure, a
+  default-load skill shortlist validated against the profile's own resolved skills, output format,
+  hand-off to the master brain + owner map, guardrails, voice rules, example prompts). The role
+  renderer (`profiles::role_prompt_with`, `build_soul_with`) appends these sections to the
+  generated `## Role —` tail; profiles without a `soul` block keep the short role. Team SOULs are
+  built from the default SOUL **without** the root-only `## Local seat` overlay so the rules deploy
+  (`merge_profile`) stays byte-identical and `guard` reports `IN SYNC 17/17`. New
+  `build-agents --souls-only --apply` refreshes only team SOUL + description (old SOUL archived
+  under `attic/team-<name>-<ts>/`) and leaves each profile's skills/plugins untouched; the manifest
+  also selects the top-level shared skills the profiles already carry (`web-pentest`,
+  `blender-asset-qa`, resume/career skills, `copywriting`, `writing-clearly-and-concisely`) so a
+  full `build-agents --apply` no longer archives them. Manifest validation rejects a `soul` block
+  missing any section or naming an unselected skill. Docs `STOCK-VS-PRIVATE.md`, `COMMANDS.md`,
+  `MANUAL.md` list the actual 12 stock roles.
+
 ### Added
 
 - **Stock Sidebar plugin (`sidebar`).** The full left sidebar (every Hermes screen — built-in
