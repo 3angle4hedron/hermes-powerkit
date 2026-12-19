@@ -784,7 +784,7 @@ fn lint_checks_dupes_sections_numbering_and_budget() {
         "lint",
         "--json",
         "--budget-chars",
-        "20000",
+        "30000",
         "--repo",
         r,
         "--home",
