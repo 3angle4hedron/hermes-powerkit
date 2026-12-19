@@ -1272,7 +1272,7 @@ mod tests {
                 rule(
                     6,
                     "profile-avatars",
-                    "Every Hermes profile gets a procedural avatar; run bot-avatars install.",
+                    "Every Hermes profile gets a realistic-anime avatar; run bot-avatars install.",
                     false,
                     "20-process",
                 ),
