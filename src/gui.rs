@@ -591,6 +591,10 @@ impl eframe::App for App {
                         let steps = crate::doctor::run(std::path::Path::new(&self.install_root));
                         self.push_steps("doctor", steps);
                     }
+                    if ui.button("App doctor (live seats)").clicked() {
+                        let steps = crate::app_doctor::run(true);
+                        self.push_steps("app doctor", steps);
+                    }
                     if ui.button("Backup-home (dry run)").clicked() {
                         let steps = crate::backup::run(std::path::Path::new(&self.backup_root), false, false);
                         self.push_steps("backup-home plan", steps);

@@ -133,6 +133,7 @@ where everything lands before writing a single file.
 |---|---|
 | `setup` | Full install or repair: SOUL, rules, skills, config, tools, plugins, LSP, consolidate |
 | `doctor` | Health check: tools, config keys, LSP, plugins, consolidation report, backup drive |
+| `app-doctor [--live]` | Health check of the running app: gateway, group chats, plugin load failures; `--live` asks every guild seat a one-line question and fails a seat that silently fell back to another provider |
 | `new-profile [NAME]` | One focused profile: default SOUL + role, scoped skills, verified local-model pack |
 | `build-agents --apply` | 12-profile stock agent team from `assets/team.json`; archives old SOULs first |
 | `consolidate` | Merge profile skills into the shared library, categorize, dedupe, fold lessons |

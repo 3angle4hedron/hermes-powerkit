@@ -1,3 +1,4 @@
+mod app_doctor;
 mod backup;
 mod bench;
 mod categories;
@@ -76,6 +77,13 @@ enum Cmd {
     },
     /// Check tools, config, LSP, plugins, researcher, noname
     Doctor,
+    /// Check the running Hermes app: gateway, group chats, plugin load failures, and with
+    /// --live whether every guild seat answers on its own provider (not a silent fallback)
+    AppDoctor {
+        /// Ask each guild seat a one-line question (costs a few tokens per seat)
+        #[arg(long)]
+        live: bool,
+    },
     /// Auto-guarantee agent-made rules, skills and plugins: build/deploy rules, check skills,
     /// plugins, sidebar membership and stack-sync, fixing what is stale
     Guard {
@@ -723,6 +731,13 @@ fn main() {
         }
         Some(Cmd::Doctor) => {
             let steps = doctor::run(&root);
+            print_steps(&steps);
+            if steps.iter().any(|x| !x.ok) {
+                std::process::exit(1);
+            }
+        }
+        Some(Cmd::AppDoctor { live }) => {
+            let steps = app_doctor::run(live);
             print_steps(&steps);
             if steps.iter().any(|x| !x.ok) {
                 std::process::exit(1);
