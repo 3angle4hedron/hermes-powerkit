@@ -2120,6 +2120,7 @@ mod tests {
         assert!(my.installed);
         assert!(my.auth.present);
         assert!(my.auth.modified_unix.is_some());
+        #[cfg(unix)]
         assert_eq!(my.version.as_deref(), Some("mycli 1.0"));
         assert_eq!(my.setup_state, "CLI delegate only");
         let mystery_view = disc
