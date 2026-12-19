@@ -16,7 +16,7 @@ competitors **today**, and the prioritized work that closes the difference.
 
 Five ideas, all Rust-first, wired into Hermes profiles:
 
-1. **Profiles are the agents.** `hermes-powerkit` keeps ~18 focused Hermes profiles (roles like
+1. **Profiles are the agents.** `hermes-powerkit` ships 12 stock focused Hermes profiles (plus local private seats; roles like
    `local-models`, `researcher`, `red-team`, `orchestrator`, `repo-engineer`) on one shared rule
    base: `assets/SOUL.md` carries the compressed rules (1–64) and every profile is rebased on it
    with `sync-souls`. Skills live in one category-filed library (`~/.agents/skills/<category>/`)

@@ -97,7 +97,7 @@ and asks where files go before writing anything.
 - **One library, filed by category** — every profile's skills merge into
   `~/.agents/skills/<category>/<skill>`, duplicates are archived under `.dupes/` (never deleted), and
   `LESSONS.md` folds into skill bodies.
-- **One agent, one job** — `new-profile`, `build-agents` (an 18-role stock team from `assets/team.json`) and
+- **One agent, one job** — `new-profile`, `build-agents` (a 12-role stock team from `assets/team.json`) and
   `build-private-profiles` (local manifest) write default SOUL + role, scope each profile's skills,
   lock private directories 700/600, and build a verified LittleBit pack.
 - **No double-stacking** — route coding to installed subscription CLIs (Claude Code, Codex, …) first,
@@ -133,7 +133,7 @@ where everything lands before writing a single file.
 | `setup` | Full install or repair: SOUL, rules, skills, config, tools, plugins, LSP, consolidate |
 | `doctor` | Health check: tools, config keys, LSP, plugins, consolidation report, backup drive |
 | `new-profile [NAME]` | One focused profile: default SOUL + role, scoped skills, verified local-model pack |
-| `build-agents --apply` | 18-profile stock agent team from `assets/team.json`; archives old SOULs first |
+| `build-agents --apply` | 12-profile stock agent team from `assets/team.json`; archives old SOULs first |
 | `consolidate` | Merge profile skills into the shared library, categorize, dedupe, fold lessons |
 | `subscriptions list` / `use <id>` | Discover coding CLIs, their auth state, and wire one as Hermes default |
 | `tokens off` / `tokens on` | Stop metered API calls (local seat or dead loopback); restore old config |
@@ -309,7 +309,7 @@ non-zero when any pack is not ok.
 | `organize-skills [--dry-run]` | File every loose skill under `<category>/<skill>` in `~/.agents/skills` and every profile's `skills/`, and every loose plugin under `<category>/<plugin>` in `~/.hermes/plugins` and every profile's `plugins/`; re-file items a fresh rule sends elsewhere; collisions move to `.dupes/<timestamp>/` (never deleted) |
 | `sync-souls` | Rebase every profile's `SOUL.md` on the default SOUL: fill missing profiles and upgrade Hermes/powerkit auto-seeded templates (generated `## Role —` kept), leave hand-written SOULs alone; also re-apply the Hermes host patch that seeds new profiles from the default SOUL (`.dupes`/attic copies kept) |
 | `new-profile [NAME] [--purpose "..."]` | New-profile wizard: asks what the agent is for, creates the profile cloned from default, writes its SOUL (default SOUL + role), sets its description, and builds + verifies its LittleBit local-model pack (`local-model-pack` step; skipped ok when `littlebit` is not installed) |
-| `build-agents [--apply] [--dry-run] [--keep-old]` | Build the specialized agent team from `assets/team.json`: 18 stock profiles (local-models, red-team, web-builder, 3d-print-lab, game-dev, repo-engineer, researcher, career, writer, sysadmin, orchestrator, automation, creative, data-science, finance, growth, legal, productivity), each with default SOUL + role, focused skills copied into its own `skills/` folder (shared `~/.agents/skills` removed from its `external_dirs`), matching marketplace plugins copied and enabled in `plugins.enabled`, description set; archives every profile's SOUL to `~/.hermes/attic/profiles-souls-<ts>/`, then retires the old profiles listed in the manifest (entries in `keep_profiles` are never touched). Dry run unless `--apply`; `--keep-old` skips retirement. New profiles get their verified local-model pack after their focused skills are scoped in |
+| `build-agents [--apply] [--dry-run] [--keep-old] [--souls-only]` | Build the specialized agent team from `assets/team.json`: 12 stock profiles (local-models, red-team, web-builder, 3d-print-lab, game-dev, repo-engineer, researcher, arena-storefront, career, writer, sysadmin, orchestrator), each with default SOUL + rich role SOUL (identity, triggers, procedure, skill shortlist, output, hand-off, guardrails, voice, examples), focused skills copied into its own `skills/` folder (shared `~/.agents/skills` removed from its `external_dirs`), matching marketplace plugins copied and enabled in `plugins.enabled`, description set; archives every profile's SOUL to `~/.hermes/attic/profiles-souls-<ts>/`, then retires the old profiles listed in the manifest (entries in `keep_profiles` are never touched). Dry run unless `--apply`; `--keep-old` skips retirement; `--souls-only --apply` refreshes only the 12 SOULs + descriptions from `assets/team.json` and leaves skills and plugins untouched. New profiles get their verified local-model pack after their focused skills are scoped in |
 | `build-private-profiles [--apply] [--dry-run] [--force] [--manifest PATH] [--json]` | Rebuild local private profiles from a gitignored local manifest (default `~/.hermes/powerkit-private/profiles.json`): validate names, archive existing SOUL/config/.env under `<install-root>/attic/private-<name>-<ts>/`, write SOUL = default SOUL + role + `## Local build overlay` + overlay markdown (one heading, idempotent), copy the shared skill library (`skills: "all"`) or a focused list or keep cloned defaults, lock dir 700 and SOUL/config/.env 600, rebuild + verify the LittleBit pack with `--force`. Dry run unless `--apply`; never retires other profiles and never touches team-managed profiles; `setup` and the GUI run it when the manifest exists |
 | `scan [--roots a,b] [--dry-run]` | Scan the backup drive, home and mounted volumes for skills, Hermes/AI builds, prompt files and knowledge bases; import missing skills into `~/.agents/skills`; stage knowledge-base docs into The Researcher's library as `powerkit/<slug>` sets (combined knowledge base) and run `researcher --sync`; write `scan-report.json` + `knowledge-base.md` |
 | `verify-models [--root DIR]` | Local-model audit gate (SOUL rule 26): runs `littlebit --root <root> packs verify`, lists every per-profile pack (`packs list`), and exits non-zero when any pack is not ok. Run it before using any local model; appends a `tiny` summary (compound packs, seats, packs) |
@@ -547,7 +547,7 @@ hermes-powerkit build-agents --apply    # archive old SOULs, retire old profiles
 hermes-powerkit build-agents --apply --keep-old   # keep old profiles in place
 ```
 
-`assets/team.json` is the manifest (18 profiles; each has a name, a 1-2 sentence purpose, skill
+`assets/team.json` is the manifest (12 profiles; each has a name, a 1-2 sentence purpose, skill
 rules: `category`, optional substring `include`/`exclude`, optional exact `names`, and the
 matching marketplace `plugins` list). For each profile `build-agents --apply`:
 
@@ -569,9 +569,22 @@ matching marketplace `plugins` list). For each profile `build-agents --apply`:
 - verifies each profile: SOUL starts with the default SOUL, has `## Role —` and the refusal line,
   has >0 skills with no duplicate names, no shared external_dirs, and a description.
 
-Team (18 stock): `local-models`, `red-team`, `web-builder`, `3d-print-lab`, `game-dev`,
-`repo-engineer`, `researcher`, `career`, `writer`, `sysadmin`, `orchestrator`, `automation`,
-`creative`, `data-science`, `finance`, `growth`, `legal`, `productivity`.
+Team (12 stock):
+
+| Profile | One-line job |
+|---|---|
+| `local-models` | Run, serve and train local models with LittleBit and GGUF: inference, VRAM planning, fine-tuning, RAG and evals. |
+| `red-team` | Authorized pentests, threat models, security audits, exploit analysis and evidence-backed security reports. |
+| `web-builder` | Websites, landing pages and storefronts: frontend, Cloudflare/Vercel deploys, design systems and browser QA. |
+| `3d-print-lab` | Design, slice, print and repair parts: CAD import, parametric Blender parts, printer ops, slicer profiles, mesh RE. |
+| `game-dev` | Godot, Unity and three.js games: gameplay, shaders, multiplayer, builds, test captures and VR/Quest targets. |
+| `repo-engineer` | Build, test and ship Rust and software repos: code edits, tests, CI, git flow, review, performance and releases. |
+| `researcher` | Research questions and cite every claim: prior art, literature synthesis, web/paper research and grounded reports. |
+| `arena-storefront` | Run Arena and Demiurge storefronts: products, pricing math, previews, listings, launch copy and surface integrity. |
+| `career` | Find jobs and land interviews: job search, ATS resumes, auto-applications, outreach, interview prep and follow-ups. |
+| `writer` | Write novels, copy and songs in a human voice: long-form prose, humanising, songwriting and UX copy. |
+| `sysadmin` | Administer this Linux box: desktop fixes, app installs, systemd/restarts, filesystem repair, privileged ops and inbox triage. |
+| `orchestrator` | Multi-agent councils, delegation and shared lobbies: routing, parallel subagents, skill evolution and hand-offs. |
 
 ## Local private profiles — `build-private-profiles`
 
