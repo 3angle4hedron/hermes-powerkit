@@ -53,7 +53,7 @@ Everything is Rust: one binary per job, egui for GUIs, no Python/Node runtimes i
 | [audit-agent-rs](https://github.com/Hermes-cli-rs/audit-agent-rs) | repo and stack audit CLI |
 | [powerkit-android](https://github.com/Hermes-cli-rs/powerkit-android) | one-click hub and Android app |
 | [bot-avatars-rs](https://github.com/Hermes-cli-rs/bot-avatars-rs) | procedural + realistic-anime avatar generator |
-| [platform-dev-rs](https://github.com/Hermes-cli-rs/platform-dev-rs) | multi-platform dev and emulation CLI + skills |
+| [platform-dev-rs](https://github.com/Hermes-cli-rs/platform-dev-rs) | multi-platform dev, emulation and phone CLI + skills + plugin |
 | [config-ref-rs](https://github.com/Hermes-cli-rs/config-ref-rs) | agent CLI (Claude Code) config interop and inspector |
 | [license-guard-rs](https://github.com/Hermes-cli-rs/license-guard-rs) | licence policy check and licence-writing CLI + skill |
 | [host-exec-rs](https://github.com/Hermes-cli-rs/host-exec-rs) | token-gated loopback host-command bridge |
@@ -73,7 +73,7 @@ Everything is Rust: one binary per job, egui for GUIs, no Python/Node runtimes i
 | [errfix-rs](https://github.com/Hermes-cli-rs/errfix-rs) | report errors and fix them |
 
 - **How it works together:** [HOW-IT-WORKS.md](https://github.com/Hermes-cli-rs/hermes-stack/blob/main/HOW-IT-WORKS.md)
-- **Stack manifest:** [stack.json](https://github.com/Hermes-cli-rs/hermes-stack/blob/main/stack.json) · stack version `0.4.0` · this part `hermes-powerkit` synced from commit `0235670`
+- **Stack manifest:** [stack.json](https://github.com/Hermes-cli-rs/hermes-stack/blob/main/stack.json) · stack version `0.4.0` · this part `hermes-powerkit` synced from commit `c47af81`
 - **Self-description:** `stack-part.json` · **Canonical excerpt:** [POSITIONING.md](https://github.com/Hermes-cli-rs/hermes-stack/blob/main/POSITIONING.md)
 <!-- STACK:AUTO:END stack -->
 
@@ -456,8 +456,8 @@ Two environment variables and one optional host config affect resolution:
   Precedence: `--budget-chars` flag, then this variable (invalid values are ignored), then host
   config `budget_chars` in `~/.config/hermes-rules/config.json`, then the default. `lint` fails
   when the assembled SOUL exceeds the budget; `auto` retires oldest auto rules first and accepts
-  nothing new while the fixed core alone is over. The shipped fixed core is ~10.6k chars, so the
-  installed host sets `budget_chars: 12000`.
+  nothing new while the fixed core alone is over. The shipped fixed core is ~23k chars, so the
+  installed host sets `budget_chars: 25000`.
 - **`--home <dir>`** — overrides `$HOME` for every derived path (repo fallback, `~/.hermes`,
   `~/.agents/skills`, `~/.local/share`, `~/attic`); used by tests.
 

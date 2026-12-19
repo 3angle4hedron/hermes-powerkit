@@ -87,15 +87,15 @@ already-accepted candidate; `--max-new` caps accepted rules per run (default 8 o
 
 Budget: the assembled SOUL must stay ≤ `budget_chars` (default **9500**, override with
 `--budget-chars`, `$HERMES_RULES_BUDGET`, or host config
-`~/.config/hermes-rules/config.json` `{"budget_chars": 12000}`). When over budget, `auto` retires
+`~/.config/hermes-rules/config.json` `{"budget_chars": 25000}`). When over budget, `auto` retires
 the oldest auto rules first (moved to `~/attic/rules-retired/<ts>/`, logged in
 `~/.local/share/hermes-rules/auto.log`). If the fixed core alone exceeds the budget, no new auto
 rule is accepted and the skip reason says so. Each run appends a history record to the state
 file; `--dry-run` writes nothing.
 
-Note: the shipped fixed core is ~10.6k chars, above the 9500 default. Hosts therefore set
-`budget_chars` in the config file (this repo's install uses 12000); `lint` reports over-budget
-as an error until the core shrinks or the budget is raised.
+Note: the shipped fixed core is ~23k chars, above the 9500 default. Hosts therefore set
+`budget_chars` in the config file (this install uses 25000, below the 30000 lint-test ceiling);
+`lint` reports over-budget as an error until the core shrinks or the budget is raised.
 
 ## Wiring — builds without being asked
 
