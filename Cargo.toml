@@ -1,34 +1,59 @@
 [package]
 name = "hermes-powerkit"
-version = "1.0.0"
+version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
-description = "One-shot Hermes Agent setup: consolidated SOUL, skills, compression, LSP, subscription CLIs and Rust build rules"
-default-run = "hermes-powerkit"
+description = "Hermes Powerkit: setup, rules, skills, plugins, doctor, and stack management"
+repository = "https://github.com/Hermes-cli-rs/hermes-powerkit"
+readme = "README.md"
+keywords = ["hermes", "agent", "cli", "setup", "rules", "skills", "plugins"]
+categories = ["command-line-utilities", "development-tools"]
 
 [workspace]
-members = ["rules"]
-default-members = [".", "rules"]
+members = [
+    "rules",
+]
+
+[dependencies]
+anyhow = "1.0"
+clap = { version = "4.5", features = ["derive", "env"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+toml = "0.8"
+which = "5.0"
+reqwest = { version = "0.12", features = ["json", "blocking"] }
+indicatif = "0.17"
+walkdir = "2"
+ignore = "0.4"
+regex = "1.10"
+chrono = { version = "0.4", features = ["serde"] }
+url = "2.5"
+base64 = "0.22"
+dirs = "5.0"
+home = "0.5"
+tempfile = "3.10"
+fs_extra = "1.3"
+sha2 = "0.10"
+hex = "0.4"
+flate2 = "1.0"
+eframe = { version = "0.38", features = ["glow", "default_fonts", "x11", "wayland"] }
+egui = { version = "0.38", features = ["default_fonts"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+hermes-rules = { path = "rules" }
+
+[dev-dependencies]
+tempfile = "3.10"
+predicates = "3.0"
 
 [[bin]]
 name = "hermes-powerkit"
 path = "src/main.rs"
 
-[dependencies]
-anyhow = "1"
-clap = { version = "4", features = ["derive"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-serde_yaml = "0.9"
-eframe = "0.38"
-egui = "0.38"
-flate2 = "1"
-sha2 = "0.10"
-rusqlite = "0.44"
-hermes-rules = { path = "rules" }
+[[bin]]
+name = "hermes-rules"
+path = "rules/src/main.rs"
 
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
-strip = true
+[[bin]]
+name = "auto-commit"
+path = "src/bin/auto-commit.rs"
