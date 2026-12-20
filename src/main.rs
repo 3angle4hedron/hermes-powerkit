@@ -1,6 +1,7 @@
 mod app_doctor;
 mod backup;
 mod bench;
+mod capacity;
 mod categories;
 mod consolidate;
 mod doctor;
@@ -215,6 +216,12 @@ enum Cmd {
     },
     /// Token usage and cost report (Hermes state DBs + The Researcher usage) plus knowledge savings
     Usage,
+    /// Scan this machine and report the max agents it can hold, per Hermes version (live)
+    Capacity {
+        /// Print the result as JSON
+        #[arg(long)]
+        json: bool,
+    },
     /// Create a profile: asks what the agent is for, then writes its SOUL from the default's
     NewProfile {
         /// Profile name (asked when omitted)
@@ -1104,6 +1111,9 @@ fn main() {
                     }
                 },
             }
+        }
+        Some(Cmd::Capacity { json }) => {
+            capacity::run(json);
         }
         Some(Cmd::Usage) => {
             let _ = save_settings(&s);
