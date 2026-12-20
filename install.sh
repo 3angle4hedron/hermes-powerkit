@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Install hermes-powerkit (Rust) and its Hermes plugin. Builds locally, installs to ~/.local/bin,
-# copies the in-app plugin into ~/.hermes/plugins/powerkit (+ desktop-plugins) and enables it.
+# Install lobotomy-powerkit (Rust) and its Lobotomy plugin. Builds locally, installs to ~/.local/bin,
+# copies the in-app plugin into ~/.lobotomy/plugins/powerkit (+ desktop-plugins) and enables it.
 set -euo pipefail
-REPO="https://github.com/Lobotomy-Labs/hermes-powerkit.git"
-DEST="${1:-$HOME/projects/hermes-powerkit}"
-HERMES_PLUGIN_HOME="${HERMES_PLUGIN_HOME:-$HOME/.hermes}"
+REPO="https://github.com/Lobotomy-Labs/powerkit.git"
+DEST="${1:-$HOME/projects/lobotomy-powerkit}"
+LOBOTOMY_PLUGIN_HOME="${LOBOTOMY_PLUGIN_HOME:-$HOME/.lobotomy}"
 
 if ! command -v cargo >/dev/null 2>&1; then
   echo "cargo not found. Install Rust: https://rustup.rs" >&2
@@ -20,23 +20,23 @@ fi
 
 cargo build --release --manifest-path "$DEST/Cargo.toml"
 mkdir -p "$HOME/.local/bin"
-install -m755 "$DEST/target/release/hermes-powerkit" "$HOME/.local/bin/hermes-powerkit"
-install -m755 "$DEST/target/release/hermes-rules" "$HOME/.local/bin/hermes-rules"
-echo "installed: $HOME/.local/bin/hermes-powerkit, $HOME/.local/bin/hermes-rules"
+install -m755 "$DEST/target/release/lobotomy-powerkit" "$HOME/.local/bin/lobotomy-powerkit"
+install -m755 "$DEST/target/release/lobotomy-rules" "$HOME/.local/bin/lobotomy-rules"
+echo "installed: $HOME/.local/bin/lobotomy-powerkit, $HOME/.local/bin/lobotomy-rules"
 
-# Hermes plugin — works inside the official Hermes desktop and phone apps (no standalone app).
+# Lobotomy plugin — works inside the official Lobotomy desktop and phone apps (no standalone app).
 plugin_src="$DEST/hermes"
 if [ -f "$plugin_src/plugin.yaml" ]; then
-  plugin_dst="$HERMES_PLUGIN_HOME/plugins/powerkit"
-  mkdir -p "$plugin_dst/dashboard/dist" "$plugin_dst/desktop" "$HERMES_PLUGIN_HOME/desktop-plugins/powerkit"
+  plugin_dst="$LOBOTOMY_PLUGIN_HOME/plugins/powerkit"
+  mkdir -p "$plugin_dst/dashboard/dist" "$plugin_dst/desktop" "$LOBOTOMY_PLUGIN_HOME/desktop-plugins/powerkit"
   cp "$plugin_src/plugin.yaml" "$plugin_dst/"
   install -m644 "$plugin_src/__init__.py.in" "$plugin_dst/__init__.py"
   cp "$plugin_src/dashboard/manifest.json" "$plugin_dst/dashboard/"
   install -m644 "$plugin_src/dashboard/plugin_api.py.in" "$plugin_dst/dashboard/plugin_api.py"
   cp "$plugin_src/dashboard/dist/index.js" "$plugin_dst/dashboard/dist/index.js"
   cp "$plugin_src/desktop/plugin.js" "$plugin_dst/desktop/plugin.js"
-  cp "$plugin_src/desktop/plugin.js" "$HERMES_PLUGIN_HOME/desktop-plugins/powerkit/plugin.js"
-  for pdir in "$HERMES_PLUGIN_HOME"/profiles/*/plugins; do
+  cp "$plugin_src/desktop/plugin.js" "$LOBOTOMY_PLUGIN_HOME/desktop-plugins/powerkit/plugin.js"
+  for pdir in "$LOBOTOMY_PLUGIN_HOME"/profiles/*/plugins; do
     [ -d "$(dirname "$pdir")" ] || continue
     mkdir -p "$pdir/powerkit/dashboard/dist" "$pdir/powerkit/desktop"
     cp "$plugin_src/plugin.yaml" "$pdir/powerkit/"
@@ -47,9 +47,9 @@ if [ -f "$plugin_src/plugin.yaml" ]; then
     cp "$plugin_src/desktop/plugin.js" "$pdir/powerkit/desktop/plugin.js"
   done
   echo "installed plugin: $plugin_dst (+ desktop-plugins/powerkit)"
-  if command -v hermes >/dev/null 2>&1; then
-    HERMES_HOME="$HERMES_PLUGIN_HOME" hermes plugins enable powerkit >/dev/null 2>&1 || true
+  if command -v lobotomy >/dev/null 2>&1; then
+    LOBOTOMY_HOME="$LOBOTOMY_PLUGIN_HOME" lobotomy plugins enable powerkit >/dev/null 2>&1 || true
   fi
 fi
 
-echo "next: hermes-powerkit setup   (asks where things go, then installs + consolidates); restart Hermes after enabling plugins"
+echo "next: lobotomy-powerkit setup   (asks where things go, then installs + consolidates); restart Lobotomy after enabling plugins"
