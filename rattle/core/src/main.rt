@@ -1,0 +1,1073 @@
+// Rattle build of the hermes-rules auto-rule decision core. Same v1 wire format
+// (../rules/WIRE.md) and the same decisions as the pure-Rust twin in
+// ../rules/src/rattle_wire.rs: both must answer every request line identically.
+//
+// Pure slice: condensing a raw lesson/correction bullet into a compact rule, rule-text
+// normalization, token-Jaccard near-duplicate decision, slug suggestion/uniqueness and the
+// admit decision (condense -> exact/near duplicate -> unique slug). File scanning, state and
+// file writes stay in Rust. Rust dialect, built with `--unproved`: no proof is checked and no
+// theorem is claimed. ASCII-only wire domain: non-ASCII input is refused (`ERR non_ascii`) so
+// the ASCII case folds here agree with the Rust twin's full Unicode functions.
+
+#![dialect(Rust)]
+
+use std::io::{self, Read, Write};
+use std::process::ExitCode;
+
+const MAX_INPUT: usize = 65536;
+const MAX_RULE_CHARS: usize = 160;
+const NEAR_NUM: usize = 55;
+const NEAR_DEN: usize = 100;
+
+// ---------------------------------------------------------------- basic helpers
+
+fn chars_of(s: &str) -> Vec<char> {
+    let mut v: Vec<char> = Vec::new();
+    for c in s.chars() {
+        v.push(c);
+    }
+    v
+}
+
+fn str_from(v: &Vec<char>, from: usize, to: usize) -> String {
+    let mut out = String::new();
+    let mut i = from;
+    while i < to && i < v.len() {
+        out.push(v[i]);
+        i += 1;
+    }
+    out
+}
+
+fn after_pos(s: &str, pos: usize) -> String {
+    let v = chars_of(s);
+    str_from(&v, pos, v.len())
+}
+
+fn is_ws(c: char) -> bool {
+    let n = c as u32;
+    n == 32 || (n >= 9 && n <= 13)
+}
+
+fn is_digit(c: char) -> bool {
+    let n = c as u32;
+    n >= 48 && n <= 57
+}
+
+fn is_alpha(c: char) -> bool {
+    let n = c as u32;
+    (n >= 65 && n <= 90) || (n >= 97 && n <= 122)
+}
+
+fn is_alnum(c: char) -> bool {
+    is_digit(c) || is_alpha(c)
+}
+
+fn lower_all(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        out.push(c.to_ascii_lowercase());
+    }
+    out
+}
+
+fn trim_start_ws(s: &str) -> String {
+    let v = chars_of(s);
+    let mut start = 0usize;
+    while start < v.len() && is_ws(v[start]) {
+        start += 1;
+    }
+    str_from(&v, start, v.len())
+}
+
+fn trim_end_ws(s: &str) -> String {
+    let v = chars_of(s);
+    let mut end = v.len();
+    while end > 0 && is_ws(v[end - 1]) {
+        end -= 1;
+    }
+    str_from(&v, 0, end)
+}
+
+fn trim_ws(s: &str) -> String {
+    let v = chars_of(s);
+    let mut start = 0usize;
+    let mut end = v.len();
+    while start < end && is_ws(v[start]) {
+        start += 1;
+    }
+    while end > start && is_ws(v[end - 1]) {
+        end -= 1;
+    }
+    str_from(&v, start, end)
+}
+
+fn split_ws(s: &str) -> Vec<String> {
+    let v = chars_of(s);
+    let mut out: Vec<String> = Vec::new();
+    let mut start = 0usize;
+    let mut have = false;
+    let mut i = 0usize;
+    while i < v.len() {
+        if is_ws(v[i]) {
+            if have {
+                out.push(str_from(&v, start, i));
+                have = false;
+            }
+        } else if !have {
+            start = i;
+            have = true;
+        }
+        i += 1;
+    }
+    if have {
+        out.push(str_from(&v, start, v.len()));
+    }
+    out
+}
+
+fn join_space(xs: &Vec<String>) -> String {
+    let mut out = String::new();
+    let mut first = true;
+    for x in xs.iter() {
+        if !first {
+            out.push(' ');
+        }
+        first = false;
+        out.push_str(x);
+    }
+    out
+}
+
+fn join_dash(xs: &Vec<String>) -> String {
+    let mut out = String::new();
+    let mut first = true;
+    for x in xs.iter() {
+        if !first {
+            out.push('-');
+        }
+        first = false;
+        out.push_str(x);
+    }
+    out
+}
+
+fn find_sub(s: &str, pat: &str) -> Option<usize> {
+    let a = s.as_bytes();
+    let b = pat.as_bytes();
+    if b.len() == 0 {
+        return Some(0);
+    }
+    if b.len() > a.len() {
+        return None;
+    }
+    let mut i = 0usize;
+    while i + b.len() <= a.len() {
+        let mut j = 0usize;
+        let mut ok = true;
+        while j < b.len() {
+            if a[i + j] != b[j] {
+                ok = false;
+                break;
+            }
+            j += 1;
+        }
+        if ok {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+fn contains_sub(s: &str, pat: &str) -> bool {
+    find_sub(s, pat).is_some()
+}
+
+fn starts_with_str(s: &str, pat: &str) -> bool {
+    let a = s.as_bytes();
+    let b = pat.as_bytes();
+    if b.len() > a.len() {
+        return false;
+    }
+    let mut i = 0usize;
+    while i < b.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+fn less_str(a: &str, b: &str) -> bool {
+    let ab = a.as_bytes();
+    let bb = b.as_bytes();
+    let mut i = 0usize;
+    while i < ab.len() && i < bb.len() {
+        if ab[i] != bb[i] {
+            return ab[i] < bb[i];
+        }
+        i += 1;
+    }
+    ab.len() < bb.len()
+}
+
+fn sort_strings(items: &mut Vec<String>) {
+    let mut i = 1usize;
+    while i < items.len() {
+        let mut j = i;
+        while j > 0 && less_str(items[j].as_str(), items[j - 1].as_str()) {
+            let tmp = items[j].clone();
+            items[j] = items[j - 1].clone();
+            items[j - 1] = tmp;
+            j -= 1;
+        }
+        i += 1;
+    }
+}
+
+fn dedup_strings(items: &mut Vec<String>) {
+    let mut out: Vec<String> = Vec::new();
+    for x in items.iter() {
+        let mut dup = false;
+        if out.len() > 0 && out[out.len() - 1].as_str() == x.as_str() {
+            dup = true;
+        }
+        if !dup {
+            out.push(x.clone());
+        }
+    }
+    items.clear();
+    for x in out.iter() {
+        items.push(x.clone());
+    }
+}
+
+fn in_vec(xs: &Vec<String>, key: &str) -> bool {
+    for x in xs.iter() {
+        if x.as_str() == key {
+            return true;
+        }
+    }
+    false
+}
+
+// ---------------------------------------------------------------- wire decoding
+
+fn hex_digit(v: usize) -> char {
+    if v < 10 {
+        (48 + v) as u8 as char
+    } else {
+        (97 + (v - 10)) as u8 as char
+    }
+}
+
+fn hex_encode(s: &str) -> String {
+    let mut out = String::new();
+    for b in s.bytes() {
+        out.push(hex_digit((b >> 4) as usize));
+        out.push(hex_digit((b & 15) as usize));
+    }
+    out
+}
+
+fn field(s: &str) -> String {
+    if s.len() == 0 {
+        String::from("-")
+    } else {
+        hex_encode(s)
+    }
+}
+
+fn nibble(c: u8) -> Option<u8> {
+    if c >= b'0' && c <= b'9' {
+        Some(c - b'0')
+    } else if c >= b'a' && c <= b'f' {
+        Some(c - b'a' + 10)
+    } else {
+        None
+    }
+}
+
+fn unhex(tok: &str) -> Result<String, &'static str> {
+    if tok == "-" {
+        return Ok(String::new());
+    }
+    let b = tok.as_bytes();
+    if b.len() % 2 != 0 {
+        return Err("bad_hex");
+    }
+    let mut out: Vec<u8> = Vec::new();
+    let mut i = 0usize;
+    while i < b.len() {
+        let hi = match nibble(b[i]) {
+            Some(v) => v,
+            None => return Err("bad_hex"),
+        };
+        let lo = match nibble(b[i + 1]) {
+            Some(v) => v,
+            None => return Err("bad_hex"),
+        };
+        out.push((hi << 4) | lo);
+        i += 2;
+    }
+    let text = match String::from_utf8(out) {
+        Ok(t) => t,
+        Err(_) => return Err("bad_utf8"),
+    };
+    for c in text.chars() {
+        if (c as u32) > 127 {
+            return Err("non_ascii");
+        }
+    }
+    Ok(text)
+}
+
+fn parse_count(s: &str) -> Result<usize, &'static str> {
+    let b = s.as_bytes();
+    if b.len() == 0 || b.len() > 6 {
+        return Err("bad_count");
+    }
+    let mut n: usize = 0;
+    let mut i = 0usize;
+    while i < b.len() {
+        if !(b[i] >= b'0' && b[i] <= b'9') {
+            return Err("bad_count");
+        }
+        n = n * 10 + (b[i] - b'0') as usize;
+        i += 1;
+    }
+    Ok(n)
+}
+
+// ---------------------------------------------------------------- rule text helpers
+
+fn normalize_rule_text(s: &str) -> String {
+    let mut out = String::new();
+    let mut prev_space = false;
+    for c in s.chars() {
+        if c == '`' || c == '*' {
+            continue;
+        }
+        if is_ws(c) {
+            if !prev_space {
+                out.push(' ');
+            }
+            prev_space = true;
+        } else {
+            out.push(c.to_ascii_lowercase());
+            prev_space = false;
+        }
+    }
+    trim_ws(&out)
+}
+
+fn split_words(s: &str, keep_ud: bool) -> Vec<String> {
+    let v = chars_of(s);
+    let mut out: Vec<String> = Vec::new();
+    let mut start = 0usize;
+    let mut have = false;
+    let mut i = 0usize;
+    while i < v.len() {
+        let c = v[i];
+        let sep = if keep_ud {
+            !is_alnum(c) && c != '_' && c != '-'
+        } else {
+            !is_alnum(c)
+        };
+        if sep {
+            if have {
+                out.push(str_from(&v, start, i));
+                have = false;
+            }
+        } else if !have {
+            start = i;
+            have = true;
+        }
+        i += 1;
+    }
+    if have {
+        out.push(str_from(&v, start, v.len()));
+    }
+    out
+}
+
+fn token_set(s: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for w in split_words(s, false).iter() {
+        let lw = lower_all(w);
+        if chars_of(&lw).len() >= 2 {
+            out.push(lw);
+        }
+    }
+    sort_strings(&mut out);
+    dedup_strings(&mut out);
+    out
+}
+
+// Exact integer form of `jaccard(a, b) >= 0.55`: both texts are bounded by the wire size, so
+// the rational `inter / union >= 55 / 100` agrees with the twin's f64 comparison.
+fn near_dup(a: &str, b: &str) -> bool {
+    let ta = token_set(a);
+    let tb = token_set(b);
+    if ta.len() == 0 && tb.len() == 0 {
+        return true;
+    }
+    let mut inter = 0usize;
+    let mut union = 0usize;
+    let mut i = 0usize;
+    let mut j = 0usize;
+    while i < ta.len() && j < tb.len() {
+        if ta[i].as_str() == tb[j].as_str() {
+            inter += 1;
+            union += 1;
+            i += 1;
+            j += 1;
+        } else if less_str(ta[i].as_str(), tb[j].as_str()) {
+            union += 1;
+            i += 1;
+        } else {
+            union += 1;
+            j += 1;
+        }
+    }
+    union += (ta.len() - i) + (tb.len() - j);
+    if union == 0 {
+        return false;
+    }
+    inter * NEAR_DEN >= NEAR_NUM * union
+}
+
+fn contains_word(haystack: &str, needle: &str) -> bool {
+    if needle.len() == 0 {
+        return false;
+    }
+    let n = lower_all(needle);
+    for w in split_words(haystack, true).iter() {
+        if lower_all(w) == n {
+            return true;
+        }
+    }
+    false
+}
+
+fn is_date_token(t: &str) -> bool {
+    let v = chars_of(t);
+    if v.len() != 10 {
+        return false;
+    }
+    if !(is_digit(v[0]) && is_digit(v[1]) && is_digit(v[2]) && is_digit(v[3])) {
+        return false;
+    }
+    if v[4] != '-' {
+        return false;
+    }
+    if !(is_digit(v[5]) && is_digit(v[6])) {
+        return false;
+    }
+    if v[7] != '-' {
+        return false;
+    }
+    is_digit(v[8]) && is_digit(v[9])
+}
+
+fn strip_date_prefix(raw: &str) -> String {
+    let s = trim_start_ws(raw);
+    let v = chars_of(&s);
+    if v.len() >= 10 {
+        let first = str_from(&v, 0, 10);
+        if is_date_token(&first) {
+            let mut i = 10usize;
+            while i < v.len() && (v[i] == '-' || v[i] == ':' || is_ws(v[i])) {
+                i += 1;
+            }
+            return str_from(&v, i, v.len());
+        }
+    }
+    s
+}
+
+fn trim_non_alnum(s: &str) -> String {
+    let v = chars_of(s);
+    let mut start = 0usize;
+    let mut end = v.len();
+    while start < end && !is_alnum(v[start]) {
+        start += 1;
+    }
+    while end > start && !is_alnum(v[end - 1]) {
+        end -= 1;
+    }
+    str_from(&v, start, end)
+}
+
+fn strip_dates(s: &str) -> String {
+    let toks = split_ws(s);
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0usize;
+    while i < toks.len() {
+        let t = toks[i].clone();
+        let trimmed = trim_non_alnum(&t);
+        if is_date_token(&trimmed) {
+            i += 1;
+            if i < toks.len() && toks[i].as_str() == "-" {
+                i += 1;
+            }
+            continue;
+        }
+        out.push(t);
+        i += 1;
+    }
+    join_space(&out)
+}
+
+fn sanitize_home_paths(s: &str) -> String {
+    let v = chars_of(s);
+    let mut out = String::new();
+    let mut i = 0usize;
+    while i < v.len() {
+        let mut rest = String::new();
+        let mut k = i;
+        let mut count = 0usize;
+        while k < v.len() && count < 7 {
+            rest.push(v[k]);
+            k += 1;
+            count += 1;
+        }
+        let is_home = starts_with_str(&rest, "/home/");
+        let is_users = starts_with_str(&rest, "/Users/");
+        let prev_ok = i == 0
+            || is_ws(v[i - 1])
+            || v[i - 1] == '('
+            || v[i - 1] == '`'
+            || v[i - 1] == '"';
+        if (is_home || is_users) && prev_ok {
+            let skip_len = if is_users { 7 } else { 6 };
+            i += skip_len;
+            while i < v.len() && v[i] != '/' && !is_ws(v[i]) {
+                i += 1;
+            }
+            out.push('~');
+            continue;
+        }
+        out.push(v[i]);
+        i += 1;
+    }
+    out
+}
+
+fn strip_parens(s: &str) -> String {
+    let mut out = String::new();
+    let mut depth = 0usize;
+    let mut in_code = false;
+    for c in s.chars() {
+        if c == '`' {
+            in_code = !in_code;
+            if depth == 0 {
+                out.push(c);
+            }
+            continue;
+        }
+        if !in_code {
+            if c == '(' {
+                depth += 1;
+                continue;
+            }
+            if c == ')' {
+                if depth > 0 {
+                    depth -= 1;
+                }
+                continue;
+            }
+        }
+        if depth == 0 {
+            out.push(c);
+        }
+    }
+    join_space(&split_ws(&out))
+}
+
+fn clauses(s: &str) -> Vec<(String, String)> {
+    let seps: [&str; 4] = ["; ", ": ", ". ", " because "];
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut rest = s.to_string();
+    let mut pending = String::new();
+    loop {
+        let mut best_i: usize = 0;
+        let mut best_k: usize = 0;
+        let mut found = false;
+        let mut k = 0usize;
+        while k < 4 {
+            match find_sub(&rest, seps[k]) {
+                Some(i) => {
+                    if !found || i < best_i {
+                        best_i = i;
+                        best_k = k;
+                        found = true;
+                    }
+                }
+                None => {}
+            }
+            k += 1;
+        }
+        if found {
+            let rv = chars_of(&rest);
+            let cl = trim_ws(&str_from(&rv, 0, best_i));
+            if !cl.is_empty() {
+                out.push((cl, pending.clone()));
+            }
+            pending = String::from(seps[best_k]);
+            rest = after_pos(&rest, best_i + seps[best_k].len());
+        } else {
+            let cl = trim_ws(&rest);
+            if !cl.is_empty() {
+                out.push((cl, pending.clone()));
+            }
+            break;
+        }
+    }
+    out
+}
+
+fn is_cut_char(c: char) -> bool {
+    c == ',' || c == ';' || c == ':' || c == '-'
+}
+
+fn trim_end_cut(s: &str) -> String {
+    let v = chars_of(s);
+    let mut end = v.len();
+    while end > 0 && is_cut_char(v[end - 1]) {
+        end -= 1;
+    }
+    str_from(&v, 0, end)
+}
+
+fn hard_truncate(s: &str, max: usize) -> String {
+    let chars = chars_of(s);
+    if chars.len() <= max {
+        return s.to_string();
+    }
+    let limit = if max == 0 { 0 } else { max - 1 };
+    let mut cut = limit;
+    let mut k = limit;
+    while k > 0 {
+        if is_ws(chars[k - 1]) {
+            cut = k;
+            break;
+        }
+        k -= 1;
+    }
+    let mut head = str_from(&chars, 0, cut);
+    head = trim_ws(&head);
+    head = trim_end_cut(&head);
+    head = trim_ws(&head);
+    if head.is_empty() {
+        head = str_from(&chars, 0, limit);
+    }
+    head.push('.');
+    head
+}
+
+fn is_imperative(w: &str) -> bool {
+    match w {
+        "use" | "keep" | "never" | "always" | "run" | "check" | "read" | "write" | "make"
+        | "add" | "put" | "build" | "default" | "treat" | "prefer" | "avoid" | "verify"
+        | "test" | "report" | "ship" | "pin" | "label" | "prove" | "ask" | "plan" | "measure"
+        | "quote" | "decide" | "preview" | "scope" | "clean" | "parallelize" | "deliver"
+        | "reproduce" | "extend" | "follow" | "stop" | "set" | "pass" | "store" | "log"
+        | "mask" | "rotate" | "sandbox" | "validate" | "update" | "bump" | "sync" | "edit"
+        | "send" | "state" | "search" | "load" | "apply" | "no" | "do" | "don't" | "drop"
+        | "append" | "fold" | "commit" | "push" | "remove" | "return" | "cap" | "wrap"
+        | "map" | "cite" | "guard" | "allow" | "require" | "reject" | "skip" | "choose"
+        | "note" | "name" | "share" | "mirror" | "index" | "cache" | "compress" | "squeeze"
+        | "fix" | "strip" | "replace" | "start" | "include" | "create" | "move" | "open"
+        | "leave" => true,
+        _ => false,
+    }
+}
+
+fn is_directive(clause: &str) -> bool {
+    let v = chars_of(clause);
+    let mut i = 0usize;
+    while i < v.len() && is_ws(v[i]) {
+        i += 1;
+    }
+    let mut first = String::new();
+    while i < v.len() && (is_alpha(v[i]) || v[i] == '\'') {
+        first.push(v[i].to_ascii_lowercase());
+        i += 1;
+    }
+    if is_imperative(&first) {
+        return true;
+    }
+    let padded = format!(" {} ", lower_all(clause));
+    contains_sub(&padded, " must ")
+        || contains_sub(&padded, " never ")
+        || contains_sub(&padded, " always ")
+        || contains_sub(&padded, " do not ")
+        || contains_sub(&padded, " don't ")
+}
+
+fn has_private_home_path(s: &str) -> bool {
+    let mut rest = s.to_string();
+    loop {
+        match find_sub(&rest, "~/") {
+            Some(i) => {
+                let after = after_pos(&rest, i + 2);
+                let av = chars_of(&after);
+                let mut seg = String::new();
+                let mut k = 0usize;
+                while k < av.len() {
+                    let c = av[k];
+                    if is_ws(c) || c == '/' || c == ',' || c == ')' || c == '"' || c == '`' {
+                        break;
+                    }
+                    seg.push(c);
+                    k += 1;
+                }
+                if !seg.is_empty() && !starts_with_str(&seg, ".") {
+                    return true;
+                }
+                rest = after;
+            }
+            None => return false,
+        }
+    }
+}
+
+fn condense(raw: &str, login_user: &str) -> Result<String, &'static str> {
+    let b0 = strip_date_prefix(raw);
+    let b1 = strip_dates(&b0);
+    let body = sanitize_home_paths(&b1);
+    if login_user.len() >= 3 && contains_word(&body, login_user) {
+        return Err("personal-data");
+    }
+    if contains_sub(&body, "127.0.0.1")
+        || contains_sub(&body, "localhost")
+        || contains_sub(&body, "/media/")
+        || contains_sub(&body, "C:\\")
+        || contains_sub(&body, "/home/")
+        || contains_sub(&body, "/Users/")
+    {
+        return Err("host-specific");
+    }
+    if trim_ws(&body).is_empty() {
+        return Err("empty");
+    }
+    if chars_of(&trim_ws(raw)).len() > 400 {
+        return Err("too-verbose");
+    }
+    let no_parens = strip_parens(&body);
+    let cls = clauses(&no_parens);
+    if cls.is_empty() {
+        return Err("empty");
+    }
+    if !is_directive(&cls[0].0) {
+        return Err("not-directive");
+    }
+    let mut text = cls[0].0.clone();
+    if chars_of(&text).len() > MAX_RULE_CHARS {
+        text = hard_truncate(&text, MAX_RULE_CHARS);
+    } else {
+        let mut ci = 1usize;
+        while ci < cls.len() {
+            let cand = format!("{}{}{}", text, cls[ci].1, cls[ci].0);
+            if chars_of(&cand).len() <= MAX_RULE_CHARS {
+                text = cand;
+                ci += 1;
+            } else {
+                break;
+            }
+        }
+    }
+    let t1 = trim_ws(&text);
+    let t2 = trim_end_cut(&t1);
+    let mut text = join_space(&split_ws(&t2));
+    if text.is_empty() {
+        return Err("empty");
+    }
+    if chars_of(&text).len() > MAX_RULE_CHARS {
+        text = hard_truncate(&text, MAX_RULE_CHARS);
+    }
+    let tv = chars_of(&text);
+    let mut punct = false;
+    if tv.len() > 0 {
+        let last = tv[tv.len() - 1];
+        if last == '.' || last == '!' || last == '?' {
+            punct = true;
+        }
+    }
+    if !punct {
+        text.push('.');
+    }
+    let tv2 = chars_of(&text);
+    if tv2.len() > 0 {
+        let first = tv2[0];
+        if first >= 'a' && first <= 'z' {
+            let rest = str_from(&tv2, 1, tv2.len());
+            text = format!("{}{}", first.to_ascii_uppercase(), rest);
+        }
+    }
+    if chars_of(&text).len() > MAX_RULE_CHARS {
+        return Err("too-long");
+    }
+    if login_user.len() >= 3 && contains_word(&text, login_user) {
+        return Err("personal-data");
+    }
+    if has_private_home_path(&text) {
+        return Err("personal-path");
+    }
+    Ok(text)
+}
+
+// ---------------------------------------------------------------- slug helpers
+
+fn slug_stop(w: &str) -> bool {
+    match w {
+        "a" | "an" | "the" | "and" | "or" | "of" | "to" | "in" | "on" | "for" | "is" | "are"
+        | "be" | "this" | "that" | "it" | "its" | "own" | "by" | "with" | "as" | "at"
+        | "from" | "so" | "when" | "if" | "do" | "not" | "never" | "always" | "must" | "use"
+        | "keep" | "every" | "each" | "no" | "into" | "than" | "then" | "before" | "after"
+        | "only" | "just" | "per" | "via" => true,
+        _ => false,
+    }
+}
+
+fn suggest_slug(text: &str) -> String {
+    let mut words: Vec<String> = Vec::new();
+    for w in split_words(text, false).iter() {
+        let lw = lower_all(w);
+        if lw.len() < 3 || slug_stop(&lw) {
+            continue;
+        }
+        words.push(lw);
+        if words.len() == 4 {
+            break;
+        }
+    }
+    if words.is_empty() {
+        return String::from("rule");
+    }
+    join_dash(&words)
+}
+
+fn unique_slug(base: &str, taken: &Vec<String>) -> String {
+    if !in_vec(taken, base) {
+        return base.to_string();
+    }
+    let mut i = 2usize;
+    while i < 1000 {
+        let cand = format!("{}-{}", base, i);
+        if !in_vec(taken, &cand) {
+            return cand;
+        }
+        i += 1;
+    }
+    format!("{}-x", base)
+}
+
+// ---------------------------------------------------------------- admit decision
+
+fn admit(
+    raw: &str,
+    login: &str,
+    hint: &str,
+    existing: &Vec<String>,
+    taken: &Vec<String>,
+) -> String {
+    let text = match condense(raw, login) {
+        Ok(t) => t,
+        Err(reason) => return format!("SKIP {}", reason),
+    };
+    let norm = normalize_rule_text(&text);
+    let mut i = 0usize;
+    while i < existing.len() {
+        if normalize_rule_text(existing[i].as_str()) == norm {
+            return format!("SKIP duplicate:{}", i);
+        }
+        if near_dup(existing[i].as_str(), &text) {
+            return format!("SKIP near-duplicate:{}", i);
+        }
+        i += 1;
+    }
+    let base = if hint.len() == 0 {
+        suggest_slug(&text)
+    } else {
+        hint.to_string()
+    };
+    let slug = unique_slug(&base, taken);
+    format!("NEW {} {}", field(&text), field(&slug))
+}
+
+// ---------------------------------------------------------------- wire entry
+
+fn handle(input: &str) -> String {
+    let body = match input.strip_suffix('\n') {
+        Some(b) => b,
+        None => return String::from("ERR bad_header"),
+    };
+    if body.len() == 0 {
+        return String::from("ERR bad_header");
+    }
+    if body.contains('\n') {
+        return String::from("ERR trailing_data");
+    }
+    let mut parts: Vec<&str> = Vec::new();
+    for tok in body.split(' ') {
+        if tok.len() == 0 {
+            return String::from("ERR bad_fields");
+        }
+        parts.push(tok);
+    }
+    if parts[0] != "PK1" {
+        return String::from("ERR bad_header");
+    }
+    if parts.len() < 2 {
+        return String::from("ERR bad_op");
+    }
+    let op = parts[1];
+    if op == "CONDENSE" {
+        if parts.len() != 4 {
+            return String::from("ERR bad_fields");
+        }
+        let raw = match unhex(parts[2]) {
+            Ok(v) => v,
+            Err(e) => return format!("ERR {}", e),
+        };
+        let login = match unhex(parts[3]) {
+            Ok(v) => v,
+            Err(e) => return format!("ERR {}", e),
+        };
+        return match condense(&raw, &login) {
+            Ok(t) => format!("OK {}", field(&t)),
+            Err(reason) => format!("ERR {}", reason),
+        };
+    }
+    if op == "NORMALIZE" {
+        if parts.len() != 3 {
+            return String::from("ERR bad_fields");
+        }
+        let text = match unhex(parts[2]) {
+            Ok(v) => v,
+            Err(e) => return format!("ERR {}", e),
+        };
+        return format!("OK {}", field(&normalize_rule_text(&text)));
+    }
+    if op == "NEARDUP" {
+        if parts.len() != 4 {
+            return String::from("ERR bad_fields");
+        }
+        let a = match unhex(parts[2]) {
+            Ok(v) => v,
+            Err(e) => return format!("ERR {}", e),
+        };
+        let b = match unhex(parts[3]) {
+            Ok(v) => v,
+            Err(e) => return format!("ERR {}", e),
+        };
+        if near_dup(&a, &b) {
+            return String::from("DUP");
+        }
+        return String::from("NO");
+    }
+    if op == "SLUG" {
+        if parts.len() != 3 {
+            return String::from("ERR bad_fields");
+        }
+        let text = match unhex(parts[2]) {
+            Ok(v) => v,
+            Err(e) => return format!("ERR {}", e),
+        };
+        return format!("OK {}", field(&suggest_slug(&text)));
+    }
+    if op == "UNIQUE" {
+        if parts.len() < 3 {
+            return String::from("ERR bad_fields");
+        }
+        let base = match unhex(parts[2]) {
+            Ok(v) => v,
+            Err(e) => return format!("ERR {}", e),
+        };
+        let mut taken: Vec<String> = Vec::new();
+        let mut i = 3usize;
+        while i < parts.len() {
+            match unhex(parts[i]) {
+                Ok(v) => taken.push(v),
+                Err(e) => return format!("ERR {}", e),
+            }
+            i += 1;
+        }
+        return format!("OK {}", field(&unique_slug(&base, &taken)));
+    }
+    if op == "ADMIT" {
+        if parts.len() < 7 {
+            return String::from("ERR bad_fields");
+        }
+        let raw = match unhex(parts[2]) {
+            Ok(v) => v,
+            Err(e) => return format!("ERR {}", e),
+        };
+        let login = match unhex(parts[3]) {
+            Ok(v) => v,
+            Err(e) => return format!("ERR {}", e),
+        };
+        let hint = match unhex(parts[4]) {
+            Ok(v) => v,
+            Err(e) => return format!("ERR {}", e),
+        };
+        let n_existing = match parse_count(parts[5]) {
+            Ok(n) => n,
+            Err(e) => return format!("ERR {}", e),
+        };
+        let mut idx = 6usize;
+        if parts.len() < idx + n_existing + 1 {
+            return String::from("ERR bad_fields");
+        }
+        let mut existing: Vec<String> = Vec::new();
+        let mut k = 0usize;
+        while k < n_existing {
+            match unhex(parts[idx + k]) {
+                Ok(v) => existing.push(v),
+                Err(e) => return format!("ERR {}", e),
+            }
+            k += 1;
+        }
+        idx += n_existing;
+        let n_taken = match parse_count(parts[idx]) {
+            Ok(n) => n,
+            Err(e) => return format!("ERR {}", e),
+        };
+        idx += 1;
+        if parts.len() != idx + n_taken {
+            return String::from("ERR bad_fields");
+        }
+        let mut taken: Vec<String> = Vec::new();
+        let mut t = 0usize;
+        while t < n_taken {
+            match unhex(parts[idx + t]) {
+                Ok(v) => taken.push(v),
+                Err(e) => return format!("ERR {}", e),
+            }
+            t += 1;
+        }
+        return admit(&raw, &login, &hint, &existing, &taken);
+    }
+    String::from("ERR bad_op")
+}
+
+fn main() -> io::Result<ExitCode> {
+    let mut buf: Vec<u8> = Vec::new();
+    io::stdin().take((MAX_INPUT + 1) as u64).read_to_end(&mut buf)?;
+    let line = if buf.len() > MAX_INPUT {
+        String::from("ERR too_large")
+    } else {
+        match String::from_utf8(buf) {
+            Ok(s) => handle(&s),
+            Err(_) => String::from("ERR bad_utf8"),
+        }
+    };
+    let mut out = io::stdout();
+    out.write_all(line.as_bytes())?;
+    out.write_all(b"\n")?;
+    Ok(ExitCode::SUCCESS)
+}

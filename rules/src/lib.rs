@@ -9,6 +9,8 @@ pub mod deploy;
 pub mod lint;
 pub mod modules;
 pub mod paths;
+pub mod rattle_integration;
+pub mod rattle_wire;
 pub mod route;
 pub mod state;
 pub mod status;
