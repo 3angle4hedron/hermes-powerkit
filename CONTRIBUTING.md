@@ -24,7 +24,7 @@
    - Keep the default SOUL (`assets/SOUL.md`) and `assets/skills/powerkit-setup/SKILL.md` in sync with new commands.
    - `hermes-powerkit setup` must stay safe to re-run: idempotent steps, no unbounded writes.
 
-4. Commits: short imperative subject, body says what was measured (commands + results). Author `Hermes-cli-rs <281591963+Hermes-cli-rs@users.noreply.github.com>`.
+4. Commits: short imperative subject, body says what was measured (commands + results). Author `Lobotomy-Labs <281591963+Lobotomy-Labs@users.noreply.github.com>`.
 
 
 ## Community contribution path — built by community, for community
@@ -35,14 +35,14 @@ the repo. The path is always **fork → branch → pull request**.
 ```sh
 # 1. fork on GitHub, clone your fork
 git clone git@github.com:<you>/hermes-powerkit.git && cd hermes-powerkit
-git remote add upstream https://github.com/Hermes-cli-rs/hermes-powerkit.git
+git remote add upstream https://github.com/Lobotomy-Labs/hermes-powerkit.git
 # 2. short-lived branch off main
 git switch -c feat/my-change
 # 3. commit with a DCO sign-off and a Conventional Commit subject
 git commit -s -m "feat(scope): imperative summary"
 # 4. push to your fork and open the PR
 git push -u origin feat/my-change
-gh pr create --repo Hermes-cli-rs/hermes-powerkit --base main --fill
+gh pr create --repo Lobotomy-Labs/hermes-powerkit --base main --fill
 ```
 
 - **Branches:** `feat/<slug>`, `fix/<slug>`, `docs/<slug>`, `chore/<slug>`, `refactor/<slug>`,
@@ -59,9 +59,9 @@ gh pr create --repo Hermes-cli-rs/hermes-powerkit --base main --fill
 - **Community loop:** issues, feature requests and build requests go through
   `community-build scan` → `plan` (master brain) → `build` (branch, gates, PR) → `release`
   (next tagged version); see
-  [community-build-rs](https://github.com/Hermes-cli-rs/community-build-rs) and the
+  [community-build-rs](https://github.com/Lobotomy-Labs/community-build-rs) and the
   *Community loop* section of
-  [HOW-IT-WORKS.md](https://github.com/Hermes-cli-rs/hermes-stack/blob/main/HOW-IT-WORKS.md).
+  [HOW-IT-WORKS.md](https://github.com/Lobotomy-Labs/lobotomy-stack/blob/main/HOW-IT-WORKS.md).
 - **After merge:** a release is tagged `vX.Y.Z` (matching `Cargo.toml`), the release workflow
   builds artifacts + `SHA256SUMS` and publishes the GitHub release automatically.
 - **Conduct:** [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). **Security:** report privately, see

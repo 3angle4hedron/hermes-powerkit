@@ -100,7 +100,7 @@ enum Cmd {
         /// Print only failures (and the final verdict)
         #[arg(long)]
         quiet: bool,
-        /// Rules repo override (default: env, cwd, then ~/projects/hermes-stack/hermes-powerkit)
+        /// Rules repo override (default: env, cwd, then ~/projects/lobotomy-stack/hermes-powerkit)
         #[arg(long)]
         repo: Option<PathBuf>,
         /// Home root override (default $HOME; test isolation uses a temp dir)

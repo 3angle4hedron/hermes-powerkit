@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-command install of the Hermes stack from latest main of the core repos:
+# One-command install of the Lobotomy stack from latest main of the core repos:
 #   hermes-powerkit + littlebit-hermes-rs + lobby-multiplayer-rs + free-council-rs
 # plus optional add-ons when present (lobby-hub-rs, researcher-loop-rs, hermes-tui-rs).
 # Builds release binaries into ~/.local/bin, runs `hermes-powerkit setup`,
@@ -9,8 +9,8 @@
 # Usage: ./install-stack.sh [--dir DIR] [DIR]
 set -euo pipefail
 
-PK_REPO="${PK_REPO:-https://github.com/Hermes-cli-rs/hermes-powerkit.git}"
-ORG="${STACK_ORG:-Hermes-cli-rs}"
+PK_REPO="${PK_REPO:-https://github.com/Lobotomy-Labs/hermes-powerkit.git}"
+ORG="${STACK_ORG:-Lobotomy-Labs}"
 DEST="${DEST:-$HOME/projects/hermes-powerkit}"
 STACK_SRC="${STACK_SRC:-$HOME/.local/src}"
 

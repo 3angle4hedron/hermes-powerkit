@@ -3,7 +3,7 @@
 Why this stack exists and how it compares with Claude Code, Codex, Cursor, LangGraph and local
 runtimes: **[POSITIONING.md](POSITIONING.md)**.
 
-Onboard a fresh machine onto an existing Hermes stack (Powerkit + LittleBit + Lobby +
+Onboard a fresh machine onto an existing Lobotomy stack (Powerkit + LittleBit + Lobby +
 Free Council) without hand-editing profile configs. All paths below are placeholders for your
 own user and host.
 
@@ -21,7 +21,7 @@ own user and host.
 ## 1. Clone + build the whole stack
 
 ```sh
-git clone https://github.com/Hermes-cli-rs/hermes-powerkit ~/projects/hermes-powerkit
+git clone https://github.com/Lobotomy-Labs/hermes-powerkit ~/projects/hermes-powerkit
 cd ~/projects/hermes-powerkit
 ./install-stack.sh --dir ~/projects/hermes-powerkit
 ```

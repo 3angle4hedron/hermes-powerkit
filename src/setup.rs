@@ -703,7 +703,7 @@ fn install_noname(local_bin: &Path) -> anyhow::Result<String> {
 /// build the release binary, copy it to `~/.local/bin/<bin>`, and file the repo's shipped
 /// skills into the shared library (`~/.agents/skills/<category>/<skill>`).
 fn install_stack_bin(repo: &str, bin: &str, local_bin: &Path) -> anyhow::Result<String> {
-    let url = format!("https://github.com/Hermes-cli-rs/{repo}.git");
+    let url = format!("https://github.com/Lobotomy-Labs/{repo}.git");
     let src = crate::util::home().join(".local/src").join(repo);
     if !src.join("Cargo.toml").exists() {
         if let Some(parent) = src.parent() {

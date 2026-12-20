@@ -4,7 +4,7 @@
 //! modules when stale, deploy root + every profile, end IN SYNC), the shared skill library and
 //! any plugin-bundled skill, installed plugins and their sidebar membership through the
 //! gateway's `GET /api/plugins/sidebar/items`, and `stack-sync check` when the repo sits in a
-//! `hermes-stack` checkout. Exit 0 only when every check is in sync after fixes.
+//! `lobotomy-stack` checkout. Exit 0 only when every check is in sync after fixes.
 //!
 //! Modes:
 //! * default / `--after-lesson`: full check + auto-fix, sidebar API when the gateway answers;
@@ -182,7 +182,7 @@ pub fn resolve_repo(opts: &GuardOpts) -> Option<PathBuf> {
             cands.push(anc.to_path_buf());
         }
     }
-    cands.push(opts.home.join("projects/hermes-stack/hermes-powerkit"));
+    cands.push(opts.home.join("projects/lobotomy-stack/hermes-powerkit"));
     cands.push(opts.home.join("projects/hermes-powerkit"));
     cands.into_iter().find(|c| c.join("rules/modules").is_dir())
 }
@@ -191,7 +191,7 @@ fn check_rules(opts: &GuardOpts, repo: Option<&Path>) -> CheckResult {
     let mut c = CheckResult::new("rules");
     let Some(repo) = repo else {
         c.remaining.push(format!(
-            "no rule modules found (looked for {}/projects/hermes-stack/hermes-powerkit) — pass --repo or set HERMES_RULES_REPO",
+            "no rule modules found (looked for {}/projects/lobotomy-stack/hermes-powerkit) — pass --repo or set HERMES_RULES_REPO",
             opts.home.display()
         ));
         c.detail = "repo missing".into();
@@ -758,7 +758,7 @@ fn check_stack(opts: &GuardOpts, repo: Option<&Path>) -> CheckResult {
     }
     let Some(root) = find_stack_root(opts, repo) else {
         c.status = "skipped".into();
-        c.detail = "not in a hermes-stack checkout — skipped".into();
+        c.detail = "not in a lobotomy-stack checkout — skipped".into();
         return c.finish();
     };
     let bin = which("stack-sync")
@@ -900,7 +900,7 @@ mod tests {
         let root = tmp(tag);
         let home = root.join("home");
         let hermes = home.join(".hermes");
-        let repo = home.join("projects/hermes-stack/hermes-powerkit");
+        let repo = home.join("projects/lobotomy-stack/hermes-powerkit");
         fs::create_dir_all(hermes.join("profiles/alpha")).unwrap();
         fs::create_dir_all(hermes.join("plugins/sidebar")).unwrap();
         fs::write(

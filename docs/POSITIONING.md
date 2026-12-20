@@ -1,4 +1,4 @@
-# Positioning: the Hermes stack vs. the field
+# Positioning: the Lobotomy stack vs. the field
 
 What this stack is, why it is a strong way to build with agents, where it is weaker than mature
 competitors **today**, and the prioritized work that closes the difference.
@@ -204,7 +204,7 @@ Not rated rather than guessed.
 3. **Onboarding is heavy.** Eight-plus repos, several user systemd units, multiple hubs
    (:8788, :8790, :37905), Desktop/web plugins and an Android build. `install-stack.sh` and
    `docs/ONBOARD.md` reduce it, but a newcomer still needs Linux, Rust, Hermes and patience. An
-   umbrella `hermes-stack` repo with submodules and `stack-part.json` manifests is in flight.
+   umbrella `lobotomy-stack` repo with submodules and `stack-part.json` manifests is in flight.
 4. **Official mobile/desktop plumbing is fragile.** Hermes mobile app per-agent plugin lists and
    the default-scope plugin cache can require a restart/plugin rescan; Desktop auto-loads from
    `~/.hermes/desktop-plugins/` and needs a restart when sidebar rows do not appear
@@ -253,10 +253,10 @@ Each item is sized to be handed to one worker/profile. Acceptance is measurable.
 - Owner: researcher + bench crate. Gate: fmt/clippy/test, no keys in repo.
 
 **P0-2. One-command onboarding on a clean machine.**
-- Scope: finish `hermes-stack` umbrella (submodules + `stack.json` + per-part `stack-part.json`),
+- Scope: finish `lobotomy-stack` umbrella (submodules + `stack.json` + per-part `stack-part.json`),
   test `git clone --recurse-submodules && ./install.sh` in a fresh Linux VM/container; measure
   time-to-first-`lobby group ask`; fix failures found.
-- Files: `docs/ONBOARD.md`, `install-stack.sh`, `hermes-stack/README.md`, `stack-part.json`.
+- Files: `docs/ONBOARD.md`, `install-stack.sh`, `lobotomy-stack/README.md`, `stack-part.json`.
 - Acceptance: documented fresh-machine run with command log and timestamps; failure list closed or
   documented. Owner: powerkit + docs.
 

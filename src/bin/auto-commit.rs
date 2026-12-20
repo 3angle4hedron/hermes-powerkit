@@ -43,8 +43,8 @@ fn main() -> anyhow::Result<()> {
             is_rust: true,
         },
         RepoConfig {
-            path: PathBuf::from("/home/hunter/projects/hermes-stack"),
-            name: "hermes-stack".into(),
+            path: PathBuf::from("/home/hunter/projects/lobotomy-stack"),
+            name: "lobotomy-stack".into(),
             skip_if_clean: true,
             require_tests: false,
             is_rust: true,

@@ -49,7 +49,7 @@ fn fixture(tag: &str) -> Fixture {
     let root = tmp(tag);
     let home = root.join("home");
     let hermes = home.join(".hermes");
-    let repo = home.join("projects/hermes-stack/hermes-powerkit");
+    let repo = home.join("projects/lobotomy-stack/hermes-powerkit");
     fs::create_dir_all(hermes.join("profiles/alpha")).unwrap();
     fs::create_dir_all(hermes.join("plugins/sidebar/dashboard")).unwrap();
     fs::write(

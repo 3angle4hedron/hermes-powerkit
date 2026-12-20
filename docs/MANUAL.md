@@ -8,7 +8,7 @@ a hub (:8788) plus an egui window.
 ## Install
 
 ```sh
-git clone https://github.com/Hermes-cli-rs/hermes-powerkit ~/projects/hermes-powerkit
+git clone https://github.com/Lobotomy-Labs/hermes-powerkit ~/projects/hermes-powerkit
 cd ~/projects/hermes-powerkit
 cargo build --release
 install -m755 target/release/hermes-powerkit ~/.local/bin/hermes-powerkit
