@@ -80,9 +80,12 @@ pub fn run(json: bool) {
             },
             "budget_bytes": budget,
             "record": record,
+            "running_build_agents": builds,
             "max_agents": {
                 "official_gateway_subagents": max_sub,
                 "official_one_shot_cli": max_cli,
+                "with_running_builds_subagents": max_sub + build_count,
+                "with_running_builds_cli": max_cli + build_count,
             },
         });
         println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
@@ -98,9 +101,18 @@ pub fn run(json: bool) {
         println!("No live record at {} — run `hermes capacity` first.", record_path().display());
         return;
     }
+    let builds = record.as_ref().and_then(|r| r.get("running_build_agents"));
+    let build_count = builds.and_then(|b| b.get("count")).and_then(|v| v.as_u64()).unwrap_or(0);
+    let build_rss = builds.and_then(|b| b.get("rss_bytes")).and_then(|v| v.as_u64()).unwrap_or(0);
     println!("Measured by build {version} at {measured_at}:");
     println!("  official Hermes, gateway subagents: {max_sub} ({} each)", human(sub_bytes));
     println!("  official Hermes, one-shot CLI:      {max_cli} ({} each)", human(cli_bytes));
+    if build_count > 0 {
+        println!("  running front-end/Rust/Rattle builds counted in: {build_count} ({}), live total {} subagents / {} CLI",
+                 human(build_rss), max_sub + build_count, max_cli + build_count);
+    } else {
+        println!("  running front-end/Rust/Rattle builds counted in: 0");
+    }
     if let Some(versions) = record.as_ref().and_then(|r| r.get("versions")).and_then(|v| v.as_object()) {
         for (name, v) in versions {
             let n = v.get("max_agents").and_then(|x| x.as_u64()).unwrap_or(0);
