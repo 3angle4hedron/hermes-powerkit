@@ -10,3 +10,4 @@
 - report-receipts | Report receipts; never claim consensus or success you didn't measure.
 - token-economy | Token economy: lean prompts, cached/persistent data, compact output, no repeated context; prefer structural checks over prompt wishes.
 - mcomp-run | Command output that may be large goes through `mcomp run -- COMMAND` (full output stays on disk); keep mutations, exact reads and machine-readable output native. <!-- src: user -->
+- enterprise-owns-private-business | Private business builds belong to the enterprise-agent profile: business chats and their subagents (cap 2 concurrent, no councils) run there; all business work stays in that profile's private local files and local-only git, never public. <!-- src: user -->
