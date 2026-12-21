@@ -35,14 +35,14 @@ the repo. The path is always **fork → branch → pull request**.
 ```sh
 # 1. fork on GitHub, clone your fork
 git clone git@github.com:<you>/hermes-powerkit.git && cd hermes-powerkit
-git remote add upstream https://github.com/Lobotomy-Labs/hermes-powerkit.git
+git remote add upstream https://github.com/Lobotomy-Labs/powerkit.git
 # 2. short-lived branch off main
 git switch -c feat/my-change
 # 3. commit with a DCO sign-off and a Conventional Commit subject
 git commit -s -m "feat(scope): imperative summary"
 # 4. push to your fork and open the PR
 git push -u origin feat/my-change
-gh pr create --repo Lobotomy-Labs/hermes-powerkit --base main --fill
+gh pr create --repo Lobotomy-Labs/powerkit --base main --fill
 ```
 
 - **Branches:** `feat/<slug>`, `fix/<slug>`, `docs/<slug>`, `chore/<slug>`, `refactor/<slug>`,
