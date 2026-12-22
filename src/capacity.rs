@@ -70,6 +70,8 @@ pub fn run(json: bool) {
     let max_cli = if cli_bytes > 0 { budget / cli_bytes } else { 0 };
     let version = record.as_ref().and_then(|r| r.get("app_version")).and_then(|v| v.as_str()).unwrap_or("?");
     let measured_at = record.as_ref().and_then(|r| r.get("measured_at")).and_then(|v| v.as_str()).unwrap_or("never");
+    let builds = record.as_ref().and_then(|r| r.get("running_build_agents"));
+    let build_count = builds.and_then(|b| b.get("count")).and_then(|v| v.as_u64()).unwrap_or(0);
 
     if json {
         let out = serde_json::json!({
@@ -101,8 +103,6 @@ pub fn run(json: bool) {
         println!("No live record at {} — run `hermes capacity` first.", record_path().display());
         return;
     }
-    let builds = record.as_ref().and_then(|r| r.get("running_build_agents"));
-    let build_count = builds.and_then(|b| b.get("count")).and_then(|v| v.as_u64()).unwrap_or(0);
     let build_rss = builds.and_then(|b| b.get("rss_bytes")).and_then(|v| v.as_u64()).unwrap_or(0);
     println!("Measured by build {version} at {measured_at}:");
     println!("  official Hermes, gateway subagents: {max_sub} ({} each)", human(sub_bytes));
