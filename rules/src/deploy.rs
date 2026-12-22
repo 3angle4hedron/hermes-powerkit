@@ -411,7 +411,9 @@ pub fn check(ctx: &Ctx) -> Result<CheckReport> {
     let built = modules::render(&fixed, &auto)?;
     let mut rep = CheckReport::default();
     // assets
-    let assets_text = fs::read_to_string(ctx.assets_soul()).unwrap_or_default();
+    let assets_text = fs::read_to_string(ctx.assets_soul())
+        .unwrap_or_default()
+        .replace("\r\n", "\n");
     let assets_ok = assets_text == built.text;
     rep.assets = DriftItem {
         name: "assets/SOUL.md".into(),

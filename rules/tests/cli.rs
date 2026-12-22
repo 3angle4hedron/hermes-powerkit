@@ -166,7 +166,9 @@ fn real_modules_build_exactly_the_committed_assets() {
     let built = modules::render(&fixed, &autos).unwrap();
     let again = modules::render(&fixed, &autos).unwrap();
     assert_eq!(built.text, again.text, "assembly must be deterministic");
-    let on_disk = fs::read_to_string(repo.join("assets/SOUL.md")).unwrap();
+    let on_disk = fs::read_to_string(repo.join("assets/SOUL.md"))
+        .unwrap()
+        .replace("\r\n", "\n");
     assert_eq!(built.text, on_disk);
     assert!(built.fixed_rules >= 71);
     assert!(built.text.contains("**Rules build themselves:**"));
@@ -324,7 +326,9 @@ fn deploy_preserves_role_tails_local_seat_and_is_idempotent() {
     let home = setup_home(&tmp, &repo);
     let r = repo.to_str().unwrap();
     let h = home.to_str().unwrap();
-    let built = fs::read_to_string(repo.join("assets/SOUL.md")).unwrap();
+    let built = fs::read_to_string(repo.join("assets/SOUL.md"))
+        .unwrap()
+        .replace("\r\n", "\n");
 
     // dry run writes nothing
     let out = run_cli(&["deploy", "--dry-run", "--json", "--repo", r, "--home", h]);

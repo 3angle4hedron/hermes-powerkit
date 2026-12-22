@@ -931,11 +931,10 @@ mod tests {
             }
         }
         fs::create_dir_all(repo.join("assets")).unwrap();
-        fs::copy(
-            repo_root().join("assets/SOUL.md"),
-            repo.join("assets/SOUL.md"),
-        )
-        .unwrap();
+        // Write rather than fs::copy so the fixture asset gets the current mtime
+        // (fs::copy preserves source mtimes, which breaks the session mtime fast path).
+        let asset_bytes = fs::read(repo_root().join("assets/SOUL.md")).unwrap();
+        fs::write(repo.join("assets/SOUL.md"), asset_bytes).unwrap();
         // Baseline deploy so the fixture starts in sync.
         let ctx = Ctx::resolve(Some(&repo), Some(&home)).unwrap();
         let _ = modules::build(&ctx, false).unwrap();

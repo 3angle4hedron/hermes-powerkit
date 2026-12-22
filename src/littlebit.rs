@@ -630,9 +630,12 @@ pub fn status_step(name: &str) -> Step {
 #[cfg(all(test, unix))] // mock_bin writes a chmod +x /bin/sh stub; Windows has no such stub
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::fs;
+    #[cfg(unix)]
     use std::os::unix::fs::PermissionsExt;
 
+    #[cfg(unix)]
     fn mock_bin(dir: &Path, body: &str) -> PathBuf {
         let p = dir.join("mock-littlebit");
         fs::write(&p, format!("#!/bin/sh\n{body}\n")).unwrap();
@@ -754,6 +757,7 @@ mod tests {
         assert!(summary_line(&st).contains("1 compound(s)"));
     }
 
+    #[cfg(unix)]
     #[test]
     fn mock_cli_compound_seats_and_missing() {
         let dir = std::env::temp_dir().join(format!("pk-lb-mock-{}", std::process::id()));

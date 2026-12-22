@@ -49,6 +49,17 @@ impl Ctx {
         let home = match cli_home {
             Some(h) => h.to_path_buf(),
             None => env::var_os("HOME")
+                .filter(|v| !v.is_empty())
+                .or_else(|| {
+                    #[cfg(windows)]
+                    {
+                        env::var_os("USERPROFILE").filter(|v| !v.is_empty())
+                    }
+                    #[cfg(not(windows))]
+                    {
+                        None
+                    }
+                })
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from(".")),
         };
@@ -89,7 +100,16 @@ impl Ctx {
                         p
                     }
                 }
-                None => home.join(".hermes"),
+                None => {
+                    #[cfg(windows)]
+                    let win_hermes = env::var_os("LOCALAPPDATA")
+                        .filter(|v| !v.is_empty())
+                        .map(|la| PathBuf::from(la).join("hermes"))
+                        .filter(|p| p.join("config.yaml").is_file() || p.join("hermes-agent").is_dir());
+                    #[cfg(not(windows))]
+                    let win_hermes: Option<PathBuf> = None;
+                    win_hermes.unwrap_or_else(|| home.join(".hermes"))
+                }
             }
         };
         let login_user = home

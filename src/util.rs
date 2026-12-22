@@ -77,9 +77,14 @@ pub fn save_settings(s: &Settings) -> anyhow::Result<()> {
 }
 
 pub fn home() -> PathBuf {
-    env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
+    if let Some(h) = env::var_os("HOME").filter(|v| !v.is_empty()) {
+        return PathBuf::from(h);
+    }
+    #[cfg(windows)]
+    if let Some(h) = env::var_os("USERPROFILE").filter(|v| !v.is_empty()) {
+        return PathBuf::from(h);
+    }
+    PathBuf::from(".")
 }
 
 pub fn now_ts() -> String {
@@ -105,23 +110,53 @@ pub fn hermes_home() -> PathBuf {
         }
         return p;
     }
+    #[cfg(windows)]
+    if let Some(la) = env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()) {
+        let win_hermes = PathBuf::from(la).join("hermes");
+        if win_hermes.join("config.yaml").is_file() || win_hermes.join("hermes-agent").is_dir() {
+            return win_hermes;
+        }
+    }
     home().join(".hermes")
 }
 
 pub fn which(prog: &str) -> Option<PathBuf> {
-    if prog.contains('/') {
+    if prog.contains('/') || prog.contains('\\') {
         let p = PathBuf::from(prog);
-        return p.exists().then_some(p);
+        if p.exists() {
+            return Some(p);
+        }
+        #[cfg(windows)]
+        if let Some(pe) = win_exe_variant(&p) {
+            return Some(pe);
+        }
+        return None;
     }
     env::var_os("PATH").and_then(|paths| {
         env::split_paths(&paths).find_map(|dir| {
             let p = dir.join(prog);
             if p.exists() {
-                Some(p)
-            } else {
-                None
+                return Some(p);
             }
+            #[cfg(windows)]
+            if let Some(pe) = win_exe_variant(&p) {
+                return Some(pe);
+            }
+            None
         })
+    })
+}
+
+/// On Windows the file on disk is `<prog>.exe` (or a `.cmd`/`.bat` shim) while the
+/// program is invoked by its bare name, so probe the PATHEXT-style variants.
+#[cfg(windows)]
+fn win_exe_variant(p: &Path) -> Option<PathBuf> {
+    ["exe", "cmd", "bat"].iter().find_map(|ext| {
+        let mut os = p.as_os_str().to_os_string();
+        os.push(".");
+        os.push(ext);
+        let cand = PathBuf::from(os);
+        cand.exists().then_some(cand)
     })
 }
 
